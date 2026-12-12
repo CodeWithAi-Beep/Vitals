@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="Assets/vitals.ico" alt="Vitals app icon" width="88" />
+  <img src="installer/assets/app-icon.png" alt="Vitals app icon" width="88" />
   <h1>Vitals</h1>
   <p><strong>Smart PC care, with you in control.</strong></p>
   <p>A lightweight Windows app for understanding and caring for your PC — without silent changes or risky one-click tweaks.</p>
@@ -9,7 +9,7 @@
     </a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white" alt="Windows 11" />
+    <img src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows11&logoColor=white" alt="Windows 10 and 11" />
     <img src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 8" />
     <img src="https://img.shields.io/badge/UI-WPF-6B4FBB" alt="WPF" />
     <img src="https://img.shields.io/badge/Dependencies-None-2EA44F" alt="No NuGet dependencies" />
