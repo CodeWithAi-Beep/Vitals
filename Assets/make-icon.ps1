@@ -1,6 +1,6 @@
 Add-Type -AssemblyName System.Drawing
 
-$outDir = "C:\My Data\Projects\Vitals\Assets"
+$outDir = $PSScriptRoot
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $outPath = Join-Path $outDir "vitals.ico"
 
