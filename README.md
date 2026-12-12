@@ -36,6 +36,7 @@ It starts without administrator privileges, and asks before taking action.
 | **🩺 Ask why** | “Why is my PC slow?” measures the whole PC — CPU, memory, disk pressure, temperatures, startup load, crashes and network — and explains the likely bottleneck with evidence and another sensible next step. |
 | **🕘 See what changed** | A local change timeline records startup, service, task, cleanup, power and gaming changes, alongside Windows' own crash, boot and update history. |
 | **↩️ Undo safely** | The Undo Center collects every system change Vitals made and verifies the restore against Windows. |
+| **🔄 Stay current** | Open **Settings → Updates** and install a new version in one click. The setup is downloaded, checked against its SHA-256 hash, and reopened automatically. |
 | **📄 Share a report** | Build a local, plain-text support report you can read before sharing. Nothing is uploaded. |
 | **🎨 Make it yours** | Choose from six accent themes; your selection is remembered. |
 
@@ -63,9 +64,21 @@ separate .NET runtime. It adds Start Menu and desktop shortcuts and registers an
 uninstaller in Windows Settings. Your Vitals data stays in `%LOCALAPPDATA%\Vitals`
 and is kept when you uninstall.
 
-Close Vitals from the notification area before installing an update; the setup
-asks for this automatically. Uninstalling keeps `%LOCALAPPDATA%\Vitals`; delete
-that folder manually if you also want to remove settings, history and reports.
+### Update
+
+Open **Settings → Updates** and choose **Check for updates**. Vitals contacts
+GitHub only when you ask; it does not check in the background. If a newer
+release exists, **Update to …** downloads it, verifies the attached SHA-256
+checksum, closes Vitals, installs quietly, and reopens the app. Your settings,
+history and reports stay in `%LOCALAPPDATA%\Vitals`. An active gaming boost is
+restored before the app closes, so Windows never keeps gaming settings after
+Vitals exits.
+
+You can still install `Vitals-<version>-Setup.exe` manually from the
+[latest release](https://github.com/CodeWithAi-Beep/Vitals/releases/latest).
+Close Vitals from the notification area first; the setup asks for this
+automatically. Uninstalling keeps `%LOCALAPPDATA%\Vitals`; delete that folder
+manually if you also want to remove settings, history and reports.
 
 ### Requirements
 
@@ -113,7 +126,7 @@ Vitals** stay available. Sign-in launches open the same normal window.
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
 | **Diagnose** | The “Why is my PC slow?” check: live readings, a plain-language explanation of each finding, what helps, what to avoid, and the confidence behind every conclusion. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
-| **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, administrator access, recent session details, and the local recovery ledger. |
+| **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, one-click updates with checksum verification, administrator access, recent session details, and the local recovery ledger. |
 
 Press **Ctrl+K** anywhere for a command palette that jumps to any page or the
 diagnostic check.

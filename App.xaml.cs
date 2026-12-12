@@ -53,6 +53,13 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Any(a => a.Equals("--updatetest", StringComparison.OrdinalIgnoreCase)))
+        {
+            UpdateSelfTest.Run();
+            Shutdown();
+            return;
+        }
+
         // One Vitals at a time. A second launch just brings the first window
         // forward instead of creating a duplicate tray icon or dashboard.
         if (!AcquireSingleInstance())
@@ -63,6 +70,11 @@ public partial class App : Application
         }
 
         ListenForOpenSignal();
+
+        // Remove setups left by an earlier update check so the data folder
+        // does not keep a 60 MB installer around. Files from the last two
+        // hours are kept in case an update is still in progress.
+        try { UpdateService.CleanupDownloads(); } catch { }
 
         // A boost cannot outlive the app or a shutdown. An active session found
         // here means the previous run never ended cleanly, so put the original
@@ -86,6 +98,12 @@ public partial class App : Application
 
         // Release any apps parked by a run that ended unexpectedly.
         try { GamingMode.RecoverParked(); } catch { }
+
+        // The installer launches this copy with --updated after an in-app
+        // update. A recovered-session notice takes priority over this one.
+        if (string.IsNullOrWhiteSpace(PendingNotice) &&
+            e.Args.Any(a => a.Equals("--updated", StringComparison.OrdinalIgnoreCase)))
+            PendingNotice = $"Updated to Vitals {UpdateService.DisplayVersion}";
 
         // Closing Vitals ends an active boost, so Windows is never left on
         // gaming settings after the app is gone.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0 — 2026-12-12
+
+### Added
+
+- **Settings → Updates** with a manual GitHub release check, release notes link,
+  one-click download and install, and automatic relaunch.
+- SHA-256 verification of every downloaded setup before it can run.
+- The installer now understands `/UPDATING`: it waits for Vitals to close, then
+  reopens the new version with a quiet confirmation. Unchanged settings and
+  history in `%LOCALAPPDATA%\Vitals` are preserved.
+- Active gaming boosts are restored before an update closes Vitals; the app asks
+  first if a boost is running.
+
+### Changed
+
+- Update checks run only when requested. No background polling, telemetry or
+  machine details are sent.
+- Downloaded setups are cleaned up automatically so updates do not accumulate
+  in the data folder.
+
 ## 1.4.2 — 2026-12-12
 
 ### Fixed

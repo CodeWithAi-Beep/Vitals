@@ -3,16 +3,21 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Vitals.Core;
+using Vitals.Dialogs;
 
 namespace Vitals.Views;
 
 public partial class SettingsView : UserControl, IPage
 {
+    UpdateInfo _availableUpdate;
+    CancellationTokenSource _updateCts;
+    bool _updateBusy;
+
     public SettingsView()
     {
         InitializeComponent();
-        var version = typeof(SettingsView).Assembly.GetName().Version;
-        VersionText.Text = version == null ? "v1.4" : $"v{version.ToString(3)}";
+        VersionText.Text = $"v{UpdateService.DisplayVersion}";
+        UpdateTitle.Text = $"Vitals {UpdateService.DisplayVersion}";
         Sync();
     }
 
@@ -166,6 +171,188 @@ public partial class SettingsView : UserControl, IPage
         {
             App.Shell?.Toast("Could not open the data folder", false);
         }
+    }
+
+    async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy) return;
+
+        ResetCancellation();
+        var token = _updateCts.Token;
+
+        _availableUpdate = null;
+        SetUpdateBusy(true);
+        UpdateTitle.Text = "Checking for updates";
+        UpdateSub.Text = "Asking GitHub for the latest release…";
+        UpdateSub.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
+        UpdateBadge.Visibility = Visibility.Collapsed;
+        UpdateProgress.Visibility = Visibility.Collapsed;
+        ReleaseNotesBtn.Visibility = Visibility.Collapsed;
+        InstallUpdateBtn.Visibility = Visibility.Collapsed;
+
+        try
+        {
+            var update = await UpdateService.CheckAsync(token);
+            token.ThrowIfCancellationRequested();
+
+            if (!UpdateService.IsNewer(update))
+            {
+                UpdateTitle.Text = "You're up to date";
+                UpdateSub.Text = $"Vitals {UpdateService.DisplayVersion} is the latest release.";
+                ShowBadge("UP TO DATE", safe: true);
+                ReleaseNotesBtn.Visibility = Visibility.Visible;
+                return;
+            }
+
+            _availableUpdate = update;
+            UpdateTitle.Text = $"Vitals {update.DisplayVersion} is available";
+            UpdateSub.Text = "One click downloads, verifies and installs it. Your settings and history stay on this PC.";
+            ShowBadge("UPDATE AVAILABLE", safe: false);
+            ReleaseNotesBtn.Visibility = Visibility.Visible;
+            InstallUpdateBtn.Content = $"Update to {update.DisplayVersion}";
+            InstallUpdateBtn.Visibility = Visibility.Visible;
+
+            App.Shell?.Toast($"Vitals {update.DisplayVersion} is available");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            ShowUpdateError(ex is UpdateException
+                ? ex.Message
+                : "Could not reach GitHub. Check your connection and try again.");
+        }
+        finally
+        {
+            SetUpdateBusy(false);
+        }
+    }
+
+    async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy || _availableUpdate == null) return;
+        var update = _availableUpdate;
+
+        // A boost owns Windows settings. Updating closes Vitals, which restores
+        // them, so ask before ending a game session the user may still be using.
+        if (StateStore.State.Gaming.Active)
+        {
+            bool proceed = ConfirmWindow.Ask(Window.GetWindow(this),
+                "Update while gaming?",
+                $"Vitals {update.DisplayVersion} is ready to install.",
+                new[]
+                {
+                    "Installing closes Vitals and ends the current gaming boost.",
+                    "Windows settings are restored first; your game keeps running.",
+                    "Vitals reopens automatically when the update finishes."
+                },
+                "Update now", "Not now", danger: false);
+
+            if (!proceed) return;
+        }
+
+        ResetCancellation();
+        var token = _updateCts.Token;
+
+        SetUpdateBusy(true);
+        UpdateTitle.Text = $"Vitals {update.DisplayVersion}";
+        UpdateSub.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
+        UpdateSub.Text = "Starting the download…";
+        ShowBadge("DOWNLOADING", safe: false);
+        UpdateProgress.Value = 0;
+        UpdateProgress.Visibility = Visibility.Visible;
+        ReleaseNotesBtn.Visibility = Visibility.Collapsed;
+        InstallUpdateBtn.Visibility = Visibility.Collapsed;
+
+        bool downloading = true;
+        var progress = new Progress<double>(value =>
+        {
+            if (!downloading) return;
+            UpdateProgress.Value = value;
+            UpdateSub.Text = $"Downloading Vitals {update.DisplayVersion} · {value:P0}";
+        });
+
+        try
+        {
+            var setup = await UpdateService.DownloadAsync(update, progress, token);
+            token.ThrowIfCancellationRequested();
+
+            UpdateProgress.Value = 1;
+            UpdateTitle.Text = "Installing update";
+            UpdateSub.Text = "Checksum verified. Vitals will close, install and reopen automatically.";
+            ShowBadge("VERIFIED", safe: true);
+            UpdateBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "SafeBrush");
+
+            await Task.Delay(650, token);
+
+            UpdateService.LaunchInstaller(setup);
+            Application.Current.Shutdown();
+        }
+        catch (OperationCanceledException)
+        {
+            if (_updateCts is { IsCancellationRequested: false } &&
+                Application.Current?.Dispatcher?.HasShutdownStarted != true)
+            {
+                ShowUpdateError("The update download was interrupted. Try again.");
+                InstallUpdateBtn.Content = "Retry update";
+                InstallUpdateBtn.Visibility = Visibility.Visible;
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowUpdateError(ex is UpdateException
+                ? ex.Message
+                : "The update could not be downloaded. Check your connection and try again.");
+            InstallUpdateBtn.Content = "Retry update";
+            InstallUpdateBtn.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            downloading = false;
+            SetUpdateBusy(false);
+        }
+    }
+
+    void ReleaseNotes_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            UpdateService.OpenReleasePage(_availableUpdate?.ReleaseUrl ?? UpdateService.LatestReleasePage);
+        }
+        catch
+        {
+            App.Shell?.Toast("Could not open the release page", false);
+        }
+    }
+
+    void ResetCancellation()
+    {
+        _updateCts?.Cancel();
+        _updateCts?.Dispose();
+        _updateCts = new CancellationTokenSource();
+    }
+
+    void SetUpdateBusy(bool busy)
+    {
+        _updateBusy = busy;
+        CheckUpdateBtn.IsEnabled = !busy;
+        InstallUpdateBtn.IsEnabled = !busy;
+        ReleaseNotesBtn.IsEnabled = !busy;
+    }
+
+    void ShowBadge(string text, bool safe)
+    {
+        UpdateBadgeText.Text = text;
+        UpdateBadgeText.SetResourceReference(TextBlock.ForegroundProperty,
+            safe ? "SafeBrush" : "AccentGrad");
+        UpdateBadge.Visibility = Visibility.Visible;
+    }
+
+    void ShowUpdateError(string message)
+    {
+        UpdateBadge.Visibility = Visibility.Collapsed;
+        UpdateProgress.Visibility = Visibility.Collapsed;
+        UpdateSub.Text = message;
+        UpdateSub.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
     }
 
     void Mode_Click(object sender, RoutedEventArgs e)

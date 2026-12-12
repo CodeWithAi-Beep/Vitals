@@ -1,8 +1,8 @@
 ; Vitals installer — per-user, no administrator prompt, no .NET prerequisite.
-; Build with ..\installer\Build-Installer.ps1 (or ISCC.exe /DAppVersion=1.4.2 Vitals.iss).
+; Build with ..\installer\Build-Installer.ps1 (or ISCC.exe /DAppVersion=1.5.0 Vitals.iss).
 
 #ifndef AppVersion
-  #define AppVersion "1.4.2"
+  #define AppVersion "1.5.0"
 #endif
 
 #define AppName "Vitals"
@@ -69,4 +69,39 @@ Name: "{autoprograms}\{#AppName}\Uninstall {#AppName}"; Filename: "{uninstallexe
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Smart PC care, with you in control"
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+; Normal install: offer the usual "Launch Vitals" checkbox.
+Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent; Check: not IsUpdating
+; In-app update: reopen Vitals when the silent install finishes.
+Filename: "{app}\{#AppExeName}"; Parameters: "--updated"; Flags: nowait; Check: IsUpdating
+
+[Code]
+const
+  VitalsMutex = 'Local\Vitals.SingleInstance';
+
+function IsUpdating: Boolean;
+var
+  Tail: String;
+begin
+  Tail := ' ' + Uppercase(GetCmdTail) + ' ';
+  Result := Pos(' /UPDATING ', Tail) > 0;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Waited: Integer;
+begin
+  Result := True;
+
+  // The app starts this setup with /UPDATING, then closes itself. Vitals
+  // restores any active gaming boost on the way out, which can take a
+  // moment, so wait for its single-instance mutex before the built-in
+  // AppMutex check runs.
+  if not IsUpdating then Exit;
+
+  Waited := 0;
+  while CheckForMutexes(VitalsMutex) and (Waited < 120000) do
+  begin
+    Sleep(250);
+    Waited := Waited + 250;
+  end;
+end;
