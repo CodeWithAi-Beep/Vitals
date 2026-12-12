@@ -1,0 +1,242 @@
+<div align="center">
+  <img src="Assets/vitals.ico" alt="Vitals app icon" width="88" />
+  <h1>Vitals</h1>
+  <p><strong>Smart PC care, with you in control.</strong></p>
+  <p>A lightweight Windows app for understanding and caring for your PC — without silent changes or risky one-click tweaks.</p>
+  <p>
+    <a href="https://github.com/CodeWithAi-Beep/Vitals/releases/latest">
+      <img src="https://img.shields.io/github/v/release/CodeWithAi-Beep/Vitals?style=for-the-badge&label=Download&color=2EA44F" alt="Download the latest Vitals installer" />
+    </a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white" alt="Windows 11" />
+    <img src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 8" />
+    <img src="https://img.shields.io/badge/UI-WPF-6B4FBB" alt="WPF" />
+    <img src="https://img.shields.io/badge/Dependencies-None-2EA44F" alt="No NuGet dependencies" />
+  </p>
+</div>
+
+---
+
+Vitals brings everyday PC maintenance into one calm, clear dashboard. See what's
+using your resources, review recommendations, and choose exactly what to change.
+It starts without administrator privileges, and asks before taking action.
+
+## What you can do
+
+| | |
+|:--|:--|
+| **📊 Monitor** | Keep an eye on live CPU, GPU, memory, and disk usage, plus the apps using the most RAM. |
+| **🧠 Manage memory** | Review running apps, see their combined memory use, and end selected apps after confirmation. |
+| **🛡️ Review services** | See safety guidance before stopping services. Critical and unknown services are protected. |
+| **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
+| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Files in use are skipped. |
+| **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
+| **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost, and a session scorecard. |
+| **🩺 Ask why** | “Why is my PC slow?” measures the whole PC — CPU, memory, disk pressure, temperatures, startup load, crashes and network — and explains the likely bottleneck with evidence and another sensible next step. |
+| **🕘 See what changed** | A local change timeline records startup, service, task, cleanup, power and gaming changes, alongside Windows' own crash, boot and update history. |
+| **↩️ Undo safely** | The Undo Center collects every system change Vitals made and verifies the restore against Windows. |
+| **📄 Share a report** | Build a local, plain-text support report you can read before sharing. Nothing is uploaded. |
+| **🎨 Make it yours** | Choose from six accent themes; your selection is remembered. |
+
+## Safety first
+
+- Vitals opens in limited mode. Administrative changes require an explicit elevation.
+- Service guidance protects critical and unknown services from being stopped.
+- Changes to services and gaming settings are saved so they can be restored.
+- The diagnostic check is read-only: it measures and explains, and never changes a setting.
+- Every startup and service change Vitals makes appears in the Undo Center, which verifies each restore.
+- Recycle Bin cleanup is opt-in because it permanently removes files.
+- Apps you choose to close may contain unsaved work; review your selection first.
+- Parking uses Windows efficiency mode and is restored when you end the session
+  or exit Vitals. A boost is also restored on sign-out or shutdown, and recovered
+  on the next launch if the PC loses power.
+
+## Get started
+
+### Install
+
+[Download the latest installer](https://github.com/CodeWithAi-Beep/Vitals/releases/latest),
+or run `Vitals-<version>-Setup.exe` from the release. It installs for the current
+Windows user in `%LOCALAPPDATA%\Programs\Vitals` — no administrator prompt and no
+separate .NET runtime. It adds Start Menu and desktop shortcuts and registers an
+uninstaller in Windows Settings. Your Vitals data stays in `%LOCALAPPDATA%\Vitals`
+and is kept when you uninstall.
+
+Close Vitals from the notification area before installing an update; the setup
+asks for this automatically. Uninstalling keeps `%LOCALAPPDATA%\Vitals`; delete
+that folder manually if you also want to remove settings, history and reports.
+
+### Requirements
+
+- Windows 10 1809 or later, or Windows 11
+- .NET 8 SDK to build; the installer includes the runtime for end users
+
+### Build
+
+```powershell
+dotnet publish .\Vitals.csproj -c Release -o .\dist
+```
+
+Run `.\dist\Vitals.exe` after publishing. The output is a folder you can copy to
+another Windows PC with the .NET 8 Desktop Runtime installed. Some maintenance
+actions require administrator approval; the app will prompt when needed.
+
+### Build the installer
+
+The release setup is self-contained and bundled with Inno Setup 6:
+
+```powershell
+.\installer\Build-Installer.ps1
+```
+
+This writes `release\Vitals-<version>-Setup.exe` and a SHA-256 checksum. It needs
+the .NET 8 SDK and Inno Setup 6 (`winget install JRSoftware.InnoSetup -e --scope user`).
+The setup is not code-signed yet, so Windows SmartScreen may show an
+"Unknown publisher" warning until a trusted code-signing certificate is used.
+
+Vitals opens in a centered window, never maximized. Under **Settings → Startup &
+Tray** you can start Vitals with Windows and keep it in the notification area.
+Closing the window then tucks it into the tray, where **Open Vitals** and **Exit
+Vitals** stay available. Sign-in launches open the same normal window.
+
+## Explore the app
+
+| Page | Details |
+|:--|:--|
+| **Dashboard** | A health score ring, a live CPU/RAM/GPU chart you can switch, one-tap quick actions, top memory users, and practical suggestions. |
+| **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
+| **Services** | Safety verdicts, protected critical services, and restore options. |
+| **Startup** | A straightforward way to manage sign-in apps. |
+| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. |
+| **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
+| **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
+| **Diagnose** | The “Why is my PC slow?” check: live readings, a plain-language explanation of each finding, what helps, what to avoid, and the confidence behind every conclusion. |
+| **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
+| **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, administrator access, recent session details, and the local recovery ledger. |
+
+Press **Ctrl+K** anywhere for a command palette that jumps to any page or the
+diagnostic check.
+
+### The gaming dashboard
+
+The gaming page is built to answer "is my PC ready to play?" at a glance:
+
+- **Live telemetry** — CPU, GPU (3D engine), memory, network latency, and
+  temperatures for the CPU, GPU, and system, sampled every 1.5 seconds with
+  sparklines. GPU load and CPU/system temperatures come from Windows' own
+  performance counters through `pdh.dll`; NVIDIA GPU temperatures come from
+  NVML. No driver or third-party tool is needed, and anything the machine does
+  not expose shows `—` instead of a guess.
+- **Game detection** — recognises a running game by process name or by its
+  install folder under Steam, Epic, GOG, Xbox, Riot, Ubisoft, or EA, then tunes
+  the boost to that title.
+- **Right-GPU guard** — laptop games can silently land on the integrated GPU.
+  Vitals matches the game's process against NVIDIA's graphics-process list and
+  the per-process GPU Engine counters, then shows whether it is rendering on
+  the RTX (with live 3D load) or on the integrated chip, with a shortcut to
+  Windows graphics settings.
+- **Park instead of close** — selected background apps are placed in Windows
+  efficiency mode (EcoQoS) for the session. They stay open, keep their state,
+  and give the game priority. Parking is reversible: **End session** returns
+  every app to normal scheduling, and closing Vitals restores every boost
+  setting. Choosing **Close** keeps the original behaviour of ending selected
+  apps.
+- **Pre-flight checks** — power source, power plan, Windows Game Mode,
+  background recording, hardware GPU scheduling, GPU routing, free disk,
+  memory pressure, and latency. Safe fixes (elevate, free memory, open cleanup,
+  graphics settings, ping test) are one click; everything tied to the boost is
+  applied and undone with it.
+- **Session scorecard** — after **End session**, the page shows how long you
+  played, how much RAM was freed, how many apps were parked or closed, and that
+  the settings were restored.
+
+Gaming mode remembers the original power plan and Windows settings — including
+whether each registry value existed at all. Select **End session** to put them
+back exactly. Parked apps return to normal speed; apps closed during a session
+stay closed.
+
+A boost is session-scoped. Exiting Vitals, signing out or shutting down restores
+the original settings first. If the PC loses power or Vitals crashes, the next
+launch detects the unfinished session, restores the originals and shows it as
+**ended by a restart** — a boost is never left active across a reboot.
+
+### Why is my PC slow?
+
+The Diagnose page runs a short, read-only check and answers in plain language:
+
+- **Live evidence** — CPU, memory, system-drive space, processor queue, disk
+  activity and queue length, CPU/GPU temperatures, startup load, network
+  latency, and the apps using the most CPU, memory and I/O.
+- **What this means / what helps / what to avoid** — every finding explains the
+  mechanism, gives one practical next step, and names the tempting “fix” that
+  does not work (registry cleaners, RAM boosters, disabling Defender or the page
+  file).
+- **Honest confidence** — findings say whether they come from a live
+  measurement, a Windows event log, a firmware sensor, or a short sample.
+- **No changes** — the check never cleans, disables or tweaks anything. Buttons
+  open the relevant page where you decide what to do.
+- **Support report** — writes a readable, local text file to
+  `%LOCALAPPDATA%\Vitals\reports`. It includes app names and paths, so skim it
+  before sharing. Nothing is uploaded.
+
+### History and the Undo Center
+
+Vitals compares startup apps, services and scheduled tasks when it opens and
+when the History page is refreshed. Meaningful differences become timeline
+entries, alongside actions you took in Vitals. Windows' own Application and
+System logs provide recent crashes, hangs, service failures and boot sessions.
+If Windows does not record a boot duration, History says **not recorded** rather
+than estimating one.
+
+Every reversible startup and service change collects in the Undo Center with a
+single **Restore** action. Restores are verified against live system state, and
+the ledger is cleaned up if a change was already undone outside Vitals.
+
+The timeline lives in `%LOCALAPPDATA%\Vitals\history.json`; it never rewrites
+`state.json`.
+
+## Themes
+
+Choose **System**, **Light**, or **Dark** for the interface — System follows
+your Windows theme and updates live. Layer any of six accents on top:
+**Aurora**, **Ocean**, **Violet**, **Ember**, **Forest**, or **Steel**.
+Theme accents never change the meaning of safety colors. Your choices are
+stored in `%LOCALAPPDATA%\Vitals\state.json`.
+
+## Diagnostics
+
+Run these commands from the published app's folder:
+
+```powershell
+.\Vitals.exe --selftest
+.\Vitals.exe --gamingtest
+.\Vitals.exe --render
+```
+
+The self-test writes to `%TEMP%\vitals-selftest.txt` and includes a gaming probe
+(GPU counter, CPU/GPU/system temperatures, game detection, latency test, and
+pre-flight summary), the event-log probe (boot sessions, reliability, updates),
+disk/queue counters, grouped process usage, security posture, a full diagnostic
+run, the history and undo counts, and support-report generation.
+`--gamingtest` boosts and reverts once, then proves every power plan and registry
+value returned to its original state (`%TEMP%\vitals-gamingtest.txt`). The render
+output goes to `%TEMP%\vitals-render`. Runtime errors are recorded in
+`%LOCALAPPDATA%\Vitals\error.log`.
+
+## Project details
+
+- **Target:** `net8.0-windows` (WPF)
+- **External packages:** none
+- **Installed app:** `%LOCALAPPDATA%\Programs\Vitals`
+- **Installer script:** `installer\Vitals.iss`
+- **App state:** `%LOCALAPPDATA%\Vitals\state.json`
+- **Change timeline:** `%LOCALAPPDATA%\Vitals\history.json`
+- **Support reports:** `%LOCALAPPDATA%\Vitals\reports`
+- **Error log:** `%LOCALAPPDATA%\Vitals\error.log`
+
+---
+
+<div align="center">
+  <sub>Built for Windows. Designed to keep you in control.</sub>
+</div>

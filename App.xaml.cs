@@ -1,0 +1,477 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Vitals.Core;
+
+namespace Vitals;
+
+public partial class App : Application
+{
+    static Mutex _instanceMutex;
+    static EventWaitHandle _openSignal;
+
+    public static MainWindow Shell { get; set; }
+
+    /// <summary>Notification-area icon, present only while Vitals lives in the tray.</summary>
+    public static TrayIcon Tray { get; private set; }
+
+    /// <summary>True when closing the window should tuck Vitals into the tray.</summary>
+    public static bool KeepInTray { get; private set; }
+
+    /// <summary>True while the tray's Exit command is unwinding the app.</summary>
+    public static bool ExitRequested { get; private set; }
+
+    /// <summary>One quiet notice to show after a recovered session.</summary>
+    public static string PendingNotice { get; set; }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        ThemeManager.Initialize();
+
+        if (e.Args.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)))
+        {
+            SelfTest.Run();
+            Shutdown();
+            return;
+        }
+
+        if (e.Args.Any(a => a.Equals("--gamingtest", StringComparison.OrdinalIgnoreCase)))
+        {
+            GamingRoundTrip.Run();
+            Shutdown();
+            return;
+        }
+
+        if (e.Args.Any(a => a.Equals("--render", StringComparison.OrdinalIgnoreCase)))
+        {
+            RenderPages();
+            return;
+        }
+
+        // One Vitals at a time. A second launch just brings the first window
+        // forward instead of creating a duplicate tray icon or dashboard.
+        if (!AcquireSingleInstance())
+        {
+            SignalExistingInstance();
+            Shutdown();
+            return;
+        }
+
+        ListenForOpenSignal();
+
+        // A boost cannot outlive the app or a shutdown. An active session found
+        // here means the previous run never ended cleanly, so put the original
+        // Windows settings back before showing anything.
+        try
+        {
+            var recovered = GamingMode.RecoverInterruptedSession();
+            if (recovered != null)
+            {
+                HistoryStore.Record("game", "Gaming boost ended after restart",
+                    $"{recovered.SettingsRestored} setting{(recovered.SettingsRestored == 1 ? "" : "s")} restored · " +
+                    "the previous session did not end normally",
+                    "Gaming mode");
+
+                PendingNotice = recovered.SettingsRestored > 0 || recovered.PlanRestored
+                    ? "Recovered the settings from your last gaming session"
+                    : "Cleared the gaming boost left by the last session";
+            }
+        }
+        catch { }
+
+        // Release any apps parked by a run that ended unexpectedly.
+        try { GamingMode.RecoverParked(); } catch { }
+
+        // Closing Vitals ends an active boost, so Windows is never left on
+        // gaming settings after the app is gone.
+        Exit += (_, _) =>
+        {
+            try
+            {
+                var ended = GamingMode.EndActiveSession();
+                if (ended != null)
+                    HistoryStore.Record("game", "Gaming session ended when Vitals closed",
+                        $"{ended.SettingsRestored} setting{(ended.SettingsRestored == 1 ? "" : "s")} restored",
+                        "Gaming mode");
+            }
+            catch { }
+        };
+
+        // A sign-out or shutdown should also put the settings back.
+        SessionEnding += (_, _) =>
+        {
+            try { GamingMode.EndActiveSession(); } catch { }
+        };
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(StateStore.Root);
+                File.AppendAllText(Path.Combine(StateStore.Root, "error.log"),
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {args.Exception}\r\n\r\n");
+            }
+            catch { }
+
+            MessageBox.Show(args.Exception.Message, "Vitals", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
+
+        bool startHidden = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        bool tray = startHidden || StateStore.State.TrayEnabled;
+
+        if (tray)
+        {
+            KeepInTray = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            EnsureTray();
+        }
+
+        // Every ordinary launch, including a sign-in launch, opens the normal
+        // centered window. Only an explicit --tray launch starts hidden.
+        if (!startHidden) ShowMainWindow();
+    }
+
+    public static void ShowMainWindow()
+    {
+        if (Current is not App app) return;
+
+        if (app.MainWindow == null)
+            app.MainWindow = new MainWindow();
+
+        var window = app.MainWindow;
+        if (!window.Dispatcher.CheckAccess())
+        {
+            window.Dispatcher.BeginInvoke(new Action(ShowMainWindow));
+            return;
+        }
+
+        bool minimized = window.WindowState == WindowState.Minimized;
+        if (!window.IsVisible)
+            window.Show();
+
+        window.ShowInTaskbar = true;
+
+        try
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            if (handle != IntPtr.Zero)
+            {
+                // Restoring natively preserves whether the window was
+                // maximized; it only changes the minimized state.
+                if (minimized)
+                    Native.ShowWindow(handle, Native.SW_RESTORE);
+
+                Native.BringWindowToTop(handle);
+                ForceForeground(handle);
+            }
+        }
+        catch { }
+
+        window.Activate();
+        window.Topmost = true;
+        window.Topmost = false;
+        window.Focus();
+
+        // Give the shell a moment to process the restore, then re-assert the
+        // foreground. This also covers a window that was hidden while minimized.
+        window.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                var handle = new WindowInteropHelper(window).Handle;
+                if (window.WindowState == WindowState.Minimized)
+                    Native.ShowWindow(handle, Native.SW_RESTORE);
+                if (handle != IntPtr.Zero)
+                    ForceForeground(handle);
+                window.Activate();
+            }
+            catch { }
+        }), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// SetForegroundWindow is restricted unless the caller already owns the
+    /// foreground queue. Sharing input briefly makes the restore reliable.
+    /// </summary>
+    static void ForceForeground(IntPtr handle)
+    {
+        try
+        {
+            var foreground = Native.GetForegroundWindow();
+            uint foregroundThread = Native.GetWindowThreadProcessId(foreground, out _);
+            uint currentThread = Native.GetCurrentThreadId();
+            bool attached = false;
+
+            if (foregroundThread != 0 && foregroundThread != currentThread)
+                attached = Native.AttachThreadInput(currentThread, foregroundThread, true);
+
+            Native.BringWindowToTop(handle);
+            Native.SetForegroundWindow(handle);
+
+            if (attached)
+                Native.AttachThreadInput(currentThread, foregroundThread, false);
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Enables or disables Windows startup. Turning it on also keeps Vitals in
+    /// the notification area, so a sign-in launch stays reachable after close.
+    /// </summary>
+    public static bool SetStartWithWindows(bool enabled)
+    {
+        if (!Tweaks.SetStartWithWindows(enabled)) return false;
+
+        if (enabled && !StateStore.State.TrayEnabled)
+        {
+            StateStore.State.TrayEnabled = true;
+            StateStore.Save();
+            SetTrayEnabled(true);
+        }
+
+        return true;
+    }
+
+    /// <summary>Adds or removes the notification-area icon as the setting changes.</summary>
+    public static void SetTrayEnabled(bool enabled)
+    {
+        if (enabled)
+        {
+            EnsureTray();
+            return;
+        }
+
+        // Never strand a hidden app without a way back in.
+        if (Current?.MainWindow?.IsVisible != true) return;
+
+        KeepInTray = false;
+        var tray = Tray;
+        Tray = null;
+        tray?.Dispose();
+
+        if (Current != null) Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
+    }
+
+    /// <summary>One gentle balloon the first time the window is tucked away.</summary>
+    public static void NotifyTrayHint() => Tray?.Hint();
+
+    public static void RefreshTrayTheme() => Tray?.Restyle();
+
+    static void EnsureTray()
+    {
+        Tray ??= new TrayIcon(ShowMainWindow, ExitApplication);
+        KeepInTray = true;
+        if (Current != null) Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+    }
+
+    static void ExitApplication()
+    {
+        ExitRequested = true;
+        var tray = Tray;
+        Tray = null;
+        tray?.Dispose();
+        Current?.Shutdown();
+    }
+
+    static bool AcquireSingleInstance()
+    {
+        try
+        {
+            var mutex = new Mutex(true, @"Local\Vitals.SingleInstance", out bool created);
+            if (!created)
+            {
+                mutex.Dispose();
+                return false;
+            }
+
+            _instanceMutex = mutex;
+            return true;
+        }
+        catch { return true; }
+    }
+
+    static void ListenForOpenSignal()
+    {
+        try
+        {
+            _openSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Vitals.Open");
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    while (_openSignal.WaitOne())
+                        Current?.Dispatcher.BeginInvoke(new Action(ShowMainWindow));
+                }
+                catch { }
+            })
+            {
+                IsBackground = true,
+                Name = "Vitals open signal"
+            };
+            thread.Start();
+        }
+        catch { }
+    }
+
+    static void SignalExistingInstance()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(@"Local\Vitals.Open");
+            signal.Set();
+        }
+        catch { }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            Tray?.Dispose();
+            Tray = null;
+        }
+        catch { }
+
+        try { _openSignal?.Dispose(); } catch { }
+
+        try
+        {
+            if (_instanceMutex != null)
+            {
+                _instanceMutex.ReleaseMutex();
+                _instanceMutex.Dispose();
+                _instanceMutex = null;
+            }
+        }
+        catch { }
+
+        base.OnExit(e);
+    }
+
+    async void RenderPages()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "vitals-render");
+        Directory.CreateDirectory(dir);
+
+        var window = new MainWindow
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -4000,
+            Top = -4000,
+            ShowInTaskbar = false
+        };
+
+        window.Show();
+        var names = new[] { "dashboard", "memory", "services", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history" };
+        var layout = new StringBuilder();
+
+        for (int i = 0; i < names.Length; i++)
+        {
+            window.Navigate(i);
+            await Task.Delay(i == 0 ? 2500
+                : i == 8 ? 14000
+                : i == 9 ? 6500
+                : 3800);
+
+            if (i == 1)
+            {
+                window.MemoryPage?.ShowFirstDetailForRender();
+                await Task.Delay(900);
+            }
+
+            window.UpdateLayout();
+            var content = (FrameworkElement)window.Content;
+            layout.AppendLine($"{names[i]}: content {Math.Max(1, (int)content.ActualWidth)}x{Math.Max(1, (int)content.ActualHeight)}");
+
+            if (i == 6) DescribeGaming(window, layout);
+
+            Snap(window, dir, $"{i}-{names[i]}.png", null);
+        }
+
+        // Photograph the command palette too.
+        window.Navigate(0);
+        await Task.Delay(700);
+        window.ShowPaletteForRender();
+        await Task.Delay(700);
+        window.UpdateLayout();
+        Snap(window, dir, "10-palette.png", layout, "palette");
+
+        try { File.WriteAllText(Path.Combine(dir, "layout.txt"), layout.ToString()); } catch { }
+
+        Shutdown();
+    }
+
+    static void Snap(Window window, string dir, string file, StringBuilder layout, string label = null)
+    {
+        try
+        {
+            var content = (FrameworkElement)window.Content;
+            if (content is System.Windows.Controls.Panel panel && panel.Background == null)
+                panel.Background = window.Background;
+
+            int width = Math.Max(1, (int)content.ActualWidth);
+            int height = Math.Max(1, (int)content.ActualHeight);
+            if (label != null) layout?.AppendLine($"{label}: content {width}x{height}");
+
+            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(content);
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+            using var stream = File.Create(Path.Combine(dir, file));
+            encoder.Save(stream);
+        }
+        catch (Exception ex)
+        {
+            try { File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString()); } catch { }
+        }
+    }
+
+    static void DescribeGaming(MainWindow window, StringBuilder layout)
+    {
+        var scroll = FindChild<ScrollViewer>(window.GamingPage);
+        if (scroll != null)
+            layout.AppendLine($"  viewport={scroll.ViewportHeight:0.#} extent={scroll.ExtentHeight:0.#} " +
+                              $"scrollable={scroll.ScrollableHeight:0.#}");
+
+        if (window.GamingPage.FindName("ThermalsRow") is FrameworkElement thermals)
+            layout.AppendLine($"  thermals height={thermals.ActualHeight:0.#}");
+
+        string Temp(string name)
+            => window.GamingPage.FindName(name) is TextBlock t ? t.Text : "?";
+
+        layout.AppendLine($"  temps cpu='{Temp("CpuTempValue")}' " +
+                          $"gpu='{Temp("GpuTempValue")}' sys='{Temp("SystemTempValue")}'");
+        layout.AppendLine($"  hints cpu='{Temp("CpuTempHint")}' " +
+                          $"gpu='{Temp("GpuTempHint")}' sys='{Temp("SystemTempHint")}'");
+
+        layout.AppendLine($"  chip row width={window.ChipRow.ActualWidth:0.#}");
+        if (window.GamingPage.FindName("GpuRouteChip") is FrameworkElement rc)
+            layout.AppendLine($"  route chip='{Temp("GpuRouteText")}' " +
+                              $"visible={rc.Visibility == Visibility.Visible} width={rc.ActualWidth:0.#}");
+        layout.AppendLine($"  apps title='{Temp("AppsTitle")}' sub='{Temp("AppsSub")}'");
+        layout.AppendLine($"  apps hint='{Temp("AppsHint")}' selection='{Temp("SelectionText")}'");
+    }
+
+    static T FindChild<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root == null) return null;
+        if (root is T match) return match;
+
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var found = FindChild<T>(VisualTreeHelper.GetChild(root, i));
+            if (found != null) return found;
+        }
+
+        return null;
+    }
+}

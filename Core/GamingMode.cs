@@ -1,0 +1,400 @@
+using System.Diagnostics;
+using Microsoft.Win32;
+
+namespace Vitals.Core;
+
+public sealed class GamingResult
+{
+    public bool PlanChanged { get; set; }
+    public long FreedRam { get; set; }
+    public int ClosedApps { get; set; }
+    public bool Elevated { get; set; }
+    public bool GameMode { get; set; }
+    public bool CaptureOff { get; set; }
+    public bool ParkMode { get; set; }
+    public int ParkedApps { get; set; }
+    public int ParkSkipped { get; set; }
+}
+
+public sealed class GamingRevertResult
+{
+    public int SettingsRestored { get; set; }
+    public bool PlanRestored { get; set; }
+    public int ParkedRestored { get; set; }
+    public int ParkedApps { get; set; }
+}
+
+public static class GamingMode
+{
+    const string GameBarKey = @"Software\Microsoft\GameBar";
+    const string DvrKey = @"System\GameConfigStore";
+    const string CaptureKey = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+
+    static readonly HashSet<string> NeverClose = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer", "vitals", "dwm", "winlogon", "csrss", "wininit", "services",
+        "lsass", "smss", "svchost", "audiodg", "msmpeng", "securityhealthservice",
+        "taskmgr", "applicationframehost", "shellexperiencehost", "startmenuexperiencehost",
+        "searchhost", "textinputhost", "ctfmon", "systemsettings", "lockapp"
+    };
+
+    public static GamingSession Session
+    {
+        get
+        {
+            var state = StateStore.State;
+            if (state.Gaming == null) state.Gaming = new GamingSession();
+            return state.Gaming;
+        }
+    }
+
+    public static bool IsActive => Session.Active;
+
+    public static bool IsGameModeOn => Read(GameBarKey, "AutoGameModeEnabled") == 1;
+
+    public static bool IsCaptureOff => Read(CaptureKey, "AppCaptureEnabled") == 0;
+
+    public static GamingResult Apply(IEnumerable<ProcessGroup> targets, bool park, string gameName = null)
+    {
+        var previous = Session;
+        bool reapply = previous.Active;
+
+        // Re-boosting must keep the original settings from the first boost and
+        // must not orphan apps that were parked by it.
+        if (reapply && previous.ParkedApps != null)
+        {
+            foreach (var parked in previous.ParkedApps)
+                ProcessPark.TryRestore(parked.Pid, parked.StartedAtTicks);
+        }
+
+        var session = new GamingSession
+        {
+            Active = true,
+            StartedAt = reapply && previous.StartedAt != default ? previous.StartedAt : DateTime.Now,
+            Game = gameName ?? previous.Game,
+            FreedRam = reapply ? previous.FreedRam : 0,
+            PreviousPlan = previous.PreviousPlan,
+            PlanChanged = previous.PlanChanged,
+            GameModeOriginal = previous.GameModeOriginal,
+            GameModeAbsent = previous.GameModeAbsent,
+            CaptureOriginal = previous.CaptureOriginal,
+            CaptureAbsent = previous.CaptureAbsent,
+            DvrOriginal = previous.DvrOriginal,
+            DvrAbsent = previous.DvrAbsent,
+            ClosedApps = reapply && previous.ClosedApps != null
+                ? new List<string>(previous.ClosedApps)
+                : new List<string>()
+        };
+
+        var result = new GamingResult { Elevated = Admin.IsElevated, ParkMode = park };
+
+        // 1. Power plan -> High performance
+        try
+        {
+            var plan = Tweaks.GetActivePowerPlan();
+            if (!reapply)
+            {
+                session.PreviousPlan = plan;
+            }
+
+            if (Tweaks.SetPowerPlan(Tweaks.HighPerformance))
+            {
+                if (!reapply)
+                    session.PlanChanged = plan != null && plan != Tweaks.HighPerformance;
+
+                result.PlanChanged = true;
+            }
+        }
+        catch { }
+
+        // 2. Windows Game Mode on, background recording off
+        try
+        {
+            if (!reapply)
+            {
+                var (modeValue, modePresent) = Read2(GameBarKey, "AutoGameModeEnabled");
+                session.GameModeOriginal = modeValue;
+                session.GameModeAbsent = !modePresent;
+            }
+
+            Write(GameBarKey, "AutoGameModeEnabled", 1);
+            result.GameMode = true;
+        }
+        catch { }
+
+        try
+        {
+            if (!reapply)
+            {
+                var (dvrValue, dvrPresent) = Read2(DvrKey, "GameDVR_Enabled");
+                session.DvrOriginal = dvrValue;
+                session.DvrAbsent = !dvrPresent;
+
+                var (capValue, capPresent) = Read2(CaptureKey, "AppCaptureEnabled");
+                session.CaptureOriginal = capValue;
+                session.CaptureAbsent = !capPresent;
+            }
+
+            Write(DvrKey, "GameDVR_Enabled", 0);
+            Write(CaptureKey, "AppCaptureEnabled", 0);
+            result.CaptureOff = true;
+        }
+        catch { }
+
+        // 3. Release standby / idle working sets
+        try
+        {
+            var (freed, _) = Tweaks.TrimMemory();
+            result.FreedRam = freed;
+            session.FreedRam += freed;
+        }
+        catch { }
+
+        // 4. Park the apps in Windows' efficiency mode, or close them, as chosen.
+        if (targets != null)
+        {
+            foreach (var group in targets)
+            {
+                if (group == null || group.Protected) continue;
+
+                bool tried = false;
+                bool groupParked = false;
+
+                foreach (int pid in group.Pids.Distinct())
+                {
+                    try
+                    {
+                        using var p = Process.GetProcessById(pid);
+                        if (NeverClose.Contains(p.ProcessName)) continue;
+                        if (p.Id == Environment.ProcessId) continue;
+
+                        tried = true;
+
+                        if (park)
+                        {
+                            if (ProcessPark.TryPark(pid, out long startedAt))
+                            {
+                                session.ParkedApps.Add(new ParkedApp
+                                {
+                                    Pid = pid,
+                                    Name = p.ProcessName,
+                                    StartedAtTicks = startedAt
+                                });
+                                groupParked = true;
+                            }
+                        }
+                        else
+                        {
+                            session.ClosedApps.Add(p.ProcessName);
+                            p.Kill();
+                            result.ClosedApps++;
+                        }
+                    }
+                    catch { }
+                }
+
+                if (park && tried)
+                {
+                    if (groupParked) result.ParkedApps++;
+                    else result.ParkSkipped++;
+                }
+            }
+        }
+
+        StateStore.State.Gaming = session;
+        StateStore.Save();
+        return result;
+    }
+
+    /// <summary>
+    /// Releases any apps parked by a previous run. Used at startup so a closed
+    /// Vitals session cannot leave background apps throttled indefinitely.
+    /// </summary>
+    public static int RecoverParked()
+    {
+        var session = Session;
+        if (session.ParkedApps == null || session.ParkedApps.Count == 0) return 0;
+
+        int restored = 0;
+        var remaining = new List<ParkedApp>();
+
+        foreach (var parked in session.ParkedApps)
+        {
+            if (ProcessPark.TryRestore(parked.Pid, parked.StartedAtTicks) &&
+                !ProcessPark.IsParked(parked.Pid))
+            {
+                restored++;
+            }
+            else if (ProcessPark.IsSameProcess(parked.Pid, parked.StartedAtTicks) &&
+                     ProcessPark.IsParked(parked.Pid))
+            {
+                // Still throttled and still running: keep it so a later attempt
+                // (or End session) can release it instead of forgetting it.
+                remaining.Add(parked);
+            }
+        }
+
+        session.ParkedApps = remaining;
+        StateStore.Save();
+        return restored;
+    }
+
+    /// <summary>
+    /// An active session found at startup means the previous run never ended
+    /// cleanly (shutdown, power loss or a crash). A clean exit always ends the
+    /// session, so anything still active here is orphaned and safe to restore.
+    /// </summary>
+    public static GamingRevertResult RecoverInterruptedSession() =>
+        Session.Active ? RevertCore(interrupted: true) : null;
+
+    public static GamingRevertResult Revert() => RevertCore(interrupted: false);
+
+    /// <summary>Ends an active session while Vitals is closing.</summary>
+    public static GamingRevertResult EndActiveSession() =>
+        Session.Active ? RevertCore(interrupted: false) : null;
+
+    static GamingRevertResult RevertCore(bool interrupted)
+    {
+        var session = Session;
+        if (!session.Active) return new GamingRevertResult();
+
+        int settings = 0;
+        bool plan = false;
+
+        // Release parked apps first. If the process already exited, its PID may
+        // have been reused, so ProcessPark checks the original start time.
+        var restoredNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (session.ParkedApps != null)
+        {
+            foreach (var parked in session.ParkedApps)
+                if (ProcessPark.TryRestore(parked.Pid, parked.StartedAtTicks))
+                    restoredNames.Add(parked.Name);
+        }
+
+        // Restore each value we changed. When the value did not exist before the
+        // boost we delete it, so Windows falls back to its own default instead of
+        // keeping the value Vitals wrote.
+        try
+        {
+            if (session.GameModeAbsent)
+            {
+                if (Delete(GameBarKey, "AutoGameModeEnabled")) settings++;
+            }
+            else if (session.GameModeOriginal >= 0)
+            {
+                Write(GameBarKey, "AutoGameModeEnabled", session.GameModeOriginal);
+                settings++;
+            }
+
+            if (session.DvrAbsent)
+            {
+                if (Delete(DvrKey, "GameDVR_Enabled")) settings++;
+            }
+            else if (session.DvrOriginal >= 0)
+            {
+                Write(DvrKey, "GameDVR_Enabled", session.DvrOriginal);
+                settings++;
+            }
+
+            if (session.CaptureAbsent)
+            {
+                if (Delete(CaptureKey, "AppCaptureEnabled")) settings++;
+            }
+            else if (session.CaptureOriginal >= 0)
+            {
+                Write(CaptureKey, "AppCaptureEnabled", session.CaptureOriginal);
+                settings++;
+            }
+        }
+        catch { }
+
+        try
+        {
+            if (session.PlanChanged && !string.IsNullOrEmpty(session.PreviousPlan) &&
+                Tweaks.SetPowerPlan(session.PreviousPlan))
+                plan = true;
+        }
+        catch { }
+
+        int parkedApps = session.ParkedApps?
+            .Select(p => p.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count() ?? 0;
+
+        // Keep a short summary so the page can show what the last session did.
+        try
+        {
+            int minutes = 0;
+            if (!interrupted && session.StartedAt != default)
+                minutes = (int)Math.Round(Math.Max(0, (DateTime.Now - session.StartedAt).TotalMinutes));
+
+            StateStore.State.LastSession = new GamingLastSession
+            {
+                EndedAt = DateTime.Now,
+                DurationMinutes = minutes,
+                FreedRam = session.FreedRam,
+                ClosedApps = session.ClosedApps?.Count ?? 0,
+                ParkedApps = parkedApps,
+                SettingsRestored = settings,
+                PlanRestored = plan,
+                Interrupted = interrupted,
+                Game = session.Game
+            };
+        }
+        catch { }
+
+        StateStore.State.Gaming = new GamingSession();
+        StateStore.Save();
+
+        return new GamingRevertResult
+        {
+            SettingsRestored = settings,
+            PlanRestored = plan,
+            ParkedRestored = restoredNames.Count,
+            ParkedApps = parkedApps
+        };
+    }
+
+    static int Read(string path, string name)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(path);
+            var value = key?.GetValue(name);
+            return value is int i ? i : value == null ? -1 : Convert.ToInt32(value);
+        }
+        catch { return -1; }
+    }
+
+    /// <summary>Reads a value and reports whether it was actually present.</summary>
+    static (int value, bool present) Read2(string path, string name)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(path);
+            var value = key?.GetValue(name);
+            if (value == null) return (-1, false);
+            return (value is int i ? i : Convert.ToInt32(value), true);
+        }
+        catch { return (-1, false); }
+    }
+
+    static bool Delete(string path, string name)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(path, writable: true);
+            if (key?.GetValue(name) == null) return false;
+            key.DeleteValue(name, throwOnMissingValue: false);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    static void Write(string path, string name, int value)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(path);
+        key?.SetValue(name, value, RegistryValueKind.DWord);
+    }
+}

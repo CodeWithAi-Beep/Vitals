@@ -1,0 +1,189 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Windows;
+
+namespace Vitals.Core;
+
+public static class SelfTest
+{
+    public static void Run()
+    {
+        var log = new StringBuilder();
+        void Line(string text = "") => log.AppendLine(text);
+
+        try
+        {
+            Line($"VITALS SELF TEST  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            Line($"Elevated: {Admin.IsElevated}");
+            Line();
+
+            var metrics = new MetricsService();
+            metrics.Start();
+            Thread.Sleep(1400);
+            var snap = metrics.Sample();
+            Line($"CPU: {snap.Cpu:0.0}%   RAM: {Fmt.Bytes(snap.RamUsed)} / {Fmt.Bytes(snap.RamTotal)} ({snap.RamPercent:0}%)");
+            Line($"Disk free: {Fmt.Bytes(snap.DiskFree)} / {Fmt.Bytes(snap.DiskTotal)}");
+            Line($"Processes: {snap.ProcessCount}   Uptime: {Fmt.Uptime(snap.Uptime)}");
+            metrics.Dispose();
+            Line();
+
+            var procs = ProcessScanner.Scan(10);
+            Line("TOP PROCESSES");
+            foreach (var p in procs)
+                Line($"  {p.DisplayName,-28} {p.MemoryText,10}  {p.Verdict}");
+            Line();
+
+            var services = ServiceScanner.Scan();
+            var running = services.Count(s => s.Running);
+            var recommended = services.Where(s => s.Running && s.Verdict == Verdict.Safe).ToList();
+            long potential = recommended.Where(s => !s.Shared).Sum(s => s.Memory);
+
+            Line($"SERVICES: total {services.Count}, running {running}, recommended {recommended.Count}, potential {Fmt.Bytes(potential)}");
+
+            foreach (var s in recommended.OrderByDescending(s => s.Memory).Take(8))
+                Line($"  {s.Key,-28} {s.MemoryText,10}  {(s.Shared ? "(shared)" : "")}  {s.Note}");
+            Line();
+
+            var startup = StartupManager.GetItems();
+            Line($"STARTUP: {startup.Count(i => i.Enabled)} enabled, {startup.Count(i => !i.Enabled)} disabled by Vitals");
+            foreach (var s in startup.Where(i => i.Enabled).Take(8))
+                Line($"  {s.Name,-30} {s.Source}");
+            Line();
+
+            var targets = Cleaner.CreateDefault();
+            Line("CLEANUP");
+            foreach (var t in targets)
+            {
+                t.Size = Cleaner.Measure(t);
+                t.Scanned = true;
+                Line($"  {t.Name,-30} {t.SizeText,10}  {t.RiskText}");
+            }
+            Line();
+
+            Line($"POWER PLAN: {Tweaks.GetActivePowerPlan()}");
+
+            // Gaming probe: prime the GPU rate counter, then read it.
+            GamingProbe.Sample();
+            Thread.Sleep(900);
+            var probe = GamingProbe.Sample();
+            Line();
+            Line($"GAMING PROBE: CPU {probe.Cpu:0}%  " +
+                 $"GPU {(probe.Gpu.HasValue ? probe.Gpu.Value.ToString("0") + "%" : "unavailable")}  " +
+                 $"RAM {probe.RamPercent:0}% ({Fmt.Bytes(probe.RamUsed)} / {Fmt.Bytes(probe.RamTotal)})");
+            Line($"THERMALS: CPU {TempText(probe.CpuTemp)}  GPU {TempText(probe.GpuTemp)}  " +
+                 $"SYSTEM {TempText(probe.SystemTemp)}");
+
+            var game = GameDetector.Detect();
+            Line($"DETECTED GAME: {(game == null ? "none" : game.Name + "  (" + game.ProcessName + ")")}");
+
+            Line($"NVIDIA: {ThermalProbe.NvidiaName ?? "unavailable"}  " +
+                 $"graphics processes: {ThermalProbe.NvidiaProcessIds().Count}");
+
+            var route = GpuRouting.Detect(game);
+            Line($"GPU ROUTE: {route.Kind}  chip='{route.Chip}'  " +
+                 $"usage={(route.Usage.HasValue ? route.Usage.Value.ToString("0") + "%" : "n/a")}  {route.Detail}");
+
+            // Prove the park / unpark cycle on a throwaway process.
+            try
+            {
+                var child = Process.Start(new ProcessStartInfo("cmd.exe", "/c timeout /t 20 /nobreak >nul")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+
+                bool parked = ProcessPark.TryPark(child.Id, out long ticks);
+                bool verified = ProcessPark.IsParked(child.Id);
+                bool restored = ProcessPark.TryRestore(child.Id, ticks);
+                bool cleared = !ProcessPark.IsParked(child.Id);
+
+                Line($"PARK TEST: park={parked}  verified={verified}  restore={restored}  cleared={cleared}");
+                try { child.Kill(); child.WaitForExit(2000); } catch { }
+            }
+            catch (Exception ex)
+            {
+                Line("PARK TEST: failed - " + ex.Message);
+            }
+
+            var ping = GamingProbe.PingSeriesAsync("1.1.1.1", 4).GetAwaiter().GetResult();
+            Line($"NETWORK: {(ping.Ok ? $"{ping.Avg} ms avg · {ping.Jitter} ms jitter · {ping.Min}-{ping.Max} ms" : ping.Error)}");
+
+            var checks = GamingAdvisor.Build(game, ping.Ok ? ping.Avg : (int?)null);
+            Line($"PRE-FLIGHT: {checks.Count(c => c.State == CheckState.Pass)} passed, " +
+                 $"{checks.Count(c => c.State != CheckState.Pass)} to review");
+            foreach (var check in checks.Where(c => c.State != CheckState.Pass))
+                Line($"  [{check.State}] {check.Title} - {check.Detail}");
+
+            var info = Tweaks.GetSystemInfo();
+            Line($"SYSTEM: {info.OsName} {info.Version}  |  {info.CpuName}  |  {Fmt.Bytes(info.RamTotal)}  |  {info.MachineName}");
+            Line();
+
+            Line("DIAGNOSTIC SERVICES");
+            var events = EventLogProbe.Read(14);
+            Line($"EVENTS: {events.Findings.Count} findings  |  {events.Boots.Count} boots  |  " +
+                 $"timing={(events.BootTimingAvailable ? "yes" : "no")}  |  {events.Updates.Count} updates");
+            foreach (var boot in events.Boots.Take(4))
+                Line($"  BOOT {boot.TimeText}  {boot.DurationText}  ({boot.Source})");
+            foreach (var finding in events.Findings.Take(4))
+                Line($"  [{finding.Severity}] {finding.Title} - {finding.Detail}");
+            if (!string.IsNullOrWhiteSpace(events.Note)) Line("  NOTE: " + events.Note);
+
+            var perf = PerfProbe.Sample(700);
+            Line($"PERF: disk={(perf.DiskBusy.HasValue ? perf.DiskBusy.Value.ToString("0") + "%" : "n/a")}  " +
+                 $"queue={(perf.DiskQueue.HasValue ? perf.DiskQueue.Value.ToString("0.0") : "n/a")}  " +
+                 $"cpuqueue={(perf.CpuQueue.HasValue ? perf.CpuQueue.Value.ToString("0.0") : "n/a")}");
+
+            var usage = ProcessUsageProbe.Sample(900);
+            Line($"USAGE: {usage.ProcessCount} processes; top CPU {usage.ByCpu.FirstOrDefault()?.DisplayName ?? "none"}");
+            foreach (var row in usage.ByCpu.Take(3))
+                Line($"  CPU {row.DisplayName,-24} {row.CpuText,6}  RAM {row.MemoryText}");
+
+            var posture = Posture.Read();
+            Line($"POSTURE: {posture.Count(p => p.State == "good")} good, {posture.Count(p => p.State == "warn")} warn, " +
+                 $"{posture.Count(p => p.State == "unknown")} unknown; pending reboot={Posture.PendingReboot}");
+
+            var diagnosis = Diagnose.Run((_, _) => { });
+            Line($"DIAGNOSE: {diagnosis.Headline}  ({diagnosis.ScanSeconds:0.0}s, {diagnosis.Findings.Count} findings, " +
+                 $"{diagnosis.Healthy.Count} healthy)");
+            if (!string.IsNullOrWhiteSpace(diagnosis.DataNote)) Line("  " + diagnosis.DataNote);
+
+            Line($"HISTORY: {HistoryStore.Recent(30).Count} events tracked");
+            var undo = UndoCenter.Build();
+            Line($"UNDO: {undo.Count(e => e.Kind == "Startup")} startup, {undo.Count(e => e.Kind == "Service")} services");
+
+            var report = SupportReport.Build(diagnosis, events);
+            try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "vitals-report-sample.txt"), report); } catch { }
+            Line($"REPORT: {report.Length} chars, {report.Split('\n').Length} lines, local only");
+
+            Line();
+            Line("RESULT: OK");
+        }
+        catch (Exception ex)
+        {
+            Line("RESULT: FAILED");
+            Line(ex.ToString());
+        }
+
+        try
+        {
+            Directory.CreateDirectory(StateStore.Root);
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "vitals-selftest.txt"), log.ToString());
+        }
+        catch { }
+
+        try
+        {
+            if (Native.AttachConsole(-1))
+            {
+                var stdout = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
+                Console.SetOut(stdout);
+                Console.Write(log.ToString());
+            }
+        }
+        catch { }
+    }
+
+    static string TempText(double? value)
+        => value.HasValue ? value.Value.ToString("0.0") + " C" : "unavailable";
+}

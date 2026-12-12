@@ -1,0 +1,383 @@
+<UserControl x:Class="Vitals.Views.DiagnoseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vitals.Controls"
+             FontFamily="{StaticResource UIFont}"
+             Foreground="{DynamicResource Text}">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolVis" />
+
+    <Style x:Key="MetricCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+
+    <Style x:Key="SideCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Setter Property="Padding" Value="20,17" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- headline -->
+    <Border Style="{StaticResource Card}" Padding="24,20">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource SectionTick}" />
+            <TextBlock Text="WHY IS MY PC SLOW?" Style="{StaticResource Label}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <TextBlock x:Name="HeadlineText" Text="Look at the whole PC, not one number at a time."
+                     FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
+                     Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="SummaryText" Text="Vitals will watch CPU, memory, storage, temperatures, startup and recent crashes, then explain what is actually limiting this PC. Nothing is changed."
+                     Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="760"
+                     HorizontalAlignment="Left" Margin="0,4,0,0" />
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock x:Name="ScanHint" Text="Ready when you are." Style="{StaticResource Muted}" FontSize="11" />
+            <TextBlock x:Name="ScanTimeText" Text="" Style="{StaticResource Muted}" FontSize="11" Margin="12,0,0,0" />
+          </StackPanel>
+          <controls:Meter x:Name="ScanMeter" Height="6" Margin="0,9,0,0" Value="0"
+                          TrackBrush="{DynamicResource TrackBrush}" FillBrush="{DynamicResource AccentGrad}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+          <Button x:Name="ReportBtn" Content="Support report" Style="{StaticResource GhostBtn}"
+                  Padding="13,8" FontSize="11.5" IsEnabled="False" Click="Report_Click" />
+          <Button x:Name="ScanBtn" Content="Run check" Style="{StaticResource PrimaryBtn}"
+                  Padding="16,9" FontSize="12" Margin="10,0,0,0" Click="Scan_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  Margin="0,14,0,0">
+      <StackPanel>
+
+        <!-- live readings -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <Border Grid.Column="0" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="CPU" Style="{StaticResource Label}" />
+              <TextBlock x:Name="CpuValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="CpuSub" Text="processor load" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="2" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="MEMORY" Style="{StaticResource Label}" />
+              <TextBlock x:Name="RamValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="RamSub" Text="in use" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="4" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="DISK FREE" Style="{StaticResource Label}" />
+              <TextBlock x:Name="DiskValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="DiskSub" Text="system drive" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="6" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="THERMALS" Style="{StaticResource Label}" />
+              <TextBlock x:Name="TempValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="TempSub" Text="sensor status" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="8" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="STARTUP" Style="{StaticResource Label}" />
+              <TextBlock x:Name="StartupValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="StartupSub" Text="apps at sign-in" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="10" Style="{StaticResource MetricCard}">
+            <StackPanel>
+              <TextBlock Text="NETWORK" Style="{StaticResource Label}" />
+              <TextBlock x:Name="NetworkValue" Text="—" Style="{StaticResource Metric}" FontSize="23" Margin="0,4,0,0" />
+              <TextBlock x:Name="NetworkSub" Text="response time" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Grid Margin="0,14,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.55*" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- findings -->
+          <StackPanel Grid.Column="0">
+            <Grid Margin="2,0,2,9">
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource SectionTick}" />
+                <TextBlock Text="WHAT VITALS FOUND" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="FindingsCount" Text="" Style="{StaticResource Muted}" FontSize="11"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border x:Name="EmptyFindings" Style="{StaticResource Card}" Padding="24,22" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="No obvious bottleneck found" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="The measured basics look healthy. If the PC still feels slow, open History and look for a change that happened around the same time, or create a support report."
+                           Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" />
+                <Button Content="Open History" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+                        Margin="0,14,0,0" Padding="12,7" FontSize="11.5" Click="History_Click" />
+              </StackPanel>
+            </Border>
+
+            <ItemsControl x:Name="FindingsList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,0,0,11">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <Grid Width="42" Height="42" VerticalAlignment="Top">
+                        <Border x:Name="iconBg" CornerRadius="12" Background="{DynamicResource AccentSoft}" />
+                        <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                   FontSize="17" Foreground="{DynamicResource AccentGrad}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Grid>
+
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                          <Border x:Name="badge" CornerRadius="6" Padding="7,3" Background="{DynamicResource AccentSoft}">
+                            <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGrad}" />
+                          </Border>
+                          <TextBlock Text="{Binding Confidence}" Style="{StaticResource Muted}" FontSize="10.5"
+                                     VerticalAlignment="Center" Margin="9,0,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="16.5"
+                                   FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.8"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                        <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource CardEdge}"
+                                BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,10,0,0">
+                          <StackPanel>
+                            <TextBlock Text="WHAT THIS MEANS" Style="{StaticResource Label}" FontSize="9.5" />
+                            <TextBlock Text="{Binding Meaning}" Style="{StaticResource Muted}" FontSize="11.4"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                          </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                          <TextBlock Text="WHAT HELPS" Style="{StaticResource Label}" FontSize="9.5"
+                                     VerticalAlignment="Top" Margin="0,2,8,0" />
+                          <TextBlock Text="{Binding Help}" FontSize="11.4" TextWrapping="Wrap" MaxWidth="560" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                          <TextBlock Text="AVOID" Style="{StaticResource Label}" FontSize="9.5"
+                                     VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource WarnBrush}" />
+                          <TextBlock Text="{Binding Dont}" Style="{StaticResource Muted}" FontSize="11"
+                                     TextWrapping="Wrap" MaxWidth="560" />
+                        </StackPanel>
+
+                        <Button Content="{Binding ActionText}" Tag="{Binding ActionPage}"
+                                Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+                                Margin="0,12,0,0" Padding="12,6" FontSize="11.5"
+                                Visibility="{Binding HasAction, Converter={StaticResource BoolVis}}"
+                                Click="GoAction_Click" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Severity}" Value="attention">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource DangerGrad}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="#1A0510" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource DangerGrad}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="#1A0510" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Severity}" Value="notice">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- right rail -->
+          <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource SideCard}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="BIGGEST CONSUMERS" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="Measured during this check" Style="{StaticResource Muted}" FontSize="10.5" Margin="11,3,0,0" />
+
+                <TextBlock Text="MEMORY" Style="{StaticResource Label}" FontSize="9.5" Margin="0,15,0,5" />
+                <ItemsControl x:Name="MemoryTopList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding MemoryText}" FontSize="10.5"
+                                   Foreground="{DynamicResource TextMuted}" Margin="10,0,0,0" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="CPU" Style="{StaticResource Label}" FontSize="9.5" Margin="0,10,0,5" />
+                <ItemsControl x:Name="CpuTopList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding CpuText}" FontSize="10.5"
+                                   Foreground="{DynamicResource TextMuted}" Margin="10,0,0,0" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="No samples yet." x:Name="ConsumersEmpty" Style="{StaticResource Muted}" FontSize="11" Margin="0,8,0,0" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SideCard}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="PROTECTION" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="Read-only checks. Nothing is changed." Style="{StaticResource Muted}"
+                           FontSize="10.5" Margin="11,3,0,0" />
+
+                <ItemsControl x:Name="PostureList" Margin="0,11,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="dot" Width="7" Height="7" Fill="{DynamicResource TextDim}"
+                                 VerticalAlignment="Top" Margin="0,4,9,0" />
+                        <StackPanel Grid.Column="1">
+                          <TextBlock x:Name="title" Text="{Binding Title}" FontSize="11.5" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.5"
+                                     TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                      </Grid>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding State}" Value="good">
+                          <Setter TargetName="dot" Property="Fill" Value="{DynamicResource SafeBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="warn">
+                          <Setter TargetName="dot" Property="Fill" Value="{DynamicResource WarnBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="info">
+                          <Setter TargetName="dot" Property="Fill" Value="{DynamicResource AccentGrad}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SideCard}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="HOW THIS WAS CHECKED" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="DataNote" Text="No check has run yet." Style="{StaticResource Muted}"
+                           FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock x:Name="ScanDetail" Text="Nothing is uploaded. The scan is read-only." Style="{StaticResource Muted}"
+                           FontSize="10.5" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <Button Content="Open History" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+                        Margin="0,12,0,0" Padding="11,6" FontSize="11" Click="History_Click" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+
+        <!-- healthy -->
+        <Border x:Name="HealthyCard" Style="{StaticResource Card}" Padding="20,16" Margin="0,2,0,0"
+                Visibility="Collapsed">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="WHAT LOOKS HEALTHY" Style="{StaticResource Label}" VerticalAlignment="Center" />
+            </StackPanel>
+            <ItemsControl x:Name="HealthyList" Margin="0,10,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource SafeSoft}" BorderBrush="{DynamicResource CardEdge}"
+                          BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,8">
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse Width="5" Height="5" Fill="{DynamicResource SafeBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Title}" FontSize="11" Margin="7,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10"
+                                 Margin="7,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Vitals only recommends. Nothing is cleaned, disabled or changed by this check."
+                   Style="{StaticResource Muted}" FontSize="10.5" HorizontalAlignment="Center" Margin="0,12,0,2" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

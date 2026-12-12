@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+dist/
+release/
+installer/payload/
+Vitals-*.zip
+
+# IDE and user-specific files
+.vs/
+.idea/
+*.user
+*.suo
+
+# Windows and macOS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store

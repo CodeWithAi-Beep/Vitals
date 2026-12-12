@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\vitals.ico</ApplicationIcon>
+    <AssemblyName>Vitals</AssemblyName>
+    <RootNamespace>Vitals</RootNamespace>
+    <Version>1.4.2</Version>
+    <Product>Vitals</Product>
+    <AssemblyTitle>Vitals — Smart PC Care</AssemblyTitle>
+    <Description>Lightweight Windows PC care with read-only diagnostics, change history, reversible cleanup and a gaming boost mode.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- WPF relies on the manifest's per-monitor DPI awareness; the WinForms
+         analyzer warning about those settings does not apply here. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lean toward returning managed memory to the OS over raw throughput. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UseWindowsForms adds global usings that collide with WPF types. -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\vitals.ico" />
+  </ItemGroup>
+
+</Project>
