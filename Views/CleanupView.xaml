@@ -29,6 +29,8 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="RescanBtn" Content="Rescan" Style="{StaticResource GhostBtn}" Click="Rescan_Click" />
+          <Button x:Name="DeepCleanBtn" Content="Deep clean" Style="{StaticResource GhostBtn}" Margin="8,0,0,0"
+                  Click="DeepClean_Click" ToolTip="Select optional deep caches. You still review before cleaning." />
           <Button x:Name="CleanBtn" Content="Clean selected" Style="{StaticResource PrimaryBtn}" Margin="10,0,0,0" Click="Clean_Click" />
         </StackPanel>
       </Grid>
@@ -40,6 +42,27 @@
     </Grid>
 
     <ListBox x:Name="CleanupList" Grid.Row="2" Style="{StaticResource ListBoxBase}" ItemContainerStyle="{StaticResource RowItem}">
+      <ListBox.GroupStyle>
+        <GroupStyle>
+          <GroupStyle.HeaderTemplate>
+            <DataTemplate>
+              <StackPanel Margin="30,14,0,5">
+                <TextBlock Text="{Binding Name}" Style="{StaticResource Label}" />
+                <TextBlock x:Name="GroupNote"
+                           Text="Regular temp files, caches and logs."
+                           Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
+              </StackPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Name}" Value="DEEP CLEAN">
+                  <Setter TargetName="GroupNote" Property="Text"
+                          Value="Optional, more thorough caches. First use after cleaning may be slower." />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </GroupStyle.HeaderTemplate>
+        </GroupStyle>
+      </ListBox.GroupStyle>
+
       <ListBox.ItemTemplate>
         <DataTemplate>
           <Grid>

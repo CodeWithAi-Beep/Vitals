@@ -30,7 +30,7 @@ It starts without administrator privileges, and asks before taking action.
 | **🧠 Manage memory** | Review running apps, see their combined memory use, and end selected apps after confirmation. |
 | **🛡️ Review services** | See safety guidance before stopping services. Critical and unknown services are protected. |
 | **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
-| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Files in use are skipped. |
+| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, app and developer caches. Files in use are skipped. |
 | **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
 | **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost, and a session scorecard. |
 | **🩺 Ask why** | “Why is my PC slow?” measures the whole PC — CPU, memory, disk pressure, temperatures, startup load, crashes and network — and explains the likely bottleneck with evidence and another sensible next step. |
@@ -47,7 +47,7 @@ It starts without administrator privileges, and asks before taking action.
 - Changes to services and gaming settings are saved so they can be restored.
 - The diagnostic check is read-only: it measures and explains, and never changes a setting.
 - Every startup and service change Vitals makes appears in the Undo Center, which verifies each restore.
-- Recycle Bin cleanup is opt-in because it permanently removes files.
+- Recycle Bin and Windows crash dumps are opt-in because they permanently remove files or diagnostic evidence.
 - Apps you choose to close may contain unsaved work; review your selection first.
 - Parking uses Windows efficiency mode and is restored when you end the session
   or exit Vitals. A boost is also restored on sign-out or shutdown, and recovered
@@ -121,12 +121,17 @@ Vitals** stay available. Sign-in launches open the same normal window.
 | **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
 | **Services** | Safety verdicts, protected critical services, and restore options. |
 | **Startup** | A straightforward way to manage sign-in apps. |
-| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. |
+| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. Deep clean adds every browser profile, GPU shader caches, editor/app caches, package caches, and optional Windows crash dumps. |
 | **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
 | **Diagnose** | The “Why is my PC slow?” check: live readings, a plain-language explanation of each finding, what helps, what to avoid, and the confidence behind every conclusion. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
 | **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, one-click updates with checksum verification, administrator access, recent session details, and the local recovery ledger. |
+
+**Deep clean** is opt-in. The button in Cleanup selects the deeper safe caches
+and jumps to them; nothing is removed until you choose **Clean selected**.
+Windows crash dumps stay off unless you pick them because they can help explain
+a blue screen.
 
 Press **Ctrl+K** anywhere for a command palette that jumps to any page or the
 diagnostic check.

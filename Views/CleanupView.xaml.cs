@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -14,7 +15,9 @@ public partial class CleanupView : UserControl, IPage
     public CleanupView()
     {
         InitializeComponent();
-        CleanupList.ItemsSource = _targets;
+        var view = new ListCollectionView(_targets);
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CleanupTarget.Group)));
+        CleanupList.ItemsSource = view;
         UpdateSummary();
     }
 
@@ -31,6 +34,7 @@ public partial class CleanupView : UserControl, IPage
         if (_busy) return;
         _busy = true;
         RescanBtn.IsEnabled = false;
+        DeepCleanBtn.IsEnabled = false;
         CleanBtn.IsEnabled = false;
         Hint.Text = "Measuring reclaimable space...";
 
@@ -59,6 +63,7 @@ public partial class CleanupView : UserControl, IPage
         {
             _busy = false;
             RescanBtn.IsEnabled = true;
+            DeepCleanBtn.IsEnabled = true;
             CleanBtn.IsEnabled = true;
             UpdateSummary();
         }
@@ -74,7 +79,11 @@ public partial class CleanupView : UserControl, IPage
             ? "Nothing selected"
             : total == 0
                 ? "Already clean - nothing worth deleting"
-                : $"{selected.Count} categories · safe files only";
+                : selected.Any(t => !t.IsSafe)
+                    ? $"{selected.Count} categories · review careful items"
+                    : selected.Any(t => t.IsDeep)
+                        ? $"{selected.Count} categories · deep clean selected"
+                        : $"{selected.Count} categories · safe files only";
 
         CleanBtn.Content = selected.Count > 0 ? $"Clean selected ({selected.Count})" : "Clean selected";
         CleanBtn.IsEnabled = !_busy && selected.Count > 0;
@@ -88,6 +97,17 @@ public partial class CleanupView : UserControl, IPage
         _ = ScanAsync();
     }
 
+    void DeepClean_Click(object sender, RoutedEventArgs e)
+    {
+        var deep = _targets.Where(t => t.IsDeep && t.IsSafe).ToList();
+        if (deep.Count == 0) return;
+
+        foreach (var target in deep) target.IsSelected = true;
+        UpdateSummary();
+        CleanupList.ScrollIntoView(deep[0]);
+        App.Shell?.Toast("Deep caches selected · review, then clean");
+    }
+
     async void Clean_Click(object sender, RoutedEventArgs e)
     {
         var selected = _targets.Where(t => t.IsSelected && t.Size > 0).ToList();
@@ -97,18 +117,28 @@ public partial class CleanupView : UserControl, IPage
             return;
         }
 
+        bool careful = selected.Any(t => !t.IsSafe);
+        bool deep = selected.Any(t => t.IsDeep);
+
         var details = selected.Select(t => $"{t.Name}  ·  {Fmt.Bytes(t.Size)}").ToList();
         details.Add($"Total: {Fmt.Bytes(selected.Sum(t => t.Size))}");
 
+        var message = careful
+            ? "Selected files will be deleted permanently, including diagnostic dumps. Files that are in use are skipped. Review the list before continuing."
+            : deep
+                ? "Temporary and cached files will be deleted. Some games and apps may take a little longer the first time they rebuild. Files in use are skipped."
+                : "Temporary and cached files will be deleted. Files that are in use are skipped automatically.";
+
         var ok = ConfirmWindow.Ask(Window.GetWindow(this),
-            "Clean selected files?",
-            "Temporary and cached files will be deleted. Files that are in use are skipped automatically.",
+            careful ? "Delete selected files?" : "Clean selected files?",
+            message,
             details,
-            "Clean now", "Cancel", danger: false);
+            "Clean now", "Cancel", danger: careful);
 
         if (!ok) return;
 
         CleanBtn.IsEnabled = false;
+        DeepCleanBtn.IsEnabled = false;
         CleanBtn.Content = "Cleaning...";
 
         var freed = await Task.Run(() =>

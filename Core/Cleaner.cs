@@ -13,6 +13,12 @@ public sealed class CleanupTarget : ObservableObject
     public List<string> Dirs { get; set; } = new();
     public List<(string Dir, string Pattern)> FileTargets { get; set; } = new();
 
+    public const string EverydayGroup = "EVERYDAY CLEAN";
+    public const string DeepGroup = "DEEP CLEAN";
+
+    public string Group { get; set; } = EverydayGroup;
+    public bool IsDeep => Group == DeepGroup;
+
     long _size;
     public long Size
     {
@@ -86,14 +92,6 @@ public static class Cleaner
             },
             new()
             {
-                Id = "d3d",
-                Name = "DirectX shader cache",
-                Description = "Rebuilt automatically by games and graphics apps.",
-                IsSafe = true,
-                Dirs = { Path.Combine(local, "D3DSCache") }
-            },
-            new()
-            {
                 Id = "thumb",
                 Name = "Thumbnail & icon cache",
                 Description = "Rebuilt by Explorer. Some files stay locked while Explorer runs.",
@@ -118,7 +116,7 @@ public static class Cleaner
                 Name = "Browser caches",
                 Description = "Web page cache for Edge, Chrome and Firefox. Tabs and logins are kept.",
                 IsSafe = true,
-                Dirs = BrowserCaches(local, roaming)
+                Dirs = BrowserCaches(local)
             },
             new()
             {
@@ -191,7 +189,7 @@ public static class Cleaner
                 Name = "Discord cache",
                 Description = "Images, code and GPU cache from the Discord desktop app.",
                 IsSafe = true,
-                Dirs = DiscordDirs(local)
+                Dirs = DiscordDirs(local, roaming)
             },
             new()
             {
@@ -208,6 +206,60 @@ public static class Cleaner
                 Description = "Node.js package cache kept by npm.",
                 IsSafe = true,
                 Dirs = NpmDirs(userProfile, local)
+            },
+
+            // Deeper caches are opt-in. They are safe to rebuild, but the
+            // first launch of a game or app may be a little slower afterwards.
+            new()
+            {
+                Id = "gpu",
+                Name = "GPU shader caches",
+                Description = "DirectX, NVIDIA and AMD shader caches. Games rebuild them; the first launch may stutter briefly.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = GpuCacheDirs(local)
+            },
+            new()
+            {
+                Id = "browserdeep",
+                Name = "Browser deep cache",
+                Description = "Service worker, media and GPU caches in every browser profile. Logins, bookmarks and history stay.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = DeepBrowserCaches(local)
+            },
+            new()
+            {
+                Id = "appdeep",
+                Name = "Editor & app caches",
+                Description = "VS Code, Slack, Teams, OneDrive and Office caches. Settings, account data and documents stay.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = AppDeepDirs(local, roaming)
+            },
+            new()
+            {
+                Id = "devdeep",
+                Name = "Developer package caches",
+                Description = "pip, NuGet, Yarn and Go caches. Packages download again when a project needs them.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = DevDeepDirs(local)
+            },
+            new()
+            {
+                Id = "systemdumps",
+                Name = "Windows crash dumps",
+                Description = "Blue-screen memory dumps. Keep them if you are troubleshooting a fault.",
+                IsSafe = false,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = { @"C:\Windows\Minidump" },
+                FileTargets = { (@"C:\Windows", "MEMORY.DMP") }
             }
         };
 
@@ -238,15 +290,11 @@ public static class Cleaner
         return dirs;
     }
 
-    static List<string> DiscordDirs(string local)
+    static List<string> DiscordDirs(string local, string roaming)
     {
         var dirs = new List<string>();
-        var root = Path.Combine(local, "Discord");
-        foreach (var sub in new[] { "Cache", "Code Cache", "GPUCache", "Media Cache" })
-        {
-            var p = Path.Combine(root, sub);
-            if (Directory.Exists(p)) dirs.Add(p);
-        }
+        foreach (var root in new[] { Path.Combine(local, "Discord"), Path.Combine(roaming, "discord") })
+            AddExisting(dirs, root, "Cache", "Code Cache", "GPUCache", "Media Cache", @"Service Worker\CacheStorage");
         return dirs;
     }
 
@@ -274,40 +322,118 @@ public static class Cleaner
         return dirs;
     }
 
-    static List<string> BrowserCaches(string local, string roaming)
+    static void AddExisting(List<string> dirs, string root, params string[] subs)
     {
-        var dirs = new List<string>();
-
-        void Add(string root, params string[] subs)
+        foreach (var sub in subs)
         {
-            foreach (var sub in subs)
-            {
-                var path = Path.Combine(root, sub);
-                if (Directory.Exists(path)) dirs.Add(path);
-            }
+            var path = Path.Combine(root, sub);
+            if (Directory.Exists(path)) dirs.Add(path);
         }
+    }
 
-        Add(Path.Combine(local, @"Microsoft\Edge\User Data\Default"), "Cache", "Code Cache", "GPUCache");
-        Add(Path.Combine(local, @"Google\Chrome\User Data\Default"), "Cache", "Code Cache", "GPUCache");
-        Add(Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data\Default"), "Cache", "Code Cache", "GPUCache");
+    static IEnumerable<string> ChromiumRoots(string local)
+    {
+        yield return Path.Combine(local, @"Microsoft\Edge\User Data");
+        yield return Path.Combine(local, @"Google\Chrome\User Data");
+        yield return Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data");
+    }
 
+    static List<string> ChromiumProfiles(string root)
+    {
+        var profiles = new List<string>();
         try
         {
-            var ffRoot = Path.Combine(local, @"Mozilla\Firefox\Profiles");
-            if (Directory.Exists(ffRoot))
+            if (!Directory.Exists(root)) return profiles;
+            foreach (var dir in Directory.GetDirectories(root))
             {
-                foreach (var profile in Directory.GetDirectories(ffRoot))
-                {
-                    foreach (var name in new[] { "cache2", "startupCache" })
-                    {
-                        var path = Path.Combine(profile, name);
-                        if (Directory.Exists(path)) dirs.Add(path);
-                    }
-                }
+                var name = Path.GetFileName(dir);
+                if (name.Equals("Default", StringComparison.OrdinalIgnoreCase) ||
+                    name.StartsWith("Profile ", StringComparison.OrdinalIgnoreCase))
+                    profiles.Add(dir);
             }
         }
         catch { }
+        return profiles;
+    }
 
+    static List<string> FirefoxProfiles(string local)
+    {
+        var profiles = new List<string>();
+        try
+        {
+            var root = Path.Combine(local, @"Mozilla\Firefox\Profiles");
+            if (Directory.Exists(root)) profiles.AddRange(Directory.GetDirectories(root));
+        }
+        catch { }
+        return profiles;
+    }
+
+    static List<string> BrowserCaches(string local)
+    {
+        var dirs = new List<string>();
+        foreach (var root in ChromiumRoots(local))
+            foreach (var profile in ChromiumProfiles(root))
+                AddExisting(dirs, profile, "Cache", "Code Cache", "GPUCache");
+
+        foreach (var profile in FirefoxProfiles(local))
+            AddExisting(dirs, profile, "cache2", "startupCache");
+        return dirs;
+    }
+
+    static List<string> DeepBrowserCaches(string local)
+    {
+        var dirs = new List<string>();
+        foreach (var root in ChromiumRoots(local))
+        {
+            AddExisting(dirs, root, "ShaderCache", "GrShaderCache", "GraphiteDawnCache");
+            foreach (var profile in ChromiumProfiles(root))
+                AddExisting(dirs, profile,
+                    "Media Cache", @"Service Worker\CacheStorage",
+                    "ShaderCache", "GrShaderCache", "DawnCache",
+                    "DawnGraphiteCache", "DawnWebGPUCache");
+        }
+
+        foreach (var profile in FirefoxProfiles(local))
+            AddExisting(dirs, profile, "shader-cache", "thumbnails");
+        return dirs;
+    }
+
+    static List<string> GpuCacheDirs(string local)
+    {
+        var dirs = new List<string>();
+        AddExisting(dirs, local, "D3DSCache");
+        AddExisting(dirs, Path.Combine(local, "NVIDIA"), "DXCache", "GLCache", "OptixCache", "ComputeCache");
+        AddExisting(dirs, Path.Combine(local, "AMD"), "DxCache", "DxcCache", "GLCache", "VkCache");
+        AddExisting(dirs, Path.Combine(local, "Intel"), "ShaderCache");
+        return dirs;
+    }
+
+    static List<string> AppDeepDirs(string local, string roaming)
+    {
+        var dirs = new List<string>();
+
+        AddExisting(dirs, Path.Combine(roaming, "Code"),
+            "Cache", "CachedData", "Code Cache", "GPUCache",
+            "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache",
+            "Crashpad", "logs", @"Service Worker\CacheStorage");
+        AddExisting(dirs, Path.Combine(roaming, "Slack"),
+            "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
+        AddExisting(dirs, Path.Combine(roaming, @"Microsoft\Teams"),
+            "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
+        AddExisting(dirs, Path.Combine(local, @"Microsoft\OneDrive"), "logs");
+        AddExisting(dirs, Path.Combine(local, @"Microsoft\Office\16.0"), "OfficeFileCache");
+        AddExisting(dirs, Path.Combine(local, @"Microsoft\EdgeWebView\Default"),
+            "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
+        return dirs;
+    }
+
+    static List<string> DevDeepDirs(string local)
+    {
+        var dirs = new List<string>();
+        AddExisting(dirs, Path.Combine(local, "pip"), "Cache");
+        AddExisting(dirs, Path.Combine(local, "NuGet"), "v3-cache", "plugins-cache");
+        AddExisting(dirs, Path.Combine(local, "Yarn"), "Cache");
+        AddExisting(dirs, local, "go-build");
         return dirs;
     }
 

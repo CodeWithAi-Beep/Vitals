@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.6.0 — 2026-12-13
+
+### Added
+
+- **Deep clean** in Cleanup: optional GPU shader, browser, editor/app and
+  developer package caches, plus Windows crash dumps.
+- A **Deep clean** button selects the safe deep categories and scrolls to them
+  for review. Nothing is removed until **Clean selected** is confirmed.
+- Browser cleanup now covers every Edge, Chrome and Brave profile, with a
+  deeper pass for service worker, media and GPU caches.
+
+### Changed
+
+- Cleanup is grouped into **Everyday clean** and **Deep clean**, with a note
+  when slower first launches are expected.
+- Discord cache now checks both local and roaming data folders.
+- Selecting a CAREFUL item now changes the hint and confirmation to a clear
+  permanent-delete warning.
+
+### Safety
+
+- Deep categories stay unchecked by default. Files in use are skipped.
+- Windows crash dumps are the only deep category marked CAREFUL.
+
 ## 1.5.0 — 2026-12-12
 
 ### Added
