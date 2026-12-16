@@ -4,6 +4,44 @@
              FontFamily="{StaticResource UIFont}"
              Foreground="{DynamicResource Text}">
 
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolVis" />
+
+    <!-- Small inline pill that reveals the per-app rows of a deep category. -->
+    <Style x:Key="ExpandToggle" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="9,0,0,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="bd" Background="{DynamicResource NeutralSoft}" CornerRadius="7" Padding="7,2.5">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="glyph" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="8.5"
+                           VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ContentPresenter VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Hover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="glyph" Property="Text" Value="&#xE70D;" />
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -30,7 +68,10 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="RescanBtn" Content="Rescan" Style="{StaticResource GhostBtn}" Click="Rescan_Click" />
           <Button x:Name="DeepCleanBtn" Content="Deep clean" Style="{StaticResource GhostBtn}" Margin="8,0,0,0"
-                  Click="DeepClean_Click" ToolTip="Select optional deep caches. You still review before cleaning." />
+                  Click="DeepClean_Click" ToolTip="Show optional deeper cleanup, including uninstalled app leftovers." />
+          <Button x:Name="SelectSafeBtn" Content="Select safe" Style="{StaticResource GhostBtn}" Margin="8,0,0,0"
+                  Visibility="Collapsed" Click="SelectSafe_Click"
+                  ToolTip="Select every safe deep item that has files. You can still uncheck individual apps and categories before cleaning." />
           <Button x:Name="CleanBtn" Content="Clean selected" Style="{StaticResource PrimaryBtn}" Margin="10,0,0,0" Click="Clean_Click" />
         </StackPanel>
       </Grid>
@@ -41,7 +82,11 @@
       <TextBlock Text="SIZE" Style="{StaticResource Label}" HorizontalAlignment="Right" Margin="0,0,2,0" />
     </Grid>
 
-    <ListBox x:Name="CleanupList" Grid.Row="2" Style="{StaticResource ListBoxBase}" ItemContainerStyle="{StaticResource RowItem}">
+    <!-- Grouped rows do not expose item-based scroll units, so use pixel
+         scrolling here. The deep view fits without scrolling while lists are
+         collapsed; expanding a category grows the list and scrolls normally. -->
+    <ListBox x:Name="CleanupList" Grid.Row="2" Style="{StaticResource ListBoxBase}" ItemContainerStyle="{StaticResource RowItem}"
+             ScrollViewer.CanContentScroll="False">
       <ListBox.GroupStyle>
         <GroupStyle>
           <GroupStyle.HeaderTemplate>
@@ -55,7 +100,7 @@
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Name}" Value="DEEP CLEAN">
                   <Setter TargetName="GroupNote" Property="Text"
-                          Value="Optional, more thorough caches. First use after cleaning may be slower." />
+                          Value="Optional, deeper cleanup. Expand a category to pick apps individually; review before cleaning." />
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
@@ -65,30 +110,77 @@
 
       <ListBox.ItemTemplate>
         <DataTemplate>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="30" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="86" />
-              <ColumnDefinition Width="84" />
-            </Grid.ColumnDefinitions>
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="30" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="86" />
+                <ColumnDefinition Width="84" />
+              </Grid.ColumnDefinitions>
 
-            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" Click="Select_Click"
-                      VerticalAlignment="Center" />
+              <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked, Mode=TwoWay}" Click="Select_Click"
+                        VerticalAlignment="Center" />
 
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-              <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                  <ToggleButton Style="{StaticResource ExpandToggle}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                Content="{Binding ExpandText}"
+                                Visibility="{Binding HasChildren, Converter={StaticResource BoolVis}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="11"
+                           TextWrapping="Wrap" ToolTip="{Binding ToolTipText}" />
+              </StackPanel>
 
-            <Border Grid.Column="2" Background="{Binding RiskStyle.Bg}" CornerRadius="6" Padding="7,4"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="{Binding RiskText}" Foreground="{Binding RiskStyle.Brush}" FontSize="9.5" FontWeight="SemiBold" />
-            </Border>
+              <Border Grid.Column="2" Background="{Binding RiskStyle.Bg}" CornerRadius="6" Padding="7,4"
+                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding RiskText}" Foreground="{Binding RiskStyle.Brush}" FontSize="9.5" FontWeight="SemiBold" />
+              </Border>
 
-            <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontSize="12" HorizontalAlignment="Right"
-                       VerticalAlignment="Center" />
-          </Grid>
+              <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontSize="12" HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Per-app / per-source rows for deep categories. -->
+            <ItemsControl ItemsSource="{Binding Children}" Margin="22,5,2,2"
+                          Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                          BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,4">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="76" />
+                        <ColumnDefinition Width="74" />
+                      </Grid.ColumnDefinitions>
+
+                      <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked, Mode=TwoWay}" Click="Select_Click"
+                                VerticalAlignment="Center" />
+
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="10.5"
+                                   TextWrapping="Wrap" ToolTip="{Binding ToolTipText}" />
+                      </StackPanel>
+
+                      <Border Grid.Column="2" Background="{Binding RiskStyle.Bg}" CornerRadius="5" Padding="6,3"
+                              HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding RiskText}" Foreground="{Binding RiskStyle.Brush}" FontSize="8.5" FontWeight="SemiBold" />
+                      </Border>
+
+                      <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontSize="11.5" HorizontalAlignment="Right"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

@@ -52,12 +52,47 @@ public static class SelfTest
             Line();
 
             var targets = Cleaner.CreateDefault();
+            var leftovers = AppLeftovers.Find();
+            foreach (var t in targets.Where(t => t.IsLeftovers)) Cleaner.ApplyLeftovers(t, leftovers);
             Line("CLEANUP");
             foreach (var t in targets)
             {
-                t.Size = Cleaner.Measure(t);
+                if (t.HasChildren)
+                {
+                    foreach (var c in t.Children)
+                    {
+                        c.Size = Cleaner.Measure(c);
+                        c.Scanned = true;
+                    }
+                    t.RecalculateSize();
+                }
+                else
+                {
+                    t.Size = Cleaner.Measure(t);
+                }
                 t.Scanned = true;
                 Line($"  {t.Name,-30} {t.SizeText,10}  {t.RiskText}");
+                if (t.HasChildren)
+                {
+                    foreach (var c in t.Children)
+                        Line($"      {c.Name,-32} {Fmt.Bytes(c.Size),10}  {c.Description}");
+                }
+            }
+            if (leftovers.Count > 0)
+            {
+                Line($"  Leftover apps: {string.Join(", ", leftovers.Select(a => $"{a.Name} ({Fmt.Bytes(a.Size)})"))}");
+                foreach (var a in leftovers) Line($"    {a.Name}: {string.Join(" | ", a.Dirs)}");
+            }
+            var group = targets.FirstOrDefault(t => t.HasChildren);
+            if (group != null)
+            {
+                group.Children[0].IsChecked = true;
+                bool partial = group.IsChecked == null;
+                group.IsChecked = true;
+                bool all = group.Children.All(c => c.IsSelected);
+                group.IsChecked = false;
+                bool none = group.Children.All(c => !c.IsSelected);
+                Line($"  Selection check [{group.Name}]: partial={partial} all={all} none={none}");
             }
             Line();
 

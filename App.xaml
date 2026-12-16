@@ -558,6 +558,8 @@
                   </Border>
                   <Path x:Name="check" Data="M 4,9 L 7.4,12.4 L 14,5.2" Stroke="#04120F" StrokeThickness="2"
                         StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+                  <Path x:Name="dash" Data="M 4.5,9 L 13.5,9" Stroke="#04120F" StrokeThickness="2"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
                 </Grid>
                 <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
@@ -570,6 +572,12 @@
                   <Setter TargetName="box" Property="BorderBrush" Value="Transparent" />
                   <Setter TargetName="gloss" Property="Opacity" Value="1" />
                   <Setter TargetName="check" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="{x:Null}">
+                  <Setter TargetName="box" Property="Background" Value="{DynamicResource AccentGrad}" />
+                  <Setter TargetName="box" Property="BorderBrush" Value="Transparent" />
+                  <Setter TargetName="gloss" Property="Opacity" Value="1" />
+                  <Setter TargetName="dash" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.4" />

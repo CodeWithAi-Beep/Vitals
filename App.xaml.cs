@@ -410,6 +410,26 @@ public partial class App : Application
             if (i == 6) DescribeGaming(window, layout);
 
             Snap(window, dir, $"{i}-{names[i]}.png", null);
+
+            if (i == 4)
+            {
+                DescribeCleanup(window, layout, "everyday");
+                var cleanup = FindChild<Vitals.Views.CleanupView>(window);
+                if (cleanup?.FindName("DeepCleanBtn") is Button deepButton)
+                {
+                    deepButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await Task.Delay(500);
+                    window.UpdateLayout();
+                    DescribeCleanup(window, layout, "deep");
+                    Snap(window, dir, "4b-cleanup-deep.png", layout, "cleanup-deep");
+
+                    cleanup.ExpandDeepForRender();
+                    await Task.Delay(400);
+                    window.UpdateLayout();
+                    DescribeCleanup(window, layout, "deep-expanded");
+                    Snap(window, dir, "4c-cleanup-deep-expanded.png", layout, "cleanup-deep-expanded");
+                }
+            }
         }
 
         // Photograph the command palette too.
@@ -449,6 +469,27 @@ public partial class App : Application
         catch (Exception ex)
         {
             try { File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString()); } catch { }
+        }
+    }
+
+    static void DescribeCleanup(MainWindow window, StringBuilder layout, string mode)
+    {
+        var cleanup = FindChild<Vitals.Views.CleanupView>(window);
+        var list = cleanup?.FindName("CleanupList") as ListBox;
+        var scroll = FindChild<ScrollViewer>(list);
+        var hint = cleanup?.FindName("Hint") as TextBlock;
+        if (list != null && scroll != null)
+            layout.AppendLine($"  cleanup-{mode}: viewport={scroll.ViewportHeight:0.#} extent={scroll.ExtentHeight:0.#} " +
+                              $"scrollable={scroll.ScrollableHeight:0.#} items={list.Items.Count} " +
+                              $"vbar={scroll.ComputedVerticalScrollBarVisibility} hint='{hint?.Text}'");
+
+        if (mode is "deep" or "deep-expanded" && cleanup?.Targets != null)
+        {
+            foreach (var t in cleanup.Targets.Where(t => t.IsDeep && t.HasChildren))
+            {
+                var children = string.Join(", ", t.Children.Select(c => $"{c.Name}={c.SizeText}"));
+                layout.AppendLine($"  cleanup-children [{t.Name}]: {children}");
+            }
         }
     }
 

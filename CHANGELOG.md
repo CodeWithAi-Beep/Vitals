@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.7.0 — 2026-12-17
+
+### Added
+
+- **Uninstalled app leftovers** in Deep clean: finds cache and log folders
+  left behind by apps Windows no longer lists as installed. The category row
+  names the uninstalled apps that still have data, and **Show apps** expands
+  them into one checkbox per app with its size and what is removed. Settings,
+  saves, documents and sign-ins stay.
+- Deep clean now also covers **app run caches & logs** (VS Code, Slack, Teams,
+  Discord, Steam, OneDrive, Office and WebView2), **Windows log files** and the
+  **Delivery Optimization cache**.
+- Deep categories with several apps or sources expand into per-app rows:
+  **App run caches & logs** lists each app separately, **GPU shader caches**
+  splits into DirectX/NVIDIA/AMD/Intel, **Browser deep cache** into each
+  browser, **Developer package caches** per tool, and **Windows log files** per
+  log folder. Each row has its own checkbox, size, description and folder
+  tooltip. The category checkbox selects or clears all of its rows and shows a
+  dash when only some are selected.
+- **Select safe** in Deep clean selects every safe app and category that has
+  files for review in one click. Windows crash dumps stay unchecked.
+
+### Changed
+
+- **Deep clean** now switches the Cleanup list to the optional deep categories
+  instead of scrolling past everyday items, so every deep option is visible at
+  once without scrolling while categories are collapsed. **← Everyday clean**
+  switches back; expanding a category reveals its per-app rows.
+- The confirmation dialog and cleanup history name every selected app and
+  category, and row tooltips show the exact folders being targeted.
+- Steam detection now reads Steam's actual install path, so Steam shader, log
+  and dump caches are found on custom drives and libraries.
+- Leftover detection ignores folders under 1 MB, shared runtimes, components of
+  installed apps (such as EA's Link2EA cache), and anything belonging to a
+  listed, Store-installed, running or Start Menu app.
+
+### Fixed
+
+- Everyday Cleanup rows now scroll correctly with the grouped list; the last
+  seven everyday categories were clipped before.
+
+### Safety
+
+- Leftover cleanup targets only cache and log subfolders. Reparse points and
+  files in use are skipped.
+- All deep categories, including uninstalled app leftovers, stay unchecked by
+  default and require confirmation.
+
 ## 1.6.0 — 2026-12-13
 
 ### Added

@@ -30,7 +30,7 @@ It starts without administrator privileges, and asks before taking action.
 | **🧠 Manage memory** | Review running apps, see their combined memory use, and end selected apps after confirmation. |
 | **🛡️ Review services** | See safety guidance before stopping services. Critical and unknown services are protected. |
 | **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
-| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, app and developer caches. Files in use are skipped. |
+| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, app logs, Windows logs, Delivery Optimization and uninstalled app leftovers, with per-app checkboxes so you choose exactly which app data is removed. Files in use are skipped. |
 | **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
 | **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost, and a session scorecard. |
 | **🩺 Ask why** | “Why is my PC slow?” measures the whole PC — CPU, memory, disk pressure, temperatures, startup load, crashes and network — and explains the likely bottleneck with evidence and another sensible next step. |
@@ -48,6 +48,7 @@ It starts without administrator privileges, and asks before taking action.
 - The diagnostic check is read-only: it measures and explains, and never changes a setting.
 - Every startup and service change Vitals makes appears in the Undo Center, which verifies each restore.
 - Recycle Bin and Windows crash dumps are opt-in because they permanently remove files or diagnostic evidence.
+- Leftover cleanup only removes cache and log folders from apps Windows does not list as installed; settings, saves, documents and sign-ins are never targeted. Each leftover app is listed by name and selected individually.
 - Apps you choose to close may contain unsaved work; review your selection first.
 - Parking uses Windows efficiency mode and is restored when you end the session
   or exit Vitals. A boost is also restored on sign-out or shutdown, and recovered
@@ -121,17 +122,30 @@ Vitals** stay available. Sign-in launches open the same normal window.
 | **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
 | **Services** | Safety verdicts, protected critical services, and restore options. |
 | **Startup** | A straightforward way to manage sign-in apps. |
-| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. Deep clean adds every browser profile, GPU shader caches, editor/app caches, package caches, and optional Windows crash dumps. |
+| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. Deep clean adds every browser profile, GPU shader caches, app run caches and logs, caches left by uninstalled apps, developer package caches, Windows logs, Delivery Optimization and optional Windows crash dumps. Deep categories with several apps or sources expand into per-app rows with their own checkbox, size and description of what is removed. |
 | **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
 | **Diagnose** | The “Why is my PC slow?” check: live readings, a plain-language explanation of each finding, what helps, what to avoid, and the confidence behind every conclusion. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
 | **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, one-click updates with checksum verification, administrator access, recent session details, and the local recovery ledger. |
 
-**Deep clean** is opt-in. The button in Cleanup selects the deeper safe caches
-and jumps to them; nothing is removed until you choose **Clean selected**.
-Windows crash dumps stay off unless you pick them because they can help explain
-a blue screen.
+**Deep clean** is opt-in. The button switches the list to the deeper categories
+so every deep option is visible without scrolling; **← Everyday clean** switches
+back. Categories that cover several apps or sources have a **Show apps** (or
+**Show browsers / vendors / caches / folders**) button: expanding one lists each
+app, browser or source with its own checkbox, measured size and what data is
+removed. Settings, sign-ins and documents are never included, and hovering a
+row shows the exact folders. The category
+checkbox selects or clears all of its rows, and a partly selected category shows
+a dash. **Select safe** ticks every safe app and category that has files; you
+can still uncheck any individual app before choosing **Clean selected**, and
+nothing is removed until you confirm.
+
+**Uninstalled app leftovers** names the apps Windows does not list as installed
+directly on the category row and expands into one row per app. Only leftover
+cache, log, shader-cache and crash-report folders are targeted — settings,
+saves, documents and sign-ins stay. Windows crash dumps stay off unless you pick
+them because they can help explain a blue screen.
 
 Press **Ctrl+K** anywhere for a command palette that jumps to any page or the
 diagnostic check.

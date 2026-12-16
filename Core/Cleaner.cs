@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
 
 namespace Vitals.Core;
 
@@ -7,9 +10,20 @@ public sealed class CleanupTarget : ObservableObject
 {
     public string Id { get; set; }
     public string Name { get; set; }
-    public string Description { get; set; }
+
+    string _description = "";
+    public string Description
+    {
+        get => _description;
+        set
+        {
+            if (Set(ref _description, value)) Raise(nameof(ToolTipText));
+        }
+    }
+
     public bool IsSafe { get; set; }
     public bool RecycleBin { get; set; }
+    public bool IsLeftovers { get; set; }
     public List<string> Dirs { get; set; } = new();
     public List<(string Dir, string Pattern)> FileTargets { get; set; } = new();
 
@@ -18,6 +32,41 @@ public sealed class CleanupTarget : ObservableObject
 
     public string Group { get; set; } = EverydayGroup;
     public bool IsDeep => Group == DeepGroup;
+
+    // A deep category can be expanded into per-app / per-source rows. Each
+    // child is itself a cleanable target, so the user decides exactly which
+    // application data is removed.
+    public CleanupTarget Parent { get; set; }
+    public ObservableCollection<CleanupTarget> Children { get; } = new();
+    public bool HasChildren => Children.Count > 0;
+
+    public string ShowText { get; set; } = "Show items";
+    public string HideText { get; set; } = "Hide items";
+    public string ExpandText => IsExpanded ? HideText : ShowText;
+
+    bool _expanded;
+    public bool IsExpanded
+    {
+        get => _expanded;
+        set
+        {
+            if (Set(ref _expanded, value)) Raise(nameof(ExpandText));
+        }
+    }
+
+    public string ConfirmName => Parent == null ? Name : $"{Parent.Name} › {Name}";
+
+    public string ToolTipText
+    {
+        get
+        {
+            if (Dirs.Count == 0 && FileTargets.Count == 0) return Description;
+            var sb = new StringBuilder(Description);
+            foreach (var dir in Dirs) sb.Append('\n').Append("• ").Append(dir);
+            foreach (var (dir, pattern) in FileTargets) sb.Append('\n').Append("• ").Append(Path.Combine(dir, pattern));
+            return sb.ToString();
+        }
+    }
 
     long _size;
     public long Size
@@ -43,11 +92,80 @@ public sealed class CleanupTarget : ObservableObject
         }
     }
 
-    bool _selected = true;
+    bool? _checked = true;
+
+    /// <summary>
+    /// Checkbox state. A parent with children is checked when every child is
+    /// checked, indeterminate when only some are, and unchecked otherwise.
+    /// </summary>
+    public bool? IsChecked
+    {
+        get
+        {
+            if (Children.Count == 0) return _checked;
+
+            bool any = false;
+            bool all = true;
+            foreach (var child in Children)
+            {
+                if (child.IsChecked == true) any = true;
+                else all = false;
+            }
+            return all ? true : any ? (bool?)null : false;
+        }
+        set
+        {
+            if (Children.Count == 0)
+            {
+                var next = value == true;
+                if (_checked == next) return;
+                _checked = next;
+                RaiseSelectionChanged();
+                return;
+            }
+
+            var select = value == true;
+            foreach (var child in Children) child.IsChecked = select;
+            RaiseSelectionChanged();
+        }
+    }
+
     public bool IsSelected
     {
-        get => _selected;
-        set => Set(ref _selected, value);
+        get => IsChecked == true;
+        set => IsChecked = value;
+    }
+
+    public void AddChild(CleanupTarget child)
+    {
+        child.Parent = this;
+        Children.Add(child);
+        Raise(nameof(HasChildren));
+        RaiseSelectionChanged();
+    }
+
+    public void ClearChildren()
+    {
+        foreach (var child in Children) child.Parent = null;
+        Children.Clear();
+        Raise(nameof(HasChildren));
+        RaiseSelectionChanged();
+        RecalculateSize();
+    }
+
+    public void RecalculateSize()
+    {
+        if (Children.Count == 0) return;
+        long sum = 0;
+        foreach (var child in Children) sum += child.Size;
+        Size = sum;
+    }
+
+    void RaiseSelectionChanged()
+    {
+        Raise(nameof(IsChecked));
+        Raise(nameof(IsSelected));
+        Parent?.RaiseSelectionChanged();
     }
 
     public string SizeText => Scanned ? Fmt.Bytes(Size) : "...";
@@ -208,62 +326,211 @@ public static class Cleaner
                 Dirs = NpmDirs(userProfile, local)
             },
 
-            // Deeper caches are opt-in. They are safe to rebuild, but the
-            // first launch of a game or app may be a little slower afterwards.
-            new()
-            {
-                Id = "gpu",
-                Name = "GPU shader caches",
-                Description = "DirectX, NVIDIA and AMD shader caches. Games rebuild them; the first launch may stutter briefly.",
-                IsSafe = true,
-                Group = CleanupTarget.DeepGroup,
-                IsSelected = false,
-                Dirs = GpuCacheDirs(local)
-            },
-            new()
-            {
-                Id = "browserdeep",
-                Name = "Browser deep cache",
-                Description = "Service worker, media and GPU caches in every browser profile. Logins, bookmarks and history stay.",
-                IsSafe = true,
-                Group = CleanupTarget.DeepGroup,
-                IsSelected = false,
-                Dirs = DeepBrowserCaches(local)
-            },
-            new()
-            {
-                Id = "appdeep",
-                Name = "Editor & app caches",
-                Description = "VS Code, Slack, Teams, OneDrive and Office caches. Settings, account data and documents stay.",
-                IsSafe = true,
-                Group = CleanupTarget.DeepGroup,
-                IsSelected = false,
-                Dirs = AppDeepDirs(local, roaming)
-            },
-            new()
-            {
-                Id = "devdeep",
-                Name = "Developer package caches",
-                Description = "pip, NuGet, Yarn and Go caches. Packages download again when a project needs them.",
-                IsSafe = true,
-                Group = CleanupTarget.DeepGroup,
-                IsSelected = false,
-                Dirs = DevDeepDirs(local)
-            },
-            new()
-            {
-                Id = "systemdumps",
-                Name = "Windows crash dumps",
-                Description = "Blue-screen memory dumps. Keep them if you are troubleshooting a fault.",
-                IsSafe = false,
-                Group = CleanupTarget.DeepGroup,
-                IsSelected = false,
-                Dirs = { @"C:\Windows\Minidump" },
-                FileTargets = { (@"C:\Windows", "MEMORY.DMP") }
-            }
         };
 
+        // Deeper caches are opt-in. They are safe to rebuild, but the
+        // first launch of a game or app may be a little slower afterwards.
+        // Each multi-app category is broken into per-app rows so the user can
+        // see and choose exactly which application data is cleaned.
+        var gpu = new CleanupTarget
+        {
+            Id = "gpu",
+            Name = "GPU shader caches",
+            Description = "Shader caches DirectX, NVIDIA, AMD and Intel rebuild. Games may stutter briefly on first launch.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show vendors",
+            HideText = "Hide vendors"
+        };
+        AddDeepChildren(gpu, GpuVendorGroups(local, roaming));
+
+        var browserDeep = new CleanupTarget
+        {
+            Id = "browserdeep",
+            Name = "Browser deep cache",
+            Description = "Media, service worker and shader caches grouped by browser. Logins, bookmarks and history stay.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show browsers",
+            HideText = "Hide browsers"
+        };
+        AddDeepChildren(browserDeep, DeepBrowserGroups(local));
+
+        var appDeep = new CleanupTarget
+        {
+            Id = "appdeep",
+            Name = "App run caches & logs",
+            Description = "Caches and logs grouped by app. Settings, sign-ins and documents stay.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show apps",
+            HideText = "Hide apps"
+        };
+        AddDeepChildren(appDeep, AppDeepGroups(local, roaming));
+
+        var leftoversTarget = new CleanupTarget
+        {
+            Id = "leftovers",
+            Name = "Uninstalled app leftovers",
+            Description = "Checking for leftover caches and logs from uninstalled apps...",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            IsLeftovers = true,
+            ShowText = "Show apps",
+            HideText = "Hide apps"
+        };
+
+        var devDeep = new CleanupTarget
+        {
+            Id = "devdeep",
+            Name = "Developer package caches",
+            Description = "Package caches grouped by tool. Packages download again when a project needs them.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show caches",
+            HideText = "Hide caches"
+        };
+        AddDeepChildren(devDeep, DevDeepGroups(local));
+
+        var winLogs = new CleanupTarget
+        {
+            Id = "winlogs",
+            Name = "Windows log files",
+            Description = "Service, update and setup logs grouped by source. Event Viewer history and Windows settings stay.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show folders",
+            HideText = "Hide folders"
+        };
+        AddDeepChildren(winLogs, SystemLogGroups());
+
+        targets.Add(gpu);
+        targets.Add(browserDeep);
+        targets.Add(appDeep);
+        targets.Add(leftoversTarget);
+        targets.Add(devDeep);
+        targets.Add(winLogs);
+        targets.Add(new CleanupTarget
+        {
+            Id = "deliveryopt",
+            Name = "Delivery Optimization cache",
+            Description = "Windows update download cache. Windows downloads needed updates again.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            Dirs = DeliveryOptimizationDirs()
+        });
+        targets.Add(new CleanupTarget
+        {
+            Id = "systemdumps",
+            Name = "Windows crash dumps",
+            Description = "Blue-screen memory dumps. Keep them if you are troubleshooting a fault.",
+            IsSafe = false,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            Dirs = { @"C:\Windows\Minidump" },
+            FileTargets = { (@"C:\Windows", "MEMORY.DMP") }
+        });
+
         return targets;
+    }
+
+    static void AddDeepChildren(CleanupTarget parent, IEnumerable<(string Id, string Name, string Description, List<string> Dirs)> children)
+    {
+        foreach (var (id, name, description, dirs) in children)
+        {
+            if (dirs.Count == 0) continue;
+            parent.AddChild(new CleanupTarget
+            {
+                Id = id,
+                Name = name,
+                Description = description,
+                IsSafe = parent.IsSafe,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = dirs
+            });
+        }
+    }
+
+    /// <summary>
+    /// Applies the latest leftover-app scan to its deep-clean category. Called
+    /// on the UI thread so each uninstalled app becomes its own selectable row
+    /// and the category description names the apps that were found.
+    /// </summary>
+    public static void ApplyLeftovers(CleanupTarget target, List<LeftoverApp> leftovers)
+    {
+        if (target == null) return;
+
+        target.ClearChildren();
+        target.Dirs = new List<string>();
+
+        foreach (var app in leftovers)
+        {
+            target.AddChild(new CleanupTarget
+            {
+                Id = "leftover:" + app.Root,
+                Name = app.Name,
+                Description = LeftoverDescription(app),
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = app.Dirs.ToList()
+            });
+        }
+
+        if (leftovers.Count == 0)
+        {
+            target.Description = "No leftover caches or logs from uninstalled apps were found.";
+            target.IsExpanded = false;
+            return;
+        }
+
+        var names = string.Join(", ", leftovers.Take(8).Select(a => a.Name));
+        var more = leftovers.Count > 8 ? $", +{leftovers.Count - 8} more" : "";
+        target.Description =
+            $"Not listed as installed: {names}{more}. Only leftover caches, logs and crash reports are removed; settings and documents stay.";
+    }
+
+    static string LeftoverDescription(LeftoverApp app)
+    {
+        var kinds = new List<string>();
+        foreach (var dir in app.Dirs)
+        {
+            var leaf = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            var kind = ClassifyDisposableDir(leaf);
+            if (!kinds.Contains(kind, StringComparer.OrdinalIgnoreCase)) kinds.Add(kind);
+        }
+
+        var ordered = new[] { "caches", "shader caches", "logs", "crash reports", "temporary files", "update files" }
+            .Where(kinds.Contains).ToList();
+        var what = ordered.Count == 0 ? "caches and logs" : JoinWords(ordered);
+        return $"Leftover {what} only. Settings, saves and documents stay.";
+    }
+
+    static string ClassifyDisposableDir(string leaf)
+    {
+        if (leaf.Contains("crash", StringComparison.OrdinalIgnoreCase)) return "crash reports";
+        if (leaf.Contains("shader", StringComparison.OrdinalIgnoreCase) ||
+            leaf.StartsWith("Dawn", StringComparison.OrdinalIgnoreCase) ||
+            leaf.Equals("GPUPersistentCache", StringComparison.OrdinalIgnoreCase)) return "shader caches";
+        if (leaf.Equals("logs", StringComparison.OrdinalIgnoreCase) || leaf.Equals("log", StringComparison.OrdinalIgnoreCase)) return "logs";
+        if (leaf.Equals("temp", StringComparison.OrdinalIgnoreCase) || leaf.Equals("tmp", StringComparison.OrdinalIgnoreCase)) return "temporary files";
+        if (leaf.StartsWith("Update", StringComparison.OrdinalIgnoreCase)) return "update files";
+        return "caches";
+    }
+
+    static string JoinWords(List<string> words)
+    {
+        if (words.Count == 1) return words[0];
+        if (words.Count == 2) return $"{words[0]} and {words[1]}";
+        return $"{string.Join(", ", words.Take(words.Count - 1))} and {words[^1]}";
     }
 
     static List<string> RustCargoDirs(string userProfile)
@@ -298,17 +565,39 @@ public static class Cleaner
         return dirs;
     }
 
+    static string SteamRoot()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            if (key?.GetValue("SteamPath") is string steamPath && Directory.Exists(steamPath))
+                return steamPath.Replace('/', '\\');
+        }
+        catch { }
+
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"Software\WOW6432Node\Valve\Steam");
+            if (key?.GetValue("InstallPath") is string installPath && Directory.Exists(installPath))
+                return installPath;
+        }
+        catch { }
+
+        var steamRoot = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        if (string.IsNullOrEmpty(steamRoot)) steamRoot = @"C:\Program Files (x86)";
+        var fallback = Path.Combine(steamRoot, "Steam");
+        if (Directory.Exists(fallback)) return fallback;
+
+        var publicRoot = Environment.GetEnvironmentVariable("PUBLIC");
+        if (string.IsNullOrWhiteSpace(publicRoot)) publicRoot = @"C:\Users\Public";
+        var publicSteam = Path.Combine(publicRoot, "Application");
+        return Directory.Exists(Path.Combine(publicSteam, "steamapps")) ? publicSteam : fallback;
+    }
+
     static List<string> SteamShaderDirs()
     {
         var dirs = new List<string>();
-        var steamRoot = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        if (string.IsNullOrEmpty(steamRoot)) steamRoot = @"C:\Program Files (x86)";
-        var steam = Path.Combine(steamRoot, "Steam");
-        foreach (var sub in new[] { "steamapps\\shadercache", "appcache\\shadercache" })
-        {
-            var p = Path.Combine(steam, sub);
-            if (Directory.Exists(p)) dirs.Add(p);
-        }
+        AddExisting(dirs, SteamRoot(), "steamapps\\shadercache", "appcache\\shadercache");
         return dirs;
     }
 
@@ -380,65 +669,200 @@ public static class Cleaner
         return dirs;
     }
 
-    static List<string> DeepBrowserCaches(string local)
+    static List<(string Id, string Name, string Description, List<string> Dirs)> DeepBrowserGroups(string local)
     {
-        var dirs = new List<string>();
-        foreach (var root in ChromiumRoots(local))
+        var groups = new List<(string, string, string, List<string>)>();
+        var browsers = new (string Id, string Name, string UserData)[]
         {
+            ("edge", "Microsoft Edge", Path.Combine(local, @"Microsoft\Edge\User Data")),
+            ("chrome", "Google Chrome", Path.Combine(local, @"Google\Chrome\User Data")),
+            ("brave", "Brave", Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data"))
+        };
+
+        foreach (var (id, name, root) in browsers)
+        {
+            var dirs = new List<string>();
             AddExisting(dirs, root, "ShaderCache", "GrShaderCache", "GraphiteDawnCache");
             foreach (var profile in ChromiumProfiles(root))
                 AddExisting(dirs, profile,
                     "Media Cache", @"Service Worker\CacheStorage",
                     "ShaderCache", "GrShaderCache", "DawnCache",
                     "DawnGraphiteCache", "DawnWebGPUCache");
+            groups.Add(($"browserdeep:{id}", name,
+                "Media, service worker, GPU and shader caches. Logins, bookmarks and history stay.", dirs));
         }
 
+        var firefox = new List<string>();
         foreach (var profile in FirefoxProfiles(local))
-            AddExisting(dirs, profile, "shader-cache", "thumbnails");
-        return dirs;
+            AddExisting(firefox, profile, "shader-cache", "thumbnails");
+        groups.Add(("browserdeep:firefox", "Mozilla Firefox",
+            "Shader and thumbnail caches. Logins, bookmarks and history stay.", firefox));
+
+        return groups;
     }
 
-    static List<string> GpuCacheDirs(string local)
+    static List<(string Id, string Name, string Description, List<string> Dirs)> GpuVendorGroups(string local, string roaming)
     {
-        var dirs = new List<string>();
-        AddExisting(dirs, local, "D3DSCache");
-        AddExisting(dirs, Path.Combine(local, "NVIDIA"), "DXCache", "GLCache", "OptixCache", "ComputeCache");
-        AddExisting(dirs, Path.Combine(local, "AMD"), "DxCache", "DxcCache", "GLCache", "VkCache");
-        AddExisting(dirs, Path.Combine(local, "Intel"), "ShaderCache");
-        return dirs;
+        var groups = new List<(string, string, string, List<string>)>();
+
+        var dx = new List<string>();
+        AddExisting(dx, local, "D3DSCache");
+        groups.Add(("gpu:d3d", "DirectX shader cache",
+            "DirectX shader cache (D3DSCache). Games rebuild it on first launch.", dx));
+
+        var nvidia = new List<string>();
+        AddExisting(nvidia, Path.Combine(local, "NVIDIA"), "DXCache", "GLCache", "OptixCache", "ComputeCache", "NV_Cache");
+        AddExisting(nvidia, Path.Combine(roaming, "NVIDIA"), "ComputeCache");
+        AddExisting(nvidia, Path.Combine(local, "NVIDIA Corporation"), "NV_Cache");
+        groups.Add(("gpu:nvidia", "NVIDIA shader caches",
+            "NVIDIA DirectX, OpenGL, OptiX, compute and NV shader caches. Rebuilt as games run.", nvidia));
+
+        var amd = new List<string>();
+        AddExisting(amd, Path.Combine(local, "AMD"), "DxCache", "DxcCache", "GLCache", "VkCache");
+        AddExisting(amd, Path.Combine(roaming, "AMD"), "DxCache", "DxcCache", "GLCache", "VkCache", "ComputeCache");
+        groups.Add(("gpu:amd", "AMD shader caches",
+            "AMD DirectX, OpenGL, Vulkan and compute shader caches. Rebuilt as games run.", amd));
+
+        var intel = new List<string>();
+        AddExisting(intel, Path.Combine(local, "Intel"), "ShaderCache");
+        AddExisting(intel, Path.Combine(roaming, "Intel"), "ShaderCache");
+        groups.Add(("gpu:intel", "Intel shader cache",
+            "Intel shader cache. Rebuilt as games and apps run.", intel));
+
+        return groups;
     }
 
-    static List<string> AppDeepDirs(string local, string roaming)
+    static List<(string Id, string Name, string Description, List<string> Dirs)> AppDeepGroups(string local, string roaming)
     {
-        var dirs = new List<string>();
+        var groups = new List<(string, string, string, List<string>)>();
 
-        AddExisting(dirs, Path.Combine(roaming, "Code"),
+        var code = new List<string>();
+        AddExisting(code, Path.Combine(roaming, "Code"),
             "Cache", "CachedData", "Code Cache", "GPUCache",
             "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache",
-            "Crashpad", "logs", @"Service Worker\CacheStorage");
-        AddExisting(dirs, Path.Combine(roaming, "Slack"),
+            "Crashpad", "logs", "CachedExtensionVSIXs", @"Service Worker\CacheStorage");
+        groups.Add(("appdeep:vscode", "Visual Studio Code",
+            "Cache, code cache, GPU cache, crash reports and logs. Settings and extensions stay.", code));
+
+        var slack = new List<string>();
+        AddExisting(slack, Path.Combine(roaming, "Slack"),
+            "Cache", "Code Cache", "GPUCache", "Crashpad", "logs", @"Service Worker\CacheStorage");
+        groups.Add(("appdeep:slack", "Slack",
+            "Cache, code cache, GPU cache, crash reports and logs. Sign-in stays.", slack));
+
+        var teams = new List<string>();
+        AddExisting(teams, Path.Combine(roaming, @"Microsoft\Teams"),
+            "Cache", "Code Cache", "GPUCache", "Crashpad", "logs", @"Service Worker\CacheStorage");
+        groups.Add(("appdeep:teams", "Microsoft Teams",
+            "Cache, code cache, GPU cache, crash reports and logs. Sign-in stays.", teams));
+
+        var discord = new List<string>();
+        AddExisting(discord, Path.Combine(local, "Discord"), "logs", "Crashpad");
+        AddExisting(discord, Path.Combine(roaming, "discord"), "logs", "Crashpad");
+        groups.Add(("appdeep:discord", "Discord",
+            "Logs and crash reports only. Settings and sign-in stay.", discord));
+
+        var steam = new List<string>();
+        AddExisting(steam, SteamRoot(), "logs", "dumps", @"appcache\httpcache");
+        groups.Add(("appdeep:steam", "Steam",
+            "Client logs, crash dumps and HTTP cache. Games and settings stay.", steam));
+
+        var onedrive = new List<string>();
+        AddExisting(onedrive, Path.Combine(local, @"Microsoft\OneDrive"), "logs");
+        groups.Add(("appdeep:onedrive", "OneDrive",
+            "Sync logs only. Files and settings stay.", onedrive));
+
+        var office = new List<string>();
+        AddExisting(office, Path.Combine(local, @"Microsoft\Office\16.0"), "OfficeFileCache");
+        groups.Add(("appdeep:office", "Microsoft Office",
+            "Office document cache only. Documents and settings stay.", office));
+
+        var webview = new List<string>();
+        AddExisting(webview, Path.Combine(local, @"Microsoft\EdgeWebView\Default"),
             "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
-        AddExisting(dirs, Path.Combine(roaming, @"Microsoft\Teams"),
-            "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
-        AddExisting(dirs, Path.Combine(local, @"Microsoft\OneDrive"), "logs");
-        AddExisting(dirs, Path.Combine(local, @"Microsoft\Office\16.0"), "OfficeFileCache");
-        AddExisting(dirs, Path.Combine(local, @"Microsoft\EdgeWebView\Default"),
-            "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
-        return dirs;
+        groups.Add(("appdeep:webview2", "Microsoft Edge WebView2",
+            "WebView2 runtime caches. App data and sign-ins stay.", webview));
+
+        return groups;
     }
 
-    static List<string> DevDeepDirs(string local)
+    static List<(string Id, string Name, string Description, List<string> Dirs)> DevDeepGroups(string local)
+    {
+        var groups = new List<(string, string, string, List<string>)>();
+
+        var pip = new List<string>();
+        AddExisting(pip, Path.Combine(local, "pip"), "Cache");
+        groups.Add(("devdeep:pip", "pip cache",
+            "Downloaded Python packages. pip downloads them again when a project needs them.", pip));
+
+        var nuget = new List<string>();
+        AddExisting(nuget, Path.Combine(local, "NuGet"), "v3-cache", "plugins-cache");
+        groups.Add(("devdeep:nuget", "NuGet cache",
+            "Downloaded NuGet packages and plugins. Restored on the next build.", nuget));
+
+        var yarn = new List<string>();
+        AddExisting(yarn, Path.Combine(local, "Yarn"), "Cache");
+        groups.Add(("devdeep:yarn", "Yarn cache",
+            "Downloaded Yarn packages. Yarn downloads them again when needed.", yarn));
+
+        var go = new List<string>();
+        AddExisting(go, local, "go-build");
+        groups.Add(("devdeep:go", "Go build cache",
+            "Compiled Go build artifacts. Go rebuilds them on the next build.", go));
+
+        return groups;
+    }
+
+    static List<(string Id, string Name, string Description, List<string> Dirs)> SystemLogGroups()
+    {
+        var groups = new List<(string, string, string, List<string>)>();
+
+        var service = new List<string>();
+        AddIfExists(service, @"C:\Windows\System32\LogFiles");
+        groups.Add(("winlogs:service", "Service & WMI logs",
+            "Service and WMI log files in LogFiles. Event Viewer history stays.", service));
+
+        var update = new List<string>();
+        AddIfExists(update, @"C:\Windows\SoftwareDistribution\DataStore\Logs");
+        groups.Add(("winlogs:update", "Windows Update logs",
+            "Windows Update database logs. Update history stays.", update));
+
+        var setup = new List<string>();
+        AddIfExists(setup, @"C:\Windows\Panther");
+        groups.Add(("winlogs:setup", "Setup & upgrade logs",
+            "Windows setup and upgrade logs in Panther.", setup));
+
+        return groups;
+    }
+
+    static void AddIfExists(List<string> dirs, string path)
+    {
+        if (Directory.Exists(path)) dirs.Add(path);
+    }
+
+    static List<string> DeliveryOptimizationDirs()
     {
         var dirs = new List<string>();
-        AddExisting(dirs, Path.Combine(local, "pip"), "Cache");
-        AddExisting(dirs, Path.Combine(local, "NuGet"), "v3-cache", "plugins-cache");
-        AddExisting(dirs, Path.Combine(local, "Yarn"), "Cache");
-        AddExisting(dirs, local, "go-build");
+        foreach (var p in new[]
+                 {
+                     @"C:\Windows\SoftwareDistribution\DeliveryOptimization",
+                     @"C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"
+                 })
+        {
+            if (Directory.Exists(p)) dirs.Add(p);
+        }
         return dirs;
     }
 
     public static long Measure(CleanupTarget target)
     {
+        if (target.HasChildren)
+        {
+            long childTotal = 0;
+            foreach (var child in target.Children) childTotal += Measure(child);
+            return childTotal;
+        }
+
         long total = 0;
 
         if (target.RecycleBin) total += RecycleBinSize();
@@ -502,6 +926,13 @@ public static class Cleaner
 
     public static long Clean(CleanupTarget target)
     {
+        if (target.HasChildren)
+        {
+            long childFreed = 0;
+            foreach (var child in target.Children) childFreed += Clean(child);
+            return childFreed;
+        }
+
         long before = Measure(target);
 
         if (target.RecycleBin)
@@ -520,7 +951,9 @@ public static class Cleaner
                 {
                     try
                     {
-                        if (Directory.Exists(entry)) Directory.Delete(entry, true);
+                        var attrs = File.GetAttributes(entry);
+                        if ((attrs & FileAttributes.ReparsePoint) != 0) continue;
+                        if ((attrs & FileAttributes.Directory) != 0) Directory.Delete(entry, true);
                         else File.Delete(entry);
                     }
                     catch { }
@@ -550,10 +983,27 @@ public static class Cleaner
     {
         try
         {
-            var full = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar);
+            var full = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (full.Length <= 3) return true; // drive root
-            if (full.Equals(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StringComparison.OrdinalIgnoreCase))
-                return true;
+
+            foreach (var folder in new[]
+                     {
+                         Environment.SpecialFolder.UserProfile,
+                         Environment.SpecialFolder.LocalApplicationData,
+                         Environment.SpecialFolder.ApplicationData,
+                         Environment.SpecialFolder.CommonApplicationData,
+                         Environment.SpecialFolder.Windows,
+                         Environment.SpecialFolder.ProgramFiles,
+                         Environment.SpecialFolder.ProgramFilesX86,
+                         Environment.SpecialFolder.System
+                     })
+            {
+                var root = Environment.GetFolderPath(folder);
+                if (string.IsNullOrWhiteSpace(root)) continue;
+                root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (full.Equals(root, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+
             return false;
         }
         catch
