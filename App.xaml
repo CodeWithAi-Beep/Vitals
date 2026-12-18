@@ -37,6 +37,7 @@
       <SolidColorBrush x:Key="SwatchHover" Color="#3B465C" />
       <SolidColorBrush x:Key="SafeSoft" Color="#10302A" />
       <SolidColorBrush x:Key="WarnSoft" Color="#332813" />
+      <SolidColorBrush x:Key="DangerSoft" Color="#3A1620" />
       <SolidColorBrush x:Key="NeutralSoft" Color="#1C2333" />
 
       <!-- ============ DEPTH & LIGHT ============ -->
@@ -118,6 +119,7 @@
         <GradientStop Color="#007C8CF8" Offset="1" />
       </LinearGradientBrush>
       <SolidColorBrush x:Key="AccentSoft" Color="#262FE0C8" />
+      <SolidColorBrush x:Key="AccentWash" Color="#1A2FE0C8" />
       <RadialGradientBrush x:Key="AccentHalo" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
         <GradientStop Color="#382FE0C8" Offset="0" />
         <GradientStop Color="#002FE0C8" Offset="1" />
@@ -404,10 +406,50 @@
       </Style>
 
       <!-- ============ LISTS ============ -->
+      <!-- Rounded inset row used by the main page lists (Memory, Services, Startup). -->
       <Style x:Key="RowItem" TargetType="ListBoxItem">
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,3" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+              <Grid>
+                <Border x:Name="bd" CornerRadius="12" Background="{DynamicResource InsetGrad}"
+                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                        Padding="{TemplateBinding Padding}">
+                  <ContentPresenter />
+                </Border>
+                <Border x:Name="bar" Width="3" Height="24" CornerRadius="1.5" Background="{DynamicResource AccentGrad}"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-1,0,0,0" Opacity="0" />
+                <Border x:Name="beam" Height="1" VerticalAlignment="Bottom" Margin="16,0"
+                        Background="{DynamicResource AccentLine}" Opacity="0" IsHitTestVisible="False" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource Hover}" />
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CardEdge}" />
+                  <Setter TargetName="bar" Property="Opacity" Value="0.45" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentWash}" />
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource CardEdge}" />
+                  <Setter TargetName="bar" Property="Opacity" Value="1" />
+                  <Setter TargetName="beam" Property="Opacity" Value="0.8" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Flat transparent row for lists that already sit inside a rounded card. -->
+      <Style x:Key="PlainRowItem" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="12,9" />
         <Setter Property="Margin" Value="0,1" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ListBoxItem">
@@ -460,19 +502,26 @@
       </Style>
 
       <!-- ============ SWITCH ============ -->
+      <!-- Thumb glides between states; the lit track fades in behind it. -->
       <Style x:Key="Switch" TargetType="ToggleButton">
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="24" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ToggleButton">
               <Grid Background="Transparent">
                 <Border x:Name="track" CornerRadius="12" Background="{DynamicResource ToggleTrack}"
                         BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" />
+                <Border x:Name="trackOn" CornerRadius="12" Background="{DynamicResource AccentGrad}" Opacity="0" />
                 <Border Height="1" VerticalAlignment="Top" Margin="9,1" Background="{DynamicResource SheenBrush}" Opacity="0.45" />
                 <Ellipse x:Name="thumbShadow" Width="18" Height="18" Fill="#55000000"
-                         HorizontalAlignment="Left" Margin="4,1,0,0" />
+                         HorizontalAlignment="Left" Margin="4,1,0,0">
+                  <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="shadowShift" X="0" />
+                  </Ellipse.RenderTransform>
+                </Ellipse>
                 <Ellipse x:Name="thumb" Width="18" Height="18" HorizontalAlignment="Left" Margin="3,0,0,0">
                   <Ellipse.Fill>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -480,12 +529,13 @@
                       <GradientStop Color="#A9B4C7" Offset="1" />
                     </LinearGradientBrush>
                   </Ellipse.Fill>
+                  <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="thumbShift" X="0" />
+                  </Ellipse.RenderTransform>
                 </Ellipse>
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                  <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentGrad}" />
-                  <Setter TargetName="track" Property="BorderBrush" Value="Transparent" />
                   <Setter TargetName="thumb" Property="Fill">
                     <Setter.Value>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -494,10 +544,64 @@
                       </LinearGradientBrush>
                     </Setter.Value>
                   </Setter>
-                  <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right" />
-                  <Setter TargetName="thumb" Property="Margin" Value="0,0,3,0" />
-                  <Setter TargetName="thumbShadow" Property="HorizontalAlignment" Value="Right" />
-                  <Setter TargetName="thumbShadow" Property="Margin" Value="0,1,4,0" />
+                  <Setter TargetName="thumb" Property="RenderTransform">
+                    <Setter.Value>
+                      <TranslateTransform X="20" />
+                    </Setter.Value>
+                  </Setter>
+                  <Setter TargetName="thumbShadow" Property="RenderTransform">
+                    <Setter.Value>
+                      <TranslateTransform X="20" />
+                    </Setter.Value>
+                  </Setter>
+                  <Setter TargetName="trackOn" Property="Opacity" Value="1" />
+                  <Trigger.EnterActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="thumb"
+                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                         From="0" To="20" Duration="0:0:0.20">
+                          <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseOut" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="thumbShadow"
+                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                         From="0" To="20" Duration="0:0:0.20">
+                          <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseOut" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="trackOn" Storyboard.TargetProperty="Opacity"
+                                         From="0" To="1" Duration="0:0:0.18" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.EnterActions>
+                  <Trigger.ExitActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="thumb"
+                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                         From="20" To="0" Duration="0:0:0.16">
+                          <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseInOut" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="thumbShadow"
+                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                         From="20" To="0" Duration="0:0:0.16">
+                          <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseInOut" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="trackOn" Storyboard.TargetProperty="Opacity"
+                                         From="1" To="0" Duration="0:0:0.14" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.45" />
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>

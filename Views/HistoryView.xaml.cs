@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -55,6 +56,7 @@ public partial class HistoryView : UserControl, IPage
             _lastScan = DateTime.Now;
             HistoryState.Text = $"Local history up to date · scanned {DateTime.Now:h:mm tt}" +
                                 (string.IsNullOrWhiteSpace(_events.Note) ? "" : " · " + _events.Note);
+            PlayEntrance();
         }
         catch (Exception ex)
         {
@@ -66,6 +68,12 @@ public partial class HistoryView : UserControl, IPage
             _busy = false;
             RescanBtn.IsEnabled = true;
         }
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(50, 160, 300, 12, HistoryHero, TimelineCard, HistoryRail, UndoCard);
     }
 
     void BindTimeline(IReadOnlyList<HistoryEvent> timeline)

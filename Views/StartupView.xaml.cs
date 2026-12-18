@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
+using Vitals.Controls;
 using Vitals.Core;
 
 namespace Vitals.Views;
@@ -10,16 +12,25 @@ public partial class StartupView : UserControl, IPage
     List<StartupItem> _items = new();
     DateTime _lastScan = DateTime.MinValue;
     bool _busy;
+    int _shownEnabled = -1;
 
     public StartupView()
     {
         InitializeComponent();
+        Loaded += (_, _) => PlayEntrance();
     }
 
     public void OnActivated()
     {
+        PlayEntrance();
         if (DateTime.Now - _lastScan > TimeSpan.FromSeconds(20))
             _ = RefreshAsync();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(55, 160, 300, 12, StartupHero, StartupHeader, StartupBody);
     }
 
     public void OnRefresh() => _ = RefreshAsync();
@@ -39,6 +50,9 @@ public partial class StartupView : UserControl, IPage
             EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateSummary();
             _lastScan = DateTime.Now;
+
+            if (items.Count > 0)
+                _ = Dispatcher.BeginInvoke(new Action(() => Motion.PlayListEntrance(StartupList)), DispatcherPriority.Loaded);
         }
         catch
         {
@@ -53,7 +67,9 @@ public partial class StartupView : UserControl, IPage
     void UpdateSummary()
     {
         int enabled = _items.Count(i => i.Enabled);
-        EnabledBig.Text = enabled.ToString();
+        int from = _shownEnabled < 0 ? 0 : _shownEnabled;
+        _shownEnabled = enabled;
+        Motion.CountTo(EnabledBig, from, enabled, 440);
         SelText.Text = $"{_items.Count} total entries";
 
         Hint.Text = enabled == 0

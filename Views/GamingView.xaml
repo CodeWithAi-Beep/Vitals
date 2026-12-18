@@ -55,7 +55,7 @@
     <StackPanel Margin="0,0,6,0">
 
       <!-- ================= HERO ================= -->
-      <Border Style="{StaticResource Card}" Padding="22,16">
+      <Border x:Name="GamingHero" Style="{StaticResource Card}" Padding="22,16">
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
@@ -168,7 +168,7 @@
       </Border>
 
       <!-- ================= LIVE HUD ================= -->
-      <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,12,0,0">
+      <Border x:Name="HudCard" Style="{StaticResource Card}" Padding="16,10" Margin="0,12,0,0">
         <StackPanel>
           <Grid Margin="0,0,0,6">
             <TextBlock Text="LIVE TELEMETRY" Style="{StaticResource Label}" />
@@ -332,7 +332,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- pre-flight -->
-        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="20,16">
+        <Border x:Name="PreflightCard" Grid.Column="0" Style="{StaticResource Card}" Padding="20,16">
           <Grid>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
@@ -417,7 +417,7 @@
         </Border>
 
         <!-- apps to close -->
-        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,16">
+        <Border x:Name="AppsCard" Grid.Column="2" Style="{StaticResource Card}" Padding="20,16">
           <Grid>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />

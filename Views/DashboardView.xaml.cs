@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -12,20 +13,30 @@ public partial class DashboardView : UserControl, IPage
     bool _busy;
     long _tempBytes = -1;
     MetricsSnapshot _last;
+    int _shownHealth = -1;
+    long _shownRam = -1;
+    double _shownRamPercent = -1;
 
     public DashboardView()
     {
         InitializeComponent();
         Loaded += (_, _) =>
         {
+            PlayEntrance();
             if (_lastAdvice == DateTime.MinValue) RefreshAdvice();
         };
     }
 
     public void OnActivated()
     {
+        PlayEntrance();
         if (DateTime.Now - _lastAdvice > TimeSpan.FromSeconds(45))
             RefreshAdvice();
+    }
+
+    void PlayEntrance()
+    {
+        Motion.PlayEntrance(55, 180, 320, 12, HealthCard, ActivityCard, QuickRow, AdviceCard, TopCard);
     }
 
     public void OnRefresh()
@@ -38,9 +49,14 @@ public partial class DashboardView : UserControl, IPage
     {
         _last = s;
 
-        RamBig.Text = Fmt.Bytes(s.RamUsed);
+        long ramFrom = _shownRam < 0 ? 0 : _shownRam;
+        _shownRam = s.RamUsed;
+        Motion.CountTo(RamBig, ramFrom, s.RamUsed, v => Fmt.Bytes((long)Math.Round(v)), 480);
         RamTotalText.Text = $"of {Fmt.Bytes(s.RamTotal)}";
-        RamMeter.Value = s.RamPercent;
+
+        double percentFrom = _shownRamPercent < 0 ? 0 : _shownRamPercent;
+        _shownRamPercent = s.RamPercent;
+        Motion.AnimateValue(RamMeter, Meter.ValueProperty, percentFrom, s.RamPercent, 440);
 
         TileMemValue.Text = Fmt.Bytes(s.RamUsed);
         TileMemSub.Text = $"{s.RamPercent:0}% of {Fmt.Bytes(s.RamTotal)}";
@@ -67,8 +83,10 @@ public partial class DashboardView : UserControl, IPage
     void UpdateHealth(MetricsSnapshot s)
     {
         int score = HealthScore(s);
-        HealthScoreText.Text = score.ToString();
-        HealthGauge.Value = score;
+        int from = _shownHealth < 0 ? 0 : _shownHealth;
+        _shownHealth = score;
+        Motion.CountTo(HealthScoreText, from, score, 440);
+        Motion.AnimateValue(HealthGauge, RingGauge.ValueProperty, from, score, 560);
 
         var (label, brush) = score >= 85 ? ("Excellent", (Brush)Theme.Safe)
             : score >= 70 ? ("Good", Theme.Safe)

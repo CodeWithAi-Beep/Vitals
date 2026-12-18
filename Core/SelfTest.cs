@@ -54,6 +54,17 @@ public static class SelfTest
             var targets = Cleaner.CreateDefault();
             var leftovers = AppLeftovers.Find();
             foreach (var t in targets.Where(t => t.IsLeftovers)) Cleaner.ApplyLeftovers(t, leftovers);
+
+            var leftoverRoots = new HashSet<string>(
+                leftovers.Select(a => a.Root), StringComparer.OrdinalIgnoreCase);
+            var appCaches = AppCaches.Find(leftoverRoots);
+            var appTarget = targets.FirstOrDefault(t => t.Id == "appdeep");
+            if (appTarget != null) Cleaner.ApplyAppCaches(appTarget, appCaches);
+
+            var profiles = OtherProfiles.Find();
+            var profileTarget = targets.FirstOrDefault(t => t.Id == "profiles");
+            if (profileTarget != null) Cleaner.ApplyProfiles(profileTarget, profiles);
+
             Line("CLEANUP");
             foreach (var t in targets)
             {
@@ -83,6 +94,13 @@ public static class SelfTest
                 Line($"  Leftover apps: {string.Join(", ", leftovers.Select(a => $"{a.Name} ({Fmt.Bytes(a.Size)})"))}");
                 foreach (var a in leftovers) Line($"    {a.Name}: {string.Join(" | ", a.Dirs)}");
             }
+            if (appCaches.Count > 0)
+            {
+                Line($"  Extra app caches: {string.Join(", ", appCaches.Take(8).Select(a => $"{a.Name} ({Fmt.Bytes(a.Size)})"))}");
+            }
+            Line(profiles.Count == 0
+                ? "  Other profiles: none (Default, Public and system accounts protected)"
+                : $"  Other profiles: {string.Join(", ", profiles.Select(p => $"{p.Name} ({Fmt.Bytes(p.Size)})"))}");
             var group = targets.FirstOrDefault(t => t.HasChildren);
             if (group != null)
             {

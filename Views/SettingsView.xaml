@@ -35,7 +35,7 @@
       <StackPanel>
 
     <!-- appearance studio -->
-    <Border Style="{StaticResource Card}" Padding="24,22">
+    <Border x:Name="AppearanceCard" Style="{StaticResource Card}" Padding="24,22">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="1.02*" />
@@ -184,7 +184,7 @@
 
               <Grid Width="104" Height="104" VerticalAlignment="Center">
                 <Ellipse Width="108" Height="108" Fill="{DynamicResource AccentHalo}" Opacity="0.9" />
-                <controls:RingGauge Value="92" StrokeThickness="8"
+                <controls:RingGauge x:Name="PreviewGauge" Value="0" StrokeThickness="8"
                                     TrackBrush="{DynamicResource TrackBrush}" FillBrush="{DynamicResource AccentGrad}" />
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                   <TextBlock Text="92" Style="{StaticResource Metric}" FontSize="27" HorizontalAlignment="Center" />
@@ -231,7 +231,7 @@
     </Border>
 
     <!-- startup and tray -->
-    <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
+    <Border x:Name="StartupCard" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -286,7 +286,7 @@
     </Border>
 
     <!-- updates -->
-    <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
+    <Border x:Name="UpdatesCard" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -345,7 +345,7 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <Border Style="{StaticResource Card}" Padding="24,20">
+      <Border x:Name="AccessCard" Style="{StaticResource Card}" Padding="24,20">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -395,7 +395,7 @@
         </Grid>
       </Border>
 
-      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24,20">
+      <Border x:Name="AboutCard" Grid.Column="2" Style="{StaticResource Card}" Padding="24,20">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -452,7 +452,7 @@
     </Grid>
 
     <!-- last session: proof that changes are tracked and restored -->
-    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
+    <Border x:Name="SessionCard" Grid.Row="2" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -519,7 +519,7 @@
     </Border>
 
     <!-- recovery ledger: everything Vitals changes is tracked locally -->
-    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="22,14" Margin="0,14,0,0">
+    <Border x:Name="RecoveryCard" Grid.Row="3" Style="{StaticResource Card}" Padding="22,14" Margin="0,14,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />

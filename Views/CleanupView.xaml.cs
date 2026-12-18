@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -8,11 +11,25 @@ namespace Vitals.Views;
 
 public partial class CleanupView : UserControl, IPage
 {
+    const double SegmentWidth = 106;
+
     readonly List<CleanupTarget> _targets = Cleaner.CreateDefault();
     readonly ListCollectionView _view;
+    readonly DispatcherTimer _countTimer;
+
     DateTime _lastScan = DateTime.MinValue;
     bool _busy;
     bool _deepView;
+    bool _cleaning;
+    bool _sizesReady;
+    bool _spinning;
+    string _scanNote;
+
+    double _totalDisplayed;
+    double _countFrom;
+    long _countTo;
+    DateTime _countStart;
+    int _countMs = 420;
 
     public CleanupView()
     {
@@ -21,7 +38,14 @@ public partial class CleanupView : UserControl, IPage
         _view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CleanupTarget.Group)));
         _view.Filter = MatchesView;
         CleanupList.ItemsSource = _view;
-        ApplyViewChrome();
+
+        _countTimer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
+        _countTimer.Tick += CountTimer_Tick;
+
+        ApplyViewChrome(animate: false);
         UpdateSummary();
     }
 
@@ -36,13 +60,28 @@ public partial class CleanupView : UserControl, IPage
 
     bool MatchesView(object item) => item is CleanupTarget target && target.IsDeep == _deepView;
 
-    void ApplyViewChrome()
+    void ApplyViewChrome(bool animate)
     {
-        DeepCleanBtn.Content = _deepView ? "← Everyday clean" : "Deep clean";
-        DeepCleanBtn.ToolTip = _deepView
-            ? "Back to everyday temp files and caches"
-            : "Show optional deeper cleanup, including uninstalled app leftovers.";
+        EverydayBtn.Tag = _deepView ? null : "on";
+        DeepCleanBtn.Tag = _deepView ? "on" : null;
         SelectSafeBtn.Visibility = _deepView ? Visibility.Visible : Visibility.Collapsed;
+
+        double target = _deepView ? SegmentWidth : 0;
+        double from = double.IsNaN(SegShift.X) ? 0 : SegShift.X;
+        SegShift.BeginAnimation(TranslateTransform.XProperty, null);
+        SegShift.X = from;
+
+        if (!animate || Math.Abs(from - target) < 0.5)
+        {
+            SegShift.X = target;
+            return;
+        }
+
+        SegShift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(280))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            });
     }
 
     public void OnActivated()
@@ -55,19 +94,32 @@ public partial class CleanupView : UserControl, IPage
 
     async Task ScanAsync()
     {
-        if (_busy) return;
+        if (_busy || _cleaning) return;
         _busy = true;
-        RescanBtn.IsEnabled = false;
-        DeepCleanBtn.IsEnabled = false;
-        SelectSafeBtn.IsEnabled = false;
-        CleanBtn.IsEnabled = false;
-        Hint.Text = "Measuring reclaimable space...";
+        _scanNote = null;
+        StartScanMotion();
+        UpdateSummary();
 
         try
         {
             var leftovers = await Task.Run(() => AppLeftovers.Find());
+            var leftoverRoots = new HashSet<string>(
+                leftovers.Select(a => a.Root), StringComparer.OrdinalIgnoreCase);
+
+            var appCachesTask = Task.Run(() => AppCaches.Find(leftoverRoots));
+            var profilesTask = Task.Run(OtherProfiles.Find);
+            await Task.WhenAll(appCachesTask, profilesTask);
+            var appCaches = appCachesTask.Result;
+            var profiles = profilesTask.Result;
+
             var leftoverTarget = _targets.FirstOrDefault(t => t.IsLeftovers);
             if (leftoverTarget != null) Cleaner.ApplyLeftovers(leftoverTarget, leftovers);
+
+            var appTarget = _targets.FirstOrDefault(t => t.Id == "appdeep");
+            if (appTarget != null) Cleaner.ApplyAppCaches(appTarget, appCaches);
+
+            var profileTarget = _targets.FirstOrDefault(t => t.Id == "profiles");
+            if (profileTarget != null) Cleaner.ApplyProfiles(profileTarget, profiles);
 
             var leaves = _targets.SelectMany(Leaves).ToList();
             var sizes = await Task.Run(() =>
@@ -90,42 +142,231 @@ public partial class CleanupView : UserControl, IPage
             }
 
             _lastScan = DateTime.Now;
+            _sizesReady = true;
         }
         catch
         {
-            Hint.Text = "Could not measure some folders - try running as administrator";
+            _scanNote = "Could not measure some folders - try running as administrator";
         }
         finally
         {
             _busy = false;
-            RescanBtn.IsEnabled = true;
-            DeepCleanBtn.IsEnabled = true;
+            StopScanMotion();
             UpdateSummary();
+            _ = Dispatcher.BeginInvoke(new Action(PlayListEntrance), DispatcherPriority.Loaded);
         }
     }
 
     void UpdateSummary()
     {
-        var selected = ViewLeaves().Where(t => t.IsSelected).ToList();
-        long total = selected.Sum(t => t.Size);
+        var visible = ViewLeaves();
+        var selected = visible.Where(t => t.IsSelected).ToList();
+        long selectedTotal = selected.Sum(t => t.Size);
+        long measuredTotal = visible.Sum(t => t.Size);
         int count = selected.Count(t => t.Size > 0);
-        TotalBig.Text = Fmt.Bytes(total);
+        bool careful = selected.Any(t => !t.IsSafe && t.Size > 0);
 
-        Hint.Text = selected.Count == 0
-            ? _deepView
-                ? "Deep clean is optional - choose apps and categories to review"
-                : "Nothing selected"
-            : total == 0
+        if (!_sizesReady)
+        {
+            _countTimer.Stop();
+            _totalDisplayed = 0;
+            TotalBig.Text = "—";
+        }
+        else
+        {
+            AnimateTotal(selectedTotal);
+        }
+
+        double ratio = measuredTotal > 0 ? (double)selectedTotal / measuredTotal : 0;
+        AnimateMeter(ratio);
+        MeterFill.SetResourceReference(Border.BackgroundProperty, careful ? "WarnBrush" : "AccentGrad");
+
+        MeterCaption.Text = _busy
+            ? "Measuring..."
+            : measuredTotal > 0
+                ? $"{Fmt.Bytes(selectedTotal)} of {Fmt.Bytes(measuredTotal)} measured"
+                : _sizesReady ? "Nothing to measure" : "Measuring...";
+
+        if (_busy)
+            Hint.Text = "Measuring reclaimable space...";
+        else if (_cleaning)
+            Hint.Text = "Cleaning selected files...";
+        else if (!string.IsNullOrEmpty(_scanNote))
+            Hint.Text = _scanNote;
+        else if (!_sizesReady)
+            Hint.Text = "Ready to measure";
+        else if (selected.Count == 0)
+            Hint.Text = _deepView
+                ? "Deep clean is optional - expand a category to pick apps"
+                : "Nothing selected";
+        else if (selectedTotal == 0)
+            Hint.Text = measuredTotal == 0
                 ? "Already clean - nothing worth deleting"
-                : selected.Any(t => !t.IsSafe)
-                    ? $"{count} {ItemWord(count)} · review careful items"
-                    : _deepView
-                        ? $"{count} {ItemWord(count)} · deep clean selected"
-                        : $"{count} {ItemWord(count)} · safe files only";
+                : "Selected items have nothing to clean";
+        else if (careful)
+            Hint.Text = $"{count} {ItemWord(count)} · includes careful items - review first";
+        else if (_deepView)
+            Hint.Text = $"{count} {ItemWord(count)} · deep clean selected";
+        else
+            Hint.Text = $"{count} {ItemWord(count)} · safe files only";
 
-        CleanBtn.Content = count > 0 ? $"Clean selected ({count})" : "Clean selected";
-        CleanBtn.IsEnabled = !_busy && count > 0 && total > 0;
-        SelectSafeBtn.IsEnabled = !_busy && _deepView;
+        bool idle = !_busy && !_cleaning;
+        RescanBtn.IsEnabled = idle;
+        EverydayBtn.IsEnabled = idle;
+        DeepCleanBtn.IsEnabled = idle;
+        SelectSafeBtn.IsEnabled = idle && _deepView;
+        CleanBtn.IsEnabled = idle && count > 0 && selectedTotal > 0;
+        CleanBtn.Content = _cleaning
+            ? "Cleaning..."
+            : count > 0 ? $"Clean selected ({count})" : "Clean selected";
+    }
+
+    void AnimateTotal(long to)
+    {
+        if (Math.Abs(_totalDisplayed - to) < 0.5)
+        {
+            _countTimer.Stop();
+            _totalDisplayed = to;
+            TotalBig.Text = Fmt.Bytes(to);
+            return;
+        }
+
+        _countFrom = _totalDisplayed;
+        _countTo = to;
+        _countStart = DateTime.UtcNow;
+        _countMs = 420;
+        _countTimer.Start();
+    }
+
+    void CountTimer_Tick(object sender, EventArgs e)
+    {
+        double p = Math.Clamp((DateTime.UtcNow - _countStart).TotalMilliseconds / _countMs, 0, 1);
+        double eased = 1 - Math.Pow(1 - p, 3);
+        _totalDisplayed = _countFrom + (_countTo - _countFrom) * eased;
+
+        if (p >= 1)
+        {
+            _totalDisplayed = _countTo;
+            TotalBig.Text = Fmt.Bytes(_countTo);
+            _countTimer.Stop();
+            return;
+        }
+
+        TotalBig.Text = Fmt.Bytes((long)Math.Round(_totalDisplayed));
+    }
+
+    void AnimateMeter(double ratio)
+    {
+        ratio = Math.Clamp(ratio, 0, 1);
+        double from = double.IsNaN(MeterScale.ScaleX) ? 0 : MeterScale.ScaleX;
+
+        MeterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        MeterScale.ScaleX = from;
+
+        if (Math.Abs(from - ratio) < 0.0005)
+        {
+            MeterScale.ScaleX = ratio;
+            return;
+        }
+
+        MeterScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(from, ratio, TimeSpan.FromMilliseconds(460))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    void StartScanMotion()
+    {
+        if (_spinning) return;
+        _spinning = true;
+
+        ScanSweep.Visibility = Visibility.Visible;
+        ScanSweep.Opacity = 1;
+
+        double width = MeterTrack.ActualWidth > 40 ? MeterTrack.ActualWidth : 1000;
+        SweepShift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(-190, width + 20, TimeSpan.FromMilliseconds(1300))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            });
+
+        RescanSpin.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(1100))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            });
+    }
+
+    void StopScanMotion()
+    {
+        if (!_spinning) return;
+        _spinning = false;
+
+        SweepShift.BeginAnimation(TranslateTransform.XProperty, null);
+        SweepShift.X = -200;
+        ScanSweep.Opacity = 0;
+        ScanSweep.Visibility = Visibility.Collapsed;
+
+        RescanSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+        RescanSpin.Angle = 0;
+    }
+
+    void PlayListEntrance()
+    {
+        if (!IsVisible || CleanupList == null) return;
+        CleanupList.UpdateLayout();
+
+        var rows = new List<ListBoxItem>();
+        CollectRows(CleanupList, rows);
+
+        int index = 0;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        foreach (var row in rows)
+        {
+            if (!row.IsVisible) continue;
+
+            if (row.RenderTransform is not TranslateTransform shift || shift.IsFrozen)
+            {
+                shift = new TranslateTransform();
+                row.RenderTransform = shift;
+            }
+
+            row.BeginAnimation(OpacityProperty, null);
+            shift.BeginAnimation(TranslateTransform.YProperty, null);
+            row.Opacity = 0;
+            shift.Y = 12;
+
+            var delay = TimeSpan.FromMilliseconds(Math.Min(index * 14, 112));
+            row.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200))
+                {
+                    BeginTime = delay,
+                    EasingFunction = ease
+                });
+            shift.BeginAnimation(TranslateTransform.YProperty,
+                new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(240))
+                {
+                    BeginTime = delay,
+                    EasingFunction = ease
+                });
+            index++;
+        }
+    }
+
+    static void CollectRows(DependencyObject root, List<ListBoxItem> rows)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ListBoxItem item)
+            {
+                rows.Add(item);
+                continue;
+            }
+            CollectRows(child, rows);
+        }
     }
 
     static string ItemWord(int count) => count == 1 ? "item" : "items";
@@ -138,16 +379,23 @@ public partial class CleanupView : UserControl, IPage
         _ = ScanAsync();
     }
 
-    void DeepClean_Click(object sender, RoutedEventArgs e)
+    void Everyday_Click(object sender, RoutedEventArgs e) => SetDeepView(false);
+
+    void DeepClean_Click(object sender, RoutedEventArgs e) => SetDeepView(true);
+
+    void SetDeepView(bool deep)
     {
-        _deepView = !_deepView;
-        ApplyViewChrome();
+        if (_deepView == deep) return;
+        _deepView = deep;
+        ApplyViewChrome(animate: true);
+
         _view.Refresh();
         CleanupList.SelectedItem = null;
         UpdateSummary();
+        _ = Dispatcher.BeginInvoke(new Action(PlayListEntrance), DispatcherPriority.Loaded);
 
-        if (_deepView)
-            App.Shell?.Toast("Deep clean · optional items, expand to pick apps");
+        if (deep)
+            App.Shell?.Toast("Deep clean · optional items - expand to pick apps");
     }
 
     void SelectSafe_Click(object sender, RoutedEventArgs e)
@@ -167,6 +415,8 @@ public partial class CleanupView : UserControl, IPage
 
     async void Clean_Click(object sender, RoutedEventArgs e)
     {
+        if (_cleaning) return;
+
         var selected = ViewLeaves().Where(t => t.IsSelected && t.Size > 0).ToList();
         if (selected.Count == 0)
         {
@@ -194,10 +444,9 @@ public partial class CleanupView : UserControl, IPage
 
         if (!ok) return;
 
-        CleanBtn.IsEnabled = false;
-        DeepCleanBtn.IsEnabled = false;
-        SelectSafeBtn.IsEnabled = false;
-        CleanBtn.Content = "Cleaning...";
+        _cleaning = true;
+        StartScanMotion();
+        UpdateSummary();
 
         var freed = await Task.Run(() =>
         {
@@ -211,6 +460,7 @@ public partial class CleanupView : UserControl, IPage
 
         App.Shell?.Toast($"Freed {Fmt.Bytes(freed)}");
         _lastScan = DateTime.MinValue;
+        _cleaning = false;
         await ScanAsync();
         App.Shell?.DashboardPage.OnRefresh();
     }

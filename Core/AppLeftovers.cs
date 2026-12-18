@@ -123,10 +123,10 @@ public static class AppLeftovers
             .ToList();
     }
 
-    static bool ShouldSkip(string name, string dir)
+    internal static bool ShouldSkip(string name, string dir, ISet<string> allowedShared = null)
     {
         if (name.StartsWith('.') || name.StartsWith('{') || name.StartsWith('}')) return true;
-        if (Protected.Contains(name)) return true;
+        if (Protected.Contains(name) && (allowedShared == null || !allowedShared.Contains(name))) return true;
 
         try
         {
@@ -138,7 +138,7 @@ public static class AppLeftovers
         return false;
     }
 
-    static string CleanupName(string name)
+    internal static string CleanupName(string name)
     {
         var trimmed = name.Trim();
         if (trimmed.StartsWith('@')) trimmed = trimmed.TrimStart('@');
@@ -403,7 +403,7 @@ public static class AppLeftovers
         return false;
     }
 
-    static List<string> FindDisposableDirs(string root)
+    internal static List<string> FindDisposableDirs(string root)
     {
         var found = new List<string>();
         var queue = new Queue<(string Path, int Depth)>();

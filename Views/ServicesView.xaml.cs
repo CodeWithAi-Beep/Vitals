@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -11,16 +13,25 @@ public partial class ServicesView : UserControl, IPage
     string _query = "";
     DateTime _lastScan = DateTime.MinValue;
     bool _busy;
+    int _shownRunning = -1;
 
     public ServicesView()
     {
         InitializeComponent();
+        Loaded += (_, _) => PlayEntrance();
     }
 
     public void OnActivated()
     {
+        PlayEntrance();
         if (DateTime.Now - _lastScan > TimeSpan.FromSeconds(30))
             _ = RefreshAsync();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(55, 160, 300, 12, ServicesHero, ServicesHeader, ServicesBody);
     }
 
     public void OnRefresh() => _ = RefreshAsync();
@@ -74,6 +85,9 @@ public partial class ServicesView : UserControl, IPage
                     : "No optional services are running. Tick \"Show all services\" to inspect everything.";
 
         UpdateSelection();
+
+        if (list.Count > 0)
+            Dispatcher.BeginInvoke(new Action(() => Motion.PlayListEntrance(ServiceList)), DispatcherPriority.Loaded);
     }
 
     static bool Matches(ServiceItem item, string query) =>
@@ -94,7 +108,9 @@ public partial class ServicesView : UserControl, IPage
         var recommended = _all.Where(i => i.Running && i.CanStop && i.Verdict == Verdict.Safe).ToList();
         long potential = recommended.Where(i => !i.Shared).Sum(i => i.Memory);
 
-        RunningBig.Text = running.ToString();
+        int from = _shownRunning < 0 ? 0 : _shownRunning;
+        _shownRunning = running;
+        Motion.CountTo(RunningBig, from, running, 440);
         SummaryHint.Text = recommended.Count > 0
             ? $"{recommended.Count} can be stopped safely · up to {Fmt.Bytes(potential)} reclaimable"
             : "No optional services are running";

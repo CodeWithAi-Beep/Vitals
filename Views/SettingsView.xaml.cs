@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -19,9 +20,23 @@ public partial class SettingsView : UserControl, IPage
         VersionText.Text = $"v{UpdateService.DisplayVersion}";
         UpdateTitle.Text = $"Vitals {UpdateService.DisplayVersion}";
         Sync();
+
+        Loaded += (_, _) => PlayEntrance();
     }
 
-    public void OnActivated() => Sync();
+    public void OnActivated()
+    {
+        Sync();
+        PlayEntrance();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(40, 160, 300, 11,
+            AppearanceCard, StartupCard, UpdatesCard, AccessCard, AboutCard, SessionCard, RecoveryCard);
+        Motion.AnimateValue(PreviewGauge, RingGauge.ValueProperty, 0, 92, 780);
+    }
 
     public void OnRefresh() => Sync();
 

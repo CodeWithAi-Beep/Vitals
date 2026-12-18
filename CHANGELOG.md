@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.8.0 — 2026-12-18
+
+### Added
+
+- **Installed-app caches** in Deep clean: finds disposable cache, log, crash and
+  webview folders left in AppData by installed apps such as Electron apps,
+  Riot Client, Epic Games Launcher, VALORANT, OpenCode, Ollama, uv and Razer.
+  Every app gets its own checkbox, measured size and folder tooltip, and apps
+  with a dedicated category are skipped so nothing is counted twice.
+- **Home folder caches**: `.cache`, NuGet packages, Gradle caches and the local
+  Maven repository are now selectable as their own row. Downloaded again when a
+  project or tool needs them.
+- **Other user profiles** in Deep clean: lists each additional Windows profile
+  that has disposable temp, browser, GPU or crash caches, with one checkbox per
+  profile. Default, Public and system-managed accounts are protected, and
+  unreadable profiles are skipped.
+- **Ollama update packages** and **Steam client web cache** are included in the
+  existing per-app rows.
+
+### Changed
+
+- **Pulse replaces the Diagnose page**: the old “Why is my PC slow?” page is now
+  **System Pulse**, a calm full-system check. A 0–100 score ring and grade sit
+  above a two-column **What was checked** checklist covering memory, processor,
+  storage space and activity, temperatures, startup, services, stability,
+  protection, updates & restart, network, battery and temp files. Findings get a
+  **What helps** callout and an expandable **Why this matters** panel for the
+  explanation, what to avoid and confidence. Top consumers, healthy items and
+  how the check ran live in a compact right rail. The core engine stays
+  read-only, and the support report now includes the Pulse score and checklist.
+- **Consistent motion across pages**: Dashboard, Memory, Services, Startup,
+  Cleanup, Optimize, Gaming, Settings, Pulse and History share a soft staggered
+  entrance, count-up hero numbers, animated rings, meters, switches and list
+  rows. Motion uses transforms and opacity only, respects Windows' animation
+  setting, and finishes quickly.
+- **Cleanup page redesign**: an **Everyday / Deep clean** switch with a sliding
+  accent tab, a hero card with a counting selected total and animated selection
+  meter, softer rounded category rows, and a check-mark pop, rotating expand
+  arrow and staggered row entrance. Expanding a category now glides open
+  instead of jumping, and a shimmer sweep plus spinning Rescan icon show when
+  cleanup is measuring.
+- The **App run caches & logs** category now combines the curated app list with
+  a fresh scan of installed apps, so new caches appear without a Vitals update.
+- Deep clean now shows **9 categories** when collapsed and still fits without
+  scrolling at the default window size.
+
+### Safety
+
+- Installed-app cleanup only targets folders named cache, code cache, GPU cache,
+  shader cache, crash reports, logs, temp or update. Settings, sign-ins,
+  documents and saves stay.
+- Other-profile cleanup only targets temp, browser, GPU and crash caches.
+  Documents, desktop, downloads and settings are never included.
+- `Default`, `Public`, `All Users`, `WsiAccount`, `WDAGUtilityAccount` and
+  sandbox accounts are protected by name and SID type.
+
 ## 1.7.0 — 2026-12-17
 
 ### Added

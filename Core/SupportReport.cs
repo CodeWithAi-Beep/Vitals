@@ -61,6 +61,15 @@ public static class SupportReport
             Line($"Network:   {(result.Network?.Ok == true ? $"{result.Network.Avg} ms average, {result.Network.Jitter} ms jitter" : "no reply")}");
             Line();
 
+            if (result.Checks.Count > 0)
+            {
+                Line("SYSTEM PULSE");
+                Line($"Score:     {result.Score}/100 - {result.Grade}");
+                foreach (var check in result.Checks)
+                    Line($"  [{check.Badge,-9}] {check.Name}: {check.Detail}");
+                Line();
+            }
+
             Line("WHAT VITALS FOUND");
             if (result.Findings.Count == 0)
             {

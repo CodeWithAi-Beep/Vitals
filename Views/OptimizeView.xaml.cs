@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -18,14 +19,22 @@ public partial class OptimizeView : UserControl, IPage
             RefreshInfo();
             _ = RefreshPlanAsync();
             SyncStartup();
+            PlayEntrance();
         };
     }
 
     public void OnActivated()
     {
+        PlayEntrance();
         RefreshInfo();
         _ = RefreshPlanAsync();
         SyncStartup();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(55, 150, 300, 12, OptimizeHero, ActionCard, PcCard);
     }
 
     public void OnRefresh()

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -31,6 +32,10 @@ public partial class GamingView : UserControl, IPage
     bool _pingBusy;
     int? _pingMs;
     int _tick;
+    int _shownCpu = -1;
+    int _shownGpu = -1;
+    int _shownRam = -1;
+    int _shownNet = -1;
 
     bool ParkMode => !string.Equals(StateStore.State.BoostMode, "close", StringComparison.OrdinalIgnoreCase);
 
@@ -60,6 +65,7 @@ public partial class GamingView : UserControl, IPage
 
     public void OnActivated()
     {
+        PlayEntrance();
         RefreshStatus();
         UpdateHud();
         _timer.Start();
@@ -67,6 +73,12 @@ public partial class GamingView : UserControl, IPage
         _ = DetectGameAsync();
         RefreshChecks();
         _ = PingTickAsync();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(50, 140, 300, 11, GamingHero, HudCard, PreflightCard, AppsCard);
     }
 
     public void OnRefresh()
@@ -103,7 +115,9 @@ public partial class GamingView : UserControl, IPage
         var sample = GamingProbe.Sample();
 
         Push(_cpuHistory, sample.Cpu);
-        CpuValue.Text = sample.Cpu.ToString("0");
+        int cpuFrom = _shownCpu < 0 ? 0 : _shownCpu;
+        _shownCpu = (int)Math.Round(sample.Cpu);
+        Motion.CountTo(CpuValue, cpuFrom, _shownCpu, 360);
         CpuValue.Foreground = LoadBrush(sample.Cpu, 60, 85);
         CpuDot.Fill = CpuValue.Foreground;
         CpuSub.Text = "system load";
@@ -112,12 +126,15 @@ public partial class GamingView : UserControl, IPage
         if (sample.Gpu.HasValue)
         {
             Push(_gpuHistory, sample.Gpu.Value);
-            GpuValue.Text = sample.Gpu.Value.ToString("0");
+            int gpuFrom = _shownGpu < 0 ? 0 : _shownGpu;
+            _shownGpu = (int)Math.Round(sample.Gpu.Value);
+            Motion.CountTo(GpuValue, gpuFrom, _shownGpu, 360);
             GpuValue.Foreground = LoadBrush(sample.Gpu.Value, 60, 85);
             GpuDot.Fill = GpuValue.Foreground;
         }
         else
         {
+            _shownGpu = -1;
             GpuValue.Text = "—";
             GpuValue.Foreground = Theme.TextDim;
             GpuDot.Fill = Theme.TextDim;
@@ -129,7 +146,9 @@ public partial class GamingView : UserControl, IPage
         GpuSub.Text = RouteSubtitle(route, sample.Gpu.HasValue);
 
         Push(_ramHistory, sample.RamPercent);
-        RamValue.Text = sample.RamPercent.ToString("0");
+        int ramFrom = _shownRam < 0 ? 0 : _shownRam;
+        _shownRam = (int)Math.Round(sample.RamPercent);
+        Motion.CountTo(RamValue, ramFrom, _shownRam, 360);
         RamValue.Foreground = LoadBrush(sample.RamPercent, 75, 88);
         RamDot.Fill = RamValue.Foreground;
         RamSub.Text = $"{Fmt.Bytes(sample.RamUsed)} / {Fmt.Bytes(sample.RamTotal)}";
@@ -137,12 +156,15 @@ public partial class GamingView : UserControl, IPage
 
         if (_pingMs.HasValue)
         {
-            NetValue.Text = _pingMs.Value.ToString();
+            int netFrom = _shownNet < 0 ? 0 : _shownNet;
+            _shownNet = _pingMs.Value;
+            Motion.CountTo(NetValue, netFrom, _shownNet, 360);
             NetValue.Foreground = PingBrush(_pingMs.Value);
             NetSub.Text = "latency to " + PingHost;
         }
         else
         {
+            _shownNet = -1;
             NetValue.Text = "—";
             NetValue.Foreground = Theme.TextDim;
             NetSub.Text = _pingBusy ? "testing…" : "latency to " + PingHost;
@@ -174,7 +196,9 @@ public partial class GamingView : UserControl, IPage
             {
                 _pingMs = ms;
                 Push(_netHistory, ms.Value);
-                NetValue.Text = ms.Value.ToString();
+                int netFrom = _shownNet < 0 ? 0 : _shownNet;
+                _shownNet = ms.Value;
+                Motion.CountTo(NetValue, netFrom, _shownNet, 360);
                 NetValue.Foreground = PingBrush(ms.Value);
                 NetSub.Text = "latency to " + PingHost;
                 NetSpark.Values = _netHistory.ToArray();
@@ -453,6 +477,9 @@ public partial class GamingView : UserControl, IPage
         }
 
         CheckList.ItemsSource = shown;
+
+        _ = Dispatcher.BeginInvoke(new Action(() => Motion.PlayListEntrance(CheckList, 16, 80)),
+            DispatcherPriority.Loaded);
     }
 
     void CheckFix_Click(object sender, RoutedEventArgs e)
@@ -569,6 +596,10 @@ public partial class GamingView : UserControl, IPage
             AppList.ItemsSource = apps;
             EmptyText.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateSelection();
+
+            if (apps.Count > 0)
+                _ = Dispatcher.BeginInvoke(new Action(() => Motion.PlayListEntrance(AppList, 16, 80)),
+                    DispatcherPriority.Loaded);
         }
         catch
         {

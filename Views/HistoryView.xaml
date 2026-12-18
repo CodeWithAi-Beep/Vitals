@@ -23,7 +23,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Style="{StaticResource Card}" Padding="24,20">
+    <Border x:Name="HistoryHero" Style="{StaticResource Card}" Padding="24,20">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -67,7 +67,7 @@
           </Grid.ColumnDefinitions>
 
           <!-- timeline -->
-          <Border Grid.Column="0" Style="{StaticResource Card}" Padding="22,18">
+          <Border x:Name="TimelineCard" Grid.Column="0" Style="{StaticResource Card}" Padding="22,18">
             <StackPanel>
               <Grid>
                 <StackPanel Orientation="Horizontal">
@@ -84,7 +84,7 @@
                       Visibility="Collapsed">
                 <StackPanel>
                   <TextBlock Text="The timeline is just getting started." FontWeight="SemiBold" FontSize="12.5" />
-                  <TextBlock Text="Vitals will add a line here when a startup app, service or scheduled task changes. You can also run the diagnostic check to look at the PC as it is now."
+                  <TextBlock Text="Vitals will add a line here when a startup app, service or scheduled task changes. You can also open Pulse to check the whole PC as it is now."
                              Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
               </Border>
@@ -122,13 +122,13 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
-              <Button Content="Open Diagnose" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+              <Button Content="Open Pulse" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
                       Margin="0,14,0,0" Padding="11,6" FontSize="11" Click="Diagnose_Click" />
             </StackPanel>
           </Border>
 
           <!-- right rail -->
-          <StackPanel Grid.Column="2">
+          <StackPanel x:Name="HistoryRail" Grid.Column="2">
             <Border Style="{StaticResource SideCard}">
               <StackPanel>
                 <Grid>

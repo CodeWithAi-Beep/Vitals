@@ -44,6 +44,7 @@ sealed class ModePalette
     public string SwatchHover { get; init; }
     public string SafeSoft { get; init; }
     public string WarnSoft { get; init; }
+    public string DangerSoft { get; init; }
     public string NeutralSoft { get; init; }
 }
 
@@ -63,7 +64,7 @@ public static class ThemeManager
         ToggleTrack = "#252C3B", ToggleBorder = "#333C50", ToggleThumb = "#8A93A7",
         CheckBg = "#151A24", CheckBorder = "#2C3446", CheckHover = "#4A5670",
         ScrollThumb = "#2A3244", SwatchHover = "#3B465C",
-        SafeSoft = "#10302A", WarnSoft = "#332813", NeutralSoft = "#1C2333"
+        SafeSoft = "#10302A", WarnSoft = "#332813", DangerSoft = "#3A1620", NeutralSoft = "#1C2333"
     };
 
     static readonly ModePalette Light = new()
@@ -76,7 +77,7 @@ public static class ThemeManager
         ToggleTrack = "#D7DDE8", ToggleBorder = "#C3CBD9", ToggleThumb = "#FFFFFF",
         CheckBg = "#FFFFFF", CheckBorder = "#C3CBD9", CheckHover = "#A9B3C4",
         ScrollThumb = "#C3CBD9", SwatchHover = "#AEB8C8",
-        SafeSoft = "#E1F6EC", WarnSoft = "#FBF0D6", NeutralSoft = "#EEF2F9"
+        SafeSoft = "#E1F6EC", WarnSoft = "#FBF0D6", DangerSoft = "#FBE4E8", NeutralSoft = "#EEF2F9"
     };
 
     public static readonly IReadOnlyList<ThemeDef> All = new List<ThemeDef>
@@ -191,6 +192,7 @@ public static class ThemeManager
         Set(res, "SwatchHover", p.SwatchHover);
         Set(res, "SafeSoft", p.SafeSoft);
         Set(res, "WarnSoft", p.WarnSoft);
+        Set(res, "DangerSoft", p.DangerSoft);
         Set(res, "NeutralSoft", p.NeutralSoft);
 
         ApplyDepth(res, IsLight);
@@ -255,6 +257,7 @@ public static class ThemeManager
             res["AccentGrad"] = Gradient(def.AccentA, def.AccentB);
             res["AccentLine"] = AccentLine(a, b);
             res["AccentSoft"] = new SolidColorBrush(Color.FromArgb(0x26, a.R, a.G, a.B));
+            res["AccentWash"] = new SolidColorBrush(Color.FromArgb(0x1A, a.R, a.G, a.B));
             res["AccentHalo"] = Halo(a);
             res["AccentGlow"] = Glow(a);
             res["RamArea"] = Area(a);

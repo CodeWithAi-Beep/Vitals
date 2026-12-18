@@ -1,10 +1,13 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
 namespace Vitals.Core;
 
-public sealed class DiagnosticFinding
+public sealed class DiagnosticFinding : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler PropertyChanged;
+
     public string Key { get; set; }
     public string Category { get; set; }
     public string Severity { get; set; } = "info"; // attention / notice / info / good
@@ -16,6 +19,18 @@ public sealed class DiagnosticFinding
     public string Confidence { get; set; }
     public int ActionPage { get; set; }
     public string ActionText { get; set; }
+
+    bool _expanded;
+    public bool IsExpanded
+    {
+        get => _expanded;
+        set
+        {
+            if (_expanded == value) return;
+            _expanded = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
+        }
+    }
 
     public bool HasAction => ActionPage > 0;
     public string Badge => Severity switch
@@ -43,6 +58,31 @@ public sealed class DiagnosticFinding
     };
 }
 
+/// <summary>
+/// One row in the Pulse checklist: a plain-language name, a short measured
+/// fact, and a calm state. Nothing here changes a setting.
+/// </summary>
+public sealed class SystemCheck
+{
+    public string Key { get; set; }
+    public string Name { get; set; }
+    public string Detail { get; set; }
+    public string State { get; set; } = "good"; // good / review / attention / info
+    public string Glyph { get; set; } = "\uE946";
+    public int ActionPage { get; set; }
+    public string ActionText { get; set; }
+
+    public bool HasAction => ActionPage > 0;
+    public bool IsGood => State == "good";
+    public string Badge => State switch
+    {
+        "attention" => "ATTENTION",
+        "review" => "CHECK",
+        "info" => "INFO",
+        _ => "GOOD"
+    };
+}
+
 public sealed class DiagnoseResult
 {
     public DateTime At { get; set; }
@@ -50,6 +90,12 @@ public sealed class DiagnoseResult
     public string Headline { get; set; }
     public string Summary { get; set; }
     public string DataNote { get; set; }
+    public string Grade { get; set; } = "Checking";
+    public string GradeKey { get; set; } = "healthy"; // great / healthy / check / attention
+    public string VerdictNote { get; set; }
+    public int Score { get; set; } = 100;
+    public int ChecksGood { get; set; }
+    public int ChecksTotal { get; set; }
 
     public SystemInfo Info { get; set; }
     public double Cpu { get; set; }
@@ -85,6 +131,7 @@ public sealed class DiagnoseResult
     public List<UsageRow> TopIo { get; set; } = new();
     public List<DiagnosticFinding> Findings { get; set; } = new();
     public List<DiagnosticFinding> Healthy { get; set; } = new();
+    public List<SystemCheck> Checks { get; set; } = new();
 
     public string CpuText => $"{Cpu:0}%";
     public string RamText => Fmt.Bytes(RamUsed);
@@ -107,7 +154,7 @@ public sealed class DiagnoseResult
 }
 
 /// <summary>
-/// The "Why is my PC slow?" engine. It observes only, explains findings in
+/// The System Pulse engine. It observes only, explains findings in
 /// plain language, and attaches an explicit page link to each useful next
 /// step. Nothing is changed by a scan.
 /// </summary>
@@ -224,6 +271,7 @@ public static class Diagnose
 
         Report(97, "Writing findings...");
         BuildFindings(result);
+        BuildChecks(result);
 
         result.ScanSeconds = clock.Elapsed.TotalSeconds;
         result.DataNote = BuildDataNote(result);
@@ -566,6 +614,264 @@ public static class Diagnose
             : notice > 0
                 ? $"{notice} small thing{(notice == 1 ? "" : "s")} to review. None of them is an emergency."
                 : "The measured basics look healthy. Vitals did not find a bottleneck worth changing.";
+    }
+
+    /// <summary>
+    /// Turns the measured facts into a short, plain-language checklist and a
+    /// calm score. Healthy measurements simply read "good"; nothing is
+    /// inflated and nothing is framed as an emergency.
+    /// </summary>
+    static void BuildChecks(DiagnoseResult r)
+    {
+        var checks = r.Checks;
+        var findings = r.Findings;
+
+        void Add(string key, string name, string detail, string state, string glyph,
+            int actionPage = 0, string actionText = null)
+        {
+            if (state == "good")
+            {
+                actionPage = 0;
+                actionText = null;
+            }
+
+            checks.Add(new SystemCheck
+            {
+                Key = key,
+                Name = name,
+                Detail = detail,
+                State = state,
+                Glyph = glyph,
+                ActionPage = actionPage,
+                ActionText = actionText
+            });
+        }
+
+        DiagnosticFinding Issue(string key) => findings.FirstOrDefault(f => f.Key == key);
+
+        var topMem = r.TopMemory.FirstOrDefault();
+        var topCpu = r.TopCpu.FirstOrDefault(x => x.Cpu >= 1);
+
+        // Memory -----------------------------------------------------------------
+        if (Issue("memory") is { } memoryIssue)
+        {
+            string largest = topMem != null ? $" · {topMem.DisplayName} is largest" : "";
+            Add("memory", "Memory", $"{r.RamPercent:0}% of {Fmt.Bytes(r.RamTotal)} in use{largest}",
+                memoryIssue.Severity == "attention" ? "attention" : "review", "\uE950", 1, "Open Memory");
+        }
+        else
+        {
+            Add("memory", "Memory", $"{r.RamPercent:0}% in use · {Fmt.Bytes(Math.Max(0, r.RamTotal - r.RamUsed))} free",
+                "good", "\uE950");
+        }
+
+        // Processor --------------------------------------------------------------
+        if (Issue("cpu") is { Severity: "attention" })
+        {
+            string busiest = topCpu != null ? $" · {topCpu.DisplayName} is busiest" : "";
+            Add("cpu", "Processor", $"{r.Cpu:0}% in use{busiest}", "attention", "\uE9F5", 1, "See top apps");
+        }
+        else if (r.Cpu >= 65)
+        {
+            Add("cpu", "Processor", $"{r.Cpu:0}% in use · busy under current load", "info", "\uE9F5", 1, "See top apps");
+        }
+        else
+        {
+            Add("cpu", "Processor", $"{r.Cpu:0}% in use · plenty of headroom", "good", "\uE9F5");
+        }
+
+        // Storage space ----------------------------------------------------------
+        Add("diskfree", "Storage space", $"{Fmt.Bytes(r.DiskFree)} free · {r.DiskUsedPercent:0}% used",
+            Issue("diskfree") != null ? "attention" : "good", "\uE7F4", 4, "Open Cleanup");
+
+        // Storage activity -------------------------------------------------------
+        if (!r.DiskBusy.HasValue && !r.DiskQueue.HasValue)
+        {
+            Add("diskactivity", "Storage activity", "Activity counters unavailable", "info", "\uE7F4");
+        }
+        else if (Issue("diskqueue") != null)
+        {
+            string pressure = r.DiskBusy.HasValue ? $"{r.DiskBusy.Value:0}% active" : "Queueing";
+            if (r.DiskQueue.HasValue) pressure += $" · queue {r.DiskQueue.Value:0.0}";
+            Add("diskactivity", "Storage activity", pressure + " · drive is the bottleneck",
+                "attention", "\uE7F4", 4, "Open Cleanup");
+        }
+        else
+        {
+            Add("diskactivity", "Storage activity",
+                r.DiskBusy.HasValue ? $"{r.DiskBusy.Value:0}% active · keeping up" : "No queue pressure",
+                "good", "\uE7F4");
+        }
+
+        // Temperatures -----------------------------------------------------------
+        bool hot = r.CpuTemp >= 92;
+        bool warm = r.CpuTemp >= 85 || r.GpuTemp >= 88;
+        string tempDetail = r.CpuTemp.HasValue
+            ? $"CPU {r.CpuTemp.Value:0}°C" + (r.GpuTemp.HasValue ? $" · GPU {r.GpuTemp.Value:0}°C" : "")
+            : r.GpuTemp.HasValue ? $"GPU {r.GpuTemp.Value:0}°C" : "";
+        if (tempDetail.Length > 0)
+        {
+            Add("thermal", "Temperatures",
+                tempDetail + (hot ? " · running hot" : warm ? " · running warm" : " · normal range"),
+                hot ? "attention" : warm ? "review" : "good", "\uE9CA");
+        }
+        else
+        {
+            Add("thermal", "Temperatures", "No temperature sensor exposed", "info", "\uE9CA");
+        }
+
+        // Startup ----------------------------------------------------------------
+        if (Issue("startup") != null)
+        {
+            Add("startup", "Startup apps", $"{r.StartupEnabled} of {r.StartupTotal} enabled at sign-in",
+                "review", "\uE768", 3, "Open Startup");
+        }
+        else
+        {
+            Add("startup", "Startup apps",
+                r.StartupEnabled == 0 ? "Nothing starts with Windows" : $"{r.StartupEnabled} enabled at sign-in · lean",
+                "good", "\uE768");
+        }
+
+        // Services ---------------------------------------------------------------
+        if (Issue("services") != null)
+        {
+            Add("services", "Background services",
+                $"{r.RecommendedServices} optional running · up to {Fmt.Bytes(r.ReclaimableServices)} reclaimable",
+                "review", "\uE9F5", 2, "Review services");
+        }
+        else
+        {
+            Add("services", "Background services", $"{r.ServicesRunning} running · nothing optional flagged",
+                "good", "\uE9F5");
+        }
+
+        // Stability --------------------------------------------------------------
+        var worstEvent = r.Events?.Findings
+            .OrderByDescending(f => f.Severity == "high")
+            .ThenByDescending(f => f.Count)
+            .FirstOrDefault();
+        if (Issue("reliability") is { } reliability && worstEvent != null)
+        {
+            Add("reliability", "Stability", $"{worstEvent.Title} · last {worstEvent.Last:ddd d MMM}",
+                reliability.Severity == "attention" ? "attention" : "review", "\uE7BA", 9, "Open History");
+        }
+        else
+        {
+            Add("reliability", "Stability", "No repeated crashes in the last 14 days", "good", "\uE7BA");
+        }
+
+        // Protection -------------------------------------------------------------
+        var protectionWarn = r.Posture.Where(p => p.State == "warn" && p.Key != "updates").ToList();
+        bool seriousProtection = protectionWarn.Any(p => p.Key is "defender" or "firewall");
+        if (protectionWarn.Count > 0)
+        {
+            Add("protection", "Protection", string.Join(", ", protectionWarn.Select(p => p.Title)),
+                seriousProtection ? "attention" : "review", "\uE72E");
+        }
+        else if (r.Posture.Any(p => p.State == "good" && p.Key != "updates"))
+        {
+            Add("protection", "Protection", "Core protection is on", "good", "\uE72E");
+        }
+        else
+        {
+            Add("protection", "Protection", "Protection state unavailable", "info", "\uE72E");
+        }
+
+        // Updates and restart ----------------------------------------------------
+        var update = r.Posture.FirstOrDefault(p => p.Key == "updates");
+        if (update == null || update.State == "unknown")
+        {
+            Add("updates", "Updates & restart", update?.Title ?? "Update status unavailable", "info", "\uE895");
+        }
+        else if (update.State == "warn")
+        {
+            Add("updates", "Updates & restart", update.Title, "review", "\uE895");
+        }
+        else
+        {
+            Add("updates", "Updates & restart", update.Detail, "good", "\uE895");
+        }
+
+        // Network ----------------------------------------------------------------
+        if (r.Network != null && r.Network.Ok)
+        {
+            bool loss = r.Network.Sent > 0 && r.Network.Received < r.Network.Sent;
+            bool uneven = r.Network.Avg > 100 || r.Network.Jitter > 45 || loss;
+            string detail = $"{r.Network.Avg} ms response · {r.Network.Jitter} ms jitter" +
+                            (loss ? " · packet loss" : "");
+            Add("network", "Network", detail, uneven ? "review" : "good", "\uE774");
+        }
+        else
+        {
+            Add("network", "Network", "No reply from the network test", "info", "\uE774");
+        }
+
+        // Battery (only on a PC that has one) ------------------------------------
+        try
+        {
+            if (Native.GetSystemPowerStatus(out var power) && power.BatteryFlag != 128 && power.BatteryLifePercent <= 100)
+            {
+                int battery = power.BatteryLifePercent;
+                bool ac = power.ACLineStatus == 1;
+                if (battery <= 25 && !ac)
+                {
+                    Add("battery", "Battery", $"On battery at {battery}% · plug in for full speed", "review", "\uE83F");
+                }
+                else
+                {
+                    Add("battery", "Battery", ac ? $"Battery {battery}% · plugged in" : $"Battery {battery}% · on battery",
+                        "good", "\uE83F");
+                }
+            }
+        }
+        catch { }
+
+        // Temporary files and uptime ---------------------------------------------
+        if (r.TempBytes >= 1024L * 1024 * 1024)
+        {
+            Add("tempfiles", "Temporary files", $"{Fmt.Bytes(r.TempBytes)} can be reviewed safely",
+                "info", "\uE74D", 4, "Open Cleanup");
+        }
+        else
+        {
+            Add("tempfiles", "Temporary files",
+                r.TempBytes <= 0 ? "Temporary files are minimal" : $"{Fmt.Bytes(r.TempBytes)} of temporary files · modest",
+                "good", "\uE74D");
+        }
+
+        if (r.Uptime.TotalDays >= 14)
+        {
+            Add("uptime", "Uptime", $"{Fmt.Uptime(r.Uptime)} running · a restart refreshes Windows",
+                "review", "\uE945");
+        }
+        else
+        {
+            Add("uptime", "Uptime", $"{Fmt.Uptime(r.Uptime)} running", "good", "\uE945");
+        }
+
+        // Score and grade --------------------------------------------------------
+        int penalty = checks.Sum(c => c.State == "attention" ? 15 : c.State == "review" ? 5 : 0);
+        r.Score = Math.Clamp(100 - penalty, 5, 100);
+        r.ChecksTotal = checks.Count;
+        r.ChecksGood = checks.Count(c => c.State == "good");
+
+        int attentionCount = checks.Count(c => c.State == "attention");
+        int reviewCount = checks.Count(c => c.State == "review");
+
+        r.Grade = r.Score >= 90 ? "Running great"
+            : r.Score >= 75 ? "Mostly healthy"
+            : r.Score >= 55 ? "A few things to check"
+            : "Needs attention";
+        r.GradeKey = r.Score >= 90 ? "great"
+            : r.Score >= 75 ? "healthy"
+            : r.Score >= 55 ? "check"
+            : "attention";
+        r.VerdictNote = attentionCount > 0
+            ? $"{attentionCount} item{(attentionCount == 1 ? "" : "s")} need{(attentionCount == 1 ? "s" : "")} attention - start there, the rest can wait."
+            : reviewCount > 0
+                ? $"{reviewCount} small item{(reviewCount == 1 ? "" : "s")} to check - nothing urgent."
+                : "Every check passed - nothing needs changing.";
     }
 
     static string BuildDataNote(DiagnoseResult r)

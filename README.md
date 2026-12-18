@@ -30,10 +30,10 @@ It starts without administrator privileges, and asks before taking action.
 | **🧠 Manage memory** | Review running apps, see their combined memory use, and end selected apps after confirmation. |
 | **🛡️ Review services** | See safety guidance before stopping services. Critical and unknown services are protected. |
 | **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
-| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, app logs, Windows logs, Delivery Optimization and uninstalled app leftovers, with per-app checkboxes so you choose exactly which app data is removed. Files in use are skipped. |
+| **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, installed-app and home-folder caches, app logs, Windows logs, Delivery Optimization, uninstalled app leftovers and other user profiles, with per-app checkboxes so you choose exactly which app data is removed. Files in use are skipped. |
 | **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
 | **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost, and a session scorecard. |
-| **🩺 Ask why** | “Why is my PC slow?” measures the whole PC — CPU, memory, disk pressure, temperatures, startup load, crashes and network — and explains the likely bottleneck with evidence and another sensible next step. |
+| **🩺 Pulse** | System Pulse scores the whole PC — memory, processor, storage space and activity, temperatures, startup, services, stability, protection, updates, network and battery — shows what is good and what is not, and explains each thing worth a look. |
 | **🕘 See what changed** | A local change timeline records startup, service, task, cleanup, power and gaming changes, alongside Windows' own crash, boot and update history. |
 | **↩️ Undo safely** | The Undo Center collects every system change Vitals made and verifies the restore against Windows. |
 | **🔄 Stay current** | Open **Settings → Updates** and install a new version in one click. The setup is downloaded, checked against its SHA-256 hash, and reopened automatically. |
@@ -45,10 +45,11 @@ It starts without administrator privileges, and asks before taking action.
 - Vitals opens in limited mode. Administrative changes require an explicit elevation.
 - Service guidance protects critical and unknown services from being stopped.
 - Changes to services and gaming settings are saved so they can be restored.
-- The diagnostic check is read-only: it measures and explains, and never changes a setting.
+- The Pulse check is read-only: it measures and explains, and never changes a setting.
 - Every startup and service change Vitals makes appears in the Undo Center, which verifies each restore.
 - Recycle Bin and Windows crash dumps are opt-in because they permanently remove files or diagnostic evidence.
 - Leftover cleanup only removes cache and log folders from apps Windows does not list as installed; settings, saves, documents and sign-ins are never targeted. Each leftover app is listed by name and selected individually.
+- Installed-app cleanup only removes cache, log, crash-report and shader-cache folders; other user-profile cleanup only removes temp and cache folders. Default, Public and system-managed profiles are never touched.
 - Apps you choose to close may contain unsaved work; review your selection first.
 - Parking uses Windows efficiency mode and is restored when you end the session
   or exit Vitals. A boost is also restored on sign-out or shutdown, and recovered
@@ -122,24 +123,37 @@ Vitals** stay available. Sign-in launches open the same normal window.
 | **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
 | **Services** | Safety verdicts, protected critical services, and restore options. |
 | **Startup** | A straightforward way to manage sign-in apps. |
-| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin. Deep clean adds every browser profile, GPU shader caches, app run caches and logs, caches left by uninstalled apps, developer package caches, Windows logs, Delivery Optimization and optional Windows crash dumps. Deep categories with several apps or sources expand into per-app rows with their own checkbox, size and description of what is removed. |
+| **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin, with an Everyday / Deep clean switch, animated selection meter and expandable per-app rows. Deep clean adds every browser profile, GPU shader caches, installed-app and home-folder caches, app run caches and logs, caches left by uninstalled apps, other user profiles, developer package caches, Windows logs, Delivery Optimization and optional Windows crash dumps. |
 | **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
-| **Diagnose** | The “Why is my PC slow?” check: live readings, a plain-language explanation of each finding, what helps, what to avoid, and the confidence behind every conclusion. |
+| **Pulse** | System Pulse: a 0–100 health ring, a calm grade, a two-column “what was checked” checklist with good / check / attention states, findings with one action and what helps, and an expandable “Why this matters” with what to avoid and confidence. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
 | **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, one-click updates with checksum verification, administrator access, recent session details, and the local recovery ledger. |
 
-**Deep clean** is opt-in. The button switches the list to the deeper categories
-so every deep option is visible without scrolling; **← Everyday clean** switches
-back. Categories that cover several apps or sources have a **Show apps** (or
-**Show browsers / vendors / caches / folders**) button: expanding one lists each
-app, browser or source with its own checkbox, measured size and what data is
-removed. Settings, sign-ins and documents are never included, and hovering a
-row shows the exact folders. The category
-checkbox selects or clears all of its rows, and a partly selected category shows
-a dash. **Select safe** ticks every safe app and category that has files; you
-can still uncheck any individual app before choosing **Clean selected**, and
-nothing is removed until you confirm.
+**Deep clean** is opt-in. An **Everyday / Deep clean** switch at the top swaps
+the list to the deeper categories, which fit without scrolling while every group
+is collapsed. The header shows the selected total counting up, an animated
+selection meter, and a **Select safe** shortcut in Deep clean. Categories that
+cover several apps or sources have a **Show apps** (or **Show browsers / vendors
+/ caches / folders / profiles**) button: expanding one glides open and lists
+each app, browser or source with its own checkbox, measured size and what data
+is removed. Settings, sign-ins and documents are never included, and hovering a
+row shows the exact folders. The category checkbox selects or clears all of its
+rows, and a partly selected category shows a dash. **Select safe** ticks every
+safe app and category that has files; you can still uncheck any individual app
+before choosing **Clean selected**, and nothing is removed until you confirm.
+
+**App run caches & logs** includes installed apps that keep cache, log, crash or
+webview data in AppData, plus home-folder tool caches such as `.cache`, NuGet,
+Gradle and Maven. Apps with their own category are skipped so nothing is counted
+twice, and only cache/log folders are touched — settings, sign-ins and personal
+data stay.
+
+**Other user profiles** lists each additional Windows profile that has
+disposable temp, browser, GPU or crash caches. Default, Public and
+system-managed accounts are protected, and profiles that cannot be read without
+administrator access are skipped quietly. Documents, desktop, downloads and
+settings are never targeted.
 
 **Uninstalled app leftovers** names the apps Windows does not list as installed
 directly on the category row and expands into one row per app. Only leftover
@@ -147,8 +161,38 @@ cache, log, shader-cache and crash-report folders are targeted — settings,
 saves, documents and sign-ins stay. Windows crash dumps stay off unless you pick
 them because they can help explain a blue screen.
 
-Press **Ctrl+K** anywhere for a command palette that jumps to any page or the
-diagnostic check.
+Press **Ctrl+K** anywhere for a command palette that jumps to any page or Pulse.
+
+### Pulse (System Pulse)
+
+Pulse is the full system check. It states plainly what is good and what is not,
+without alarm:
+
+- **Score and grade** — a 0–100 ring, a calm grade (Running great, Mostly
+  healthy, A few things to check, or Needs attention), and a one-line verdict
+  that says where to start.
+- **What was checked** — memory, processor, storage space, storage activity,
+  temperatures, startup apps, background services, stability, protection,
+  updates & restart, network, and battery when the PC has one, each with its
+  measured reading and a good / check / attention / info badge.
+- **What needs a look** — every finding has an icon, a plain-language title, a
+  measured detail, one sensible next step, and a **What helps** box. Expand
+  **Why this matters** for the mechanism, the tempting “fix” to avoid
+  (registry cleaners, RAM boosters, disabling Defender or the page file) and
+  the confidence behind the conclusion.
+- **Top consumers** — the apps using the most memory and CPU during the check,
+  plus a compact **Also looking good** list and a **How this was checked** card.
+- **No changes** — the check never cleans, disables or tweaks anything. Buttons
+  open the relevant page where you decide what to do.
+- **Support report** — writes a readable, local text file to
+  `%LOCALAPPDATA%\Vitals\reports`, including the Pulse score and checklist. It
+  includes app names and paths, so skim it before sharing. Nothing is uploaded.
+
+All pages share the same motion language: a soft staggered entrance for page
+cards and list rows, count-up hero numbers, animated meters and rings, and
+sliding switches. Animations run on the render thread only, move opacity and
+transforms rather than layout, and switch off when Windows' “Show animations”
+setting is off.
 
 ### The gaming dashboard
 
@@ -193,17 +237,20 @@ the original settings first. If the PC loses power or Vitals crashes, the next
 launch detects the unfinished session, restores the originals and shows it as
 **ended by a restart** — a boost is never left active across a reboot.
 
-### Why is my PC slow?
+### Pulse: is my PC healthy?
 
-The Diagnose page runs a short, read-only check and answers in plain language:
+The Pulse page runs a short, read-only check and answers in plain language:
 
 - **Live evidence** — CPU, memory, system-drive space, processor queue, disk
   activity and queue length, CPU/GPU temperatures, startup load, network
-  latency, and the apps using the most CPU, memory and I/O.
-- **What this means / what helps / what to avoid** — every finding explains the
-  mechanism, gives one practical next step, and names the tempting “fix” that
-  does not work (registry cleaners, RAM boosters, disabling Defender or the page
-  file).
+  latency, battery when present, and the apps using the most CPU, memory and
+  I/O.
+- **What was checked** — every subsystem gets a measured detail and a calm
+  state, so you can see at a glance that most things are fine.
+- **What this means / what helps / what to avoid** — every finding expands to
+  explain the mechanism, gives one practical next step, and names the tempting
+  “fix” that does not work (registry cleaners, RAM boosters, disabling Defender
+  or the page file).
 - **Honest confidence** — findings say whether they come from a live
   measurement, a Windows event log, a firmware sensor, or a short sample.
 - **No changes** — the check never cleans, disables or tweaks anything. Buttons

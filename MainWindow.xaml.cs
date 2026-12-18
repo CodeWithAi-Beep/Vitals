@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     readonly string[] _titles =
     {
         "Dashboard", "Memory", "Background services", "Startup apps",
-        "Cleanup", "Optimize", "Gaming mode", "Settings", "Diagnose", "History"
+        "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History"
     };
     readonly string[] _subtitles =
     {
@@ -31,7 +31,7 @@ public partial class MainWindow : Window
         "Tune power and responsiveness",
         "Live HUD, pre-flight checks and one-click boost",
         "Appearance, accent and administrator access",
-        "Find the real bottleneck, with evidence",
+        "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it"
     };
 
@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         _palette.Add(new PaletteItem { Title = "Optimize", Sub = "Power and responsiveness", Glyph = "\uE9D9", Page = 5 });
         _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Boost before you play, restore after", Glyph = "\uE7FC", Page = 6 });
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
-        _palette.Add(new PaletteItem { Title = "Why is my PC slow?", Sub = "Run a read-only diagnostic check", Glyph = "\uE9D9", Page = 8 });
+        _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
         _palette.Add(new PaletteItem { Title = "What changed?", Sub = "Timeline, crashes and undo", Glyph = "\uE81C", Page = 9 });
     }
 

@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Dialogs;
 
@@ -14,6 +16,9 @@ public partial class MemoryView : UserControl, IPage
     bool _busy;
     ProcessGroup _detailGroup;
     int _detailVersion;
+    long _shownUsed = -1;
+    double _shownPercent = -1;
+    bool _entrancePlayed;
 
     public MemoryView()
     {
@@ -22,6 +27,11 @@ public partial class MemoryView : UserControl, IPage
         Loaded += (_, _) =>
         {
             if (App.Shell != null) App.Shell.Metrics.Updated += OnMetrics;
+            if (!_entrancePlayed)
+            {
+                _entrancePlayed = true;
+                PlayEntrance();
+            }
         };
         Unloaded += (_, _) =>
         {
@@ -31,8 +41,15 @@ public partial class MemoryView : UserControl, IPage
 
     public void OnActivated()
     {
+        PlayEntrance();
         if (DateTime.Now - _lastScan > TimeSpan.FromSeconds(20))
             _ = RefreshAsync();
+    }
+
+    void PlayEntrance()
+    {
+        if (!IsVisible) return;
+        Motion.PlayEntrance(55, 160, 300, 12, MemoryHero, MemoryHeader, MemoryBody);
     }
 
     public void OnRefresh() => _ = RefreshAsync();
@@ -48,8 +65,14 @@ public partial class MemoryView : UserControl, IPage
     {
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            RamMeter.Value = s.RamPercent;
-            BigUsed.Text = Fmt.Bytes(s.RamUsed);
+            double fromPercent = _shownPercent < 0 ? 0 : _shownPercent;
+            _shownPercent = s.RamPercent;
+            Motion.AnimateValue(RamMeter, Meter.ValueProperty, fromPercent, s.RamPercent, 460);
+
+            long fromUsed = _shownUsed < 0 ? 0 : _shownUsed;
+            _shownUsed = s.RamUsed;
+            Motion.CountTo(BigUsed, fromUsed, s.RamUsed, v => Fmt.Bytes((long)Math.Round(v)), 480);
+
             BigTotal.Text = $"of {Fmt.Bytes(s.RamTotal)}";
             PercentHint.Text = $"{s.RamPercent:0}% used · {Fmt.Bytes(s.RamTotal - s.RamUsed)} available";
         }));
@@ -101,6 +124,9 @@ public partial class MemoryView : UserControl, IPage
             HideDetail();
 
         UpdateSelection();
+
+        if (_view.Count > 0)
+            Dispatcher.BeginInvoke(new Action(() => Motion.PlayListEntrance(MemoryList)), DispatcherPriority.Loaded);
     }
 
     void MemoryList_SelectionChanged(object sender, SelectionChangedEventArgs e)

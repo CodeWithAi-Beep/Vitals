@@ -153,6 +153,15 @@ public sealed class CleanupTarget : ObservableObject
         RecalculateSize();
     }
 
+    public void RemoveChild(CleanupTarget child)
+    {
+        if (child == null || !Children.Remove(child)) return;
+        child.Parent = null;
+        Raise(nameof(HasChildren));
+        RaiseSelectionChanged();
+        RecalculateSize();
+    }
+
     public void RecalculateSize()
     {
         if (Children.Count == 0) return;
@@ -369,7 +378,7 @@ public static class Cleaner
             ShowText = "Show apps",
             HideText = "Hide apps"
         };
-        AddDeepChildren(appDeep, AppDeepGroups(local, roaming));
+        AddDeepChildren(appDeep, AppDeepGroups(local, roaming, userProfile));
 
         var leftoversTarget = new CleanupTarget
         {
@@ -410,10 +419,23 @@ public static class Cleaner
         };
         AddDeepChildren(winLogs, SystemLogGroups());
 
+        var otherProfiles = new CleanupTarget
+        {
+            Id = "profiles",
+            Name = "Other user profiles",
+            Description = "Caches and temp files in other Windows profiles. Default, Public and system accounts are protected.",
+            IsSafe = true,
+            Group = CleanupTarget.DeepGroup,
+            IsSelected = false,
+            ShowText = "Show profiles",
+            HideText = "Hide profiles"
+        };
+
         targets.Add(gpu);
         targets.Add(browserDeep);
         targets.Add(appDeep);
         targets.Add(leftoversTarget);
+        targets.Add(otherProfiles);
         targets.Add(devDeep);
         targets.Add(winLogs);
         targets.Add(new CleanupTarget
@@ -496,6 +518,76 @@ public static class Cleaner
         var more = leftovers.Count > 8 ? $", +{leftovers.Count - 8} more" : "";
         target.Description =
             $"Not listed as installed: {names}{more}. Only leftover caches, logs and crash reports are removed; settings and documents stay.";
+    }
+
+    /// <summary>
+    /// Adds the latest installed-app cache scan to the app category. Existing
+    /// fixed app rows stay; only rows from the previous scan are replaced.
+    /// </summary>
+    public static void ApplyAppCaches(CleanupTarget target, List<AppCache> caches)
+    {
+        if (target == null) return;
+
+        foreach (var old in target.Children
+                     .Where(c => c.Id.StartsWith("appcache:", StringComparison.Ordinal))
+                     .ToList())
+        {
+            target.RemoveChild(old);
+        }
+
+        foreach (var app in caches)
+        {
+            target.AddChild(new CleanupTarget
+            {
+                Id = "appcache:" + app.Root,
+                Name = app.Name,
+                Description = "Cache, log and crash-report folders only. Settings, sign-ins and personal data stay.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = app.Dirs.ToList()
+            });
+        }
+
+        target.RecalculateSize();
+    }
+
+    /// <summary>
+    /// Adds one selectable row per other Windows profile that has disposable
+    /// caches. Default, Public and system-managed profiles are never included.
+    /// </summary>
+    public static void ApplyProfiles(CleanupTarget target, List<OtherProfile> profiles)
+    {
+        if (target == null) return;
+
+        target.ClearChildren();
+
+        foreach (var profile in profiles)
+        {
+            target.AddChild(new CleanupTarget
+            {
+                Id = "profile:" + profile.Root,
+                Name = profile.Name,
+                Description = "Temporary files, browser and GPU caches, and crash reports in this profile. Documents, desktop, downloads and settings stay.",
+                IsSafe = true,
+                Group = CleanupTarget.DeepGroup,
+                IsSelected = false,
+                Dirs = profile.Dirs.ToList(),
+                FileTargets = profile.FileTargets.ToList()
+            });
+        }
+
+        if (profiles.Count == 0)
+        {
+            target.Description = "No other user profiles with disposable caches were found. Default, Public and system accounts are protected.";
+            target.IsExpanded = false;
+            return;
+        }
+
+        var names = string.Join(", ", profiles.Take(8).Select(p => p.Name));
+        var more = profiles.Count > 8 ? $", +{profiles.Count - 8} more" : "";
+        target.Description =
+            $"Caches and temp files in other profiles: {names}{more}. Documents, desktop and downloads stay.";
     }
 
     static string LeftoverDescription(LeftoverApp app)
@@ -657,7 +749,7 @@ public static class Cleaner
         return profiles;
     }
 
-    static List<string> BrowserCaches(string local)
+    internal static List<string> BrowserCaches(string local)
     {
         var dirs = new List<string>();
         foreach (var root in ChromiumRoots(local))
@@ -732,7 +824,7 @@ public static class Cleaner
         return groups;
     }
 
-    static List<(string Id, string Name, string Description, List<string> Dirs)> AppDeepGroups(string local, string roaming)
+    static List<(string Id, string Name, string Description, List<string> Dirs)> AppDeepGroups(string local, string roaming, string userProfile)
     {
         var groups = new List<(string, string, string, List<string>)>();
 
@@ -763,9 +855,12 @@ public static class Cleaner
             "Logs and crash reports only. Settings and sign-in stay.", discord));
 
         var steam = new List<string>();
-        AddExisting(steam, SteamRoot(), "logs", "dumps", @"appcache\httpcache");
+        AddExisting(steam, SteamRoot(), "logs", "dumps", @"appcache\httpcache",
+            @"htmlcache\Default\Cache", @"htmlcache\Default\Code Cache", @"htmlcache\Default\GPUCache");
+        AddExisting(steam, Path.Combine(local, "Steam"),
+            @"htmlcache\Default\Cache", @"htmlcache\Default\Code Cache", @"htmlcache\Default\GPUCache", "logs");
         groups.Add(("appdeep:steam", "Steam",
-            "Client logs, crash dumps and HTTP cache. Games and settings stay.", steam));
+            "Client logs, crash dumps, HTTP and web cache. Games and settings stay.", steam));
 
         var onedrive = new List<string>();
         AddExisting(onedrive, Path.Combine(local, @"Microsoft\OneDrive"), "logs");
@@ -782,6 +877,19 @@ public static class Cleaner
             "Cache", "Code Cache", "GPUCache", @"Service Worker\CacheStorage");
         groups.Add(("appdeep:webview2", "Microsoft Edge WebView2",
             "WebView2 runtime caches. App data and sign-ins stay.", webview));
+
+        var ollama = new List<string>();
+        AddExisting(ollama, Path.Combine(local, "Ollama"), "updates_v2");
+        groups.Add(("appdeep:ollama", "Ollama updates",
+            "Downloaded Ollama update packages. Ollama downloads them again when needed.", ollama));
+
+        var home = new List<string>();
+        AddExisting(home, userProfile, ".cache");
+        AddExisting(home, userProfile, @".nuget\packages");
+        AddExisting(home, userProfile, @".gradle\caches");
+        AddExisting(home, userProfile, @".m2\repository");
+        groups.Add(("appdeep:home", "Home folder caches",
+            "Tool and package caches in your user folder. Downloaded again when a project or tool needs them.", home));
 
         return groups;
     }
@@ -909,7 +1017,7 @@ public static class Cleaner
         }
     }
 
-    static long PatternSize(string dir, string pattern)
+    internal static long PatternSize(string dir, string pattern)
     {
         try
         {
