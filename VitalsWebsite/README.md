@@ -24,9 +24,8 @@ Open the site through the local preview URL (normally `http://localhost:4173`) r
 
 ## Publish for free with GitHub Pages
 
-1. Create a **public** GitHub repository for this website and push the project to its `main` branch.
-2. In the repository, open **Settings → Pages** and set the source to **GitHub Actions**.
-3. Each push to `main` runs `.github/workflows/pages.yml`, builds the site, and deploys `dist`.
-4. GitHub shows the published `https://<username>.github.io/<repository>/` address in **Settings → Pages**.
+The repository-root workflow at `/.github/workflows/pages.yml` builds this project from `VitalsWebsite/` and deploys its `dist` output whenever website files are pushed to `main`.
+
+In the repository, open **Settings → Pages** and set the source to **GitHub Actions**. The published address appears there after the workflow completes.
 
 The website's Vitals 1.9.0 setup file is included in `public/assets`; it will be published with the site. The executable is about 61 MB, so it remains below GitHub's 100 MB per-file limit.
