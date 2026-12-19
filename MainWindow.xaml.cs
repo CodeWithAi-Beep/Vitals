@@ -239,21 +239,71 @@ public partial class MainWindow : Window
 
     void OnSourceInitialized(object sender, EventArgs e)
     {
-        ApplyDarkTitleBar();
-
         var handle = new WindowInteropHelper(this).Handle;
+        ApplyWindowFrame(handle);
+
+        // Vitals is a compact, resizable window: maximize is intentionally
+        // unavailable, so remove it from the system menu as well.
+        var menu = Native.GetSystemMenu(handle, false);
+        if (menu != IntPtr.Zero)
+            Native.DeleteMenu(menu, Native.SC_MAXIMIZE, Native.MF_BYCOMMAND);
+
         _hwndSource = HwndSource.FromHwnd(handle);
         _hwndSource?.AddHook(WndProc);
     }
 
     void OnStateChanged(object sender, EventArgs e)
     {
+        if (WindowState == WindowState.Maximized)
+        {
+            // Covers double-click, Win+Up, snap and shell commands: stay windowed.
+            WindowState = WindowState.Normal;
+            return;
+        }
+
         if (WindowState != WindowState.Minimized) return;
 
         // Return idle heap and resident pages to the OS while hidden. Do the
         // collection off the UI thread so the taskbar can restore instantly.
         _ = Task.Run(TrimWorkingSet);
     }
+
+    void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || e.ClickCount != 1) return;
+        if (e.OriginalSource is DependencyObject source && IsInteractive(source)) return;
+
+        try
+        {
+            if (e.ButtonState == MouseButtonState.Pressed)
+                DragMove();
+        }
+        catch { }
+    }
+
+    static bool IsInteractive(DependencyObject source)
+    {
+        for (var d = source; d != null; d = ParentOf(d))
+        {
+            if (d is System.Windows.Controls.Primitives.ButtonBase ||
+                d is System.Windows.Controls.Primitives.TextBoxBase ||
+                d is System.Windows.Controls.Primitives.Selector ||
+                d is System.Windows.Controls.Primitives.Thumb ||
+                d is System.Windows.Controls.Slider ||
+                d is System.Windows.Controls.Primitives.ScrollBar)
+                return true;
+        }
+        return false;
+    }
+
+    static DependencyObject ParentOf(DependencyObject d)
+        => d is Visual || d is System.Windows.Media.Media3D.Visual3D
+            ? VisualTreeHelper.GetParent(d)
+            : LogicalTreeHelper.GetParent(d);
+
+    void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     void OnActivatedRestore(object sender, EventArgs e)
     {
@@ -287,8 +337,17 @@ public partial class MainWindow : Window
     {
         const int WM_ACTIVATE = 0x0006;
         const int WM_SYSCOMMAND = 0x0112;
+        const int SC_MAXIMIZE = (int)Native.SC_MAXIMIZE;
         const int SC_RESTORE = 0xF120;
         const int WA_INACTIVE = 0;
+
+        if (msg == WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == SC_MAXIMIZE)
+        {
+            // No maximize: Win+Up, snap and shell commands leave the window
+            // in its normal resizable state.
+            handled = true;
+            return IntPtr.Zero;
+        }
 
         if (msg == WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == SC_RESTORE)
         {
@@ -518,13 +577,16 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    void ApplyDarkTitleBar()
+    void ApplyWindowFrame(IntPtr handle)
     {
         try
         {
-            var handle = new WindowInteropHelper(this).Handle;
-            int enabled = 1;
-            Native.DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int));
+            int dark = 1;
+            Native.DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
+
+            // Windows 11: keep the soft rounded silhouette on the frameless window.
+            int round = 2; // DWMWCP_ROUND
+            Native.DwmSetWindowAttribute(handle, 33, ref round, sizeof(int));
         }
         catch { }
     }

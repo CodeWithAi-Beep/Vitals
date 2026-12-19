@@ -87,6 +87,15 @@ internal static class Native
     internal static extern bool ShowWindow(IntPtr hwnd, int command);
 
     [DllImport("user32.dll")]
+    internal static extern IntPtr GetSystemMenu(IntPtr hwnd, bool revert);
+
+    [DllImport("user32.dll")]
+    internal static extern bool DeleteMenu(IntPtr hMenu, uint position, uint flags);
+
+    internal const uint SC_MAXIMIZE = 0xF030;
+    internal const uint MF_BYCOMMAND = 0;
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetForegroundWindow(IntPtr hwnd);
 

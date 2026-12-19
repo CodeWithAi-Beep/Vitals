@@ -2,8 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:Vitals.Views"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Vitals — Smart PC Care"
         Width="1280" Height="860" MinWidth="1080" MinHeight="740"
+        WindowStyle="None" ResizeMode="CanResize"
         WindowStartupLocation="Manual"
         ShowInTaskbar="True"
         Background="{DynamicResource Bg}"
@@ -13,6 +15,12 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal">
+
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="7"
+                        GlassFrameThickness="0" CornerRadius="0"
+                        UseAeroCaptionButtons="False" />
+  </shell:WindowChrome.WindowChrome>
 
   <Grid Background="{DynamicResource Bg}">
     <!-- layered backdrop: aurora light fields, atmosphere and matte grain -->
@@ -31,15 +39,17 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- floating glass command deck -->
-      <Border Grid.Row="0" Margin="18,14,18,0" CornerRadius="22"
+      <!-- floating glass command deck (also the drag surface) -->
+      <Border x:Name="HeaderBar" Grid.Row="0" Margin="18,14,18,0" CornerRadius="22"
               Background="{DynamicResource HeaderGlass}" BorderBrush="{DynamicResource CardEdge}"
-              BorderThickness="1" SnapsToDevicePixels="True">
-        <Grid Margin="16,9,12,9">
+              BorderThickness="1" SnapsToDevicePixels="True"
+              PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <Grid Margin="16,9,10,9">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
@@ -128,6 +138,20 @@
               </StackPanel>
             </Border>
           </StackPanel>
+
+          <!-- compact window controls: minimize and close only; Vitals stays windowed -->
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+            <Border Width="1" Height="20" Background="{DynamicResource Hairline}" Margin="0,0,10,0"
+                    VerticalAlignment="Center" />
+            <Button x:Name="MinimizeBtn" Style="{StaticResource WinBtn}" ToolTip="Minimize"
+                    AutomationProperties.Name="Minimize" Click="Minimize_Click">
+              <TextBlock Text="&#xE921;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+            </Button>
+            <Button x:Name="CloseBtn" Style="{StaticResource WinCloseBtn}" ToolTip="Close"
+                    AutomationProperties.Name="Close" Click="Close_Click" Margin="4,0,0,0">
+              <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+            </Button>
+          </StackPanel>
         </Grid>
       </Border>
 
@@ -149,6 +173,31 @@
             <TextBlock x:Name="ToastText" Margin="9,0,0,0" FontSize="12.5" />
           </StackPanel>
         </Grid>
+      </Border>
+
+      <!-- subtle bottom-right resize affordance; edges and corners resize too -->
+      <Border x:Name="ResizeGrip" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,2,2" Background="Transparent" Cursor="SizeNWSE" Panel.ZIndex="5"
+              shell:WindowChrome.ResizeGripDirection="BottomRight" ToolTip="Drag to resize">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Opacity" Value="0.5" />
+            <Style.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Opacity" Value="1" />
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <Canvas Width="15" Height="15" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,3,3" IsHitTestVisible="False">
+          <Line X1="12.5" Y1="2.5" X2="2.5" Y2="12.5" Stroke="{DynamicResource TextMuted}"
+                StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          <Line X1="12.5" Y1="6.8" X2="6.8" Y2="12.5" Stroke="{DynamicResource TextMuted}"
+                StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          <Line X1="12.5" Y1="11" X2="11" Y2="12.5" Stroke="{DynamicResource TextMuted}"
+                StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        </Canvas>
       </Border>
 
       <!-- command palette (Ctrl+K) -->
