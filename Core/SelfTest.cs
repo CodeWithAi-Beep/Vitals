@@ -196,6 +196,17 @@ public static class SelfTest
             Line($"POSTURE: {posture.Count(p => p.State == "good")} good, {posture.Count(p => p.State == "warn")} warn, " +
                  $"{posture.Count(p => p.State == "unknown")} unknown; pending reboot={Posture.PendingReboot}");
 
+            var antivirus = AntivirusProbe.Read();
+            Line($"ANTIVIRUS: {antivirus.StatusText} | {antivirus.Headline} ({antivirus.At:HH:mm:ss})");
+            Line($"  tiles={antivirus.Tiles.Count} checks={antivirus.Checks.Count} good={antivirus.GoodCount} " +
+                 $"warn={antivirus.WarnCount} notes={antivirus.NoteCount} limited={antivirus.LimitedCount} " +
+                 $"elevated={antivirus.Elevated} defender={antivirus.DefenderAvailable}");
+            foreach (var tile in antivirus.Tiles)
+                Line($"  TILE {tile.Label,-22} {tile.Value,-14} [{tile.State}/{tile.Badge}] {tile.Detail}");
+            foreach (var check in antivirus.Checks.Where(c => c.State != "good"))
+                Line($"  [{check.State}] {check.Title} - {check.Detail}");
+            Line($"  {antivirus.ActivitySummary}");
+
             var diagnosis = Diagnose.Run((_, _) => { });
             Line($"DIAGNOSE: {diagnosis.Headline}  ({diagnosis.ScanSeconds:0.0}s, {diagnosis.Findings.Count} findings, " +
                  $"{diagnosis.Healthy.Count} healthy)");

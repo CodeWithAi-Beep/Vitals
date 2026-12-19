@@ -17,11 +17,12 @@ public partial class MainWindow : Window
     public static MainWindow Shell;
 
     readonly MetricsService _metrics = new();
-    readonly FrameworkElement[] _pages = new FrameworkElement[10];
+    readonly FrameworkElement[] _pages = new FrameworkElement[11];
     readonly string[] _titles =
     {
         "Dashboard", "Memory", "Background services", "Startup apps",
-        "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History"
+        "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History",
+        "Antivirus"
     };
     readonly string[] _subtitles =
     {
@@ -34,7 +35,8 @@ public partial class MainWindow : Window
         "Live HUD, pre-flight checks and one-click boost",
         "Appearance, accent and administrator access",
         "A full check of what is good and what is not",
-        "What changed, what broke, and how to undo it"
+        "What changed, what broke, and how to undo it",
+        "Live Defender status and protection checklist"
     };
 
     int _pageIndex;
@@ -93,6 +95,7 @@ public partial class MainWindow : Window
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
         _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
         _palette.Add(new PaletteItem { Title = "What changed?", Sub = "Timeline, crashes and undo", Glyph = "\uE81C", Page = 9 });
+        _palette.Add(new PaletteItem { Title = "Antivirus", Sub = "Defender status and protection checklist", Glyph = "\uEA18", Page = 10 });
     }
 
     void OpenPalette()
@@ -230,6 +233,8 @@ public partial class MainWindow : Window
     public MemoryView MemoryPage => _pages[1] as MemoryView;
 
     public SettingsView SettingsPage => _pages[7] as SettingsView;
+
+    public AntivirusView AntivirusPage => _pages[10] as AntivirusView;
 
     public void SyncThemeSwatches() => SettingsPage?.Sync();
 
@@ -456,6 +461,7 @@ public partial class MainWindow : Window
             7 => new SettingsView(),
             8 => new DiagnoseView(),
             9 => new HistoryView(),
+            10 => new AntivirusView(),
             _ => null
         };
 
@@ -482,6 +488,8 @@ public partial class MainWindow : Window
     void Diagnose_Click(object sender, RoutedEventArgs e) => Navigate(8);
 
     void History_Click(object sender, RoutedEventArgs e) => Navigate(9);
+
+    void Antivirus_Click(object sender, RoutedEventArgs e) => Navigate(10);
 
     void Refresh_Click(object sender, RoutedEventArgs e) => RefreshCurrent();
 

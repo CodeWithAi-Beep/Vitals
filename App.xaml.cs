@@ -386,7 +386,7 @@ public partial class App : Application
         };
 
         window.Show();
-        var names = new[] { "dashboard", "memory", "services", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history" };
+        var names = new[] { "dashboard", "memory", "services", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus" };
         var layout = new StringBuilder();
 
         for (int i = 0; i < names.Length; i++)
@@ -408,6 +408,7 @@ public partial class App : Application
             layout.AppendLine($"{names[i]}: content {Math.Max(1, (int)content.ActualWidth)}x{Math.Max(1, (int)content.ActualHeight)}");
 
             if (i == 6) DescribeGaming(window, layout);
+            if (i == 10) DescribeAntivirus(window, layout);
 
             Snap(window, dir, $"{i}-{names[i]}.png", null);
 
@@ -491,6 +492,22 @@ public partial class App : Application
                 layout.AppendLine($"  cleanup-children [{t.Name}]: {children}");
             }
         }
+    }
+
+    static void DescribeAntivirus(MainWindow window, StringBuilder layout)
+    {
+        var page = window.AntivirusPage;
+        if (page == null) return;
+
+        var scroll = page.FindName("AntivirusScroll") as ScrollViewer;
+        if (scroll != null)
+            layout.AppendLine($"  antivirus: viewport={scroll.ViewportHeight:0.#} extent={scroll.ExtentHeight:0.#} " +
+                              $"scrollable={scroll.ScrollableHeight:0.#} vbar={scroll.ComputedVerticalScrollBarVisibility} " +
+                              $"tiles={page.TileCount} checks={page.CheckCount}");
+        var snap = page.Snapshot;
+        layout.AppendLine($"  antivirus status='{snap?.StatusText}' tone='{snap?.StatusTone}' headline='{snap?.Headline}'");
+        layout.AppendLine($"  antivirus counts: good={snap?.GoodCount} warn={snap?.WarnCount} notes={snap?.NoteCount} limited={snap?.LimitedCount} " +
+                          $"elevated={snap?.Elevated}");
     }
 
     static void DescribeGaming(MainWindow window, StringBuilder layout)
