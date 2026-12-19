@@ -104,7 +104,7 @@
                            Foreground="{DynamicResource TextMuted}" />
               </Border>
             </StackPanel>
-            <TextBlock Text="On-demand scans · Windows Defender engine" Style="{StaticResource Muted}" FontSize="10.2"
+            <TextBlock Text="Windows Defender engine · on request or for new installs" Style="{StaticResource Muted}" FontSize="10.2"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
 
@@ -136,7 +136,33 @@
 
           <TextBlock x:Name="ScanHint" Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap"
                      Margin="0,8,0,0" LineHeight="14"
-                     Text="Quick scan checks where malware usually hides. Full scan checks every file and can take an hour or more. Scans run only when you start them, and Windows Defender handles anything it finds the way Windows Security normally does — Vitals never deletes files itself." />
+                     Text="Quick scan checks where malware usually hides. Full scan checks every file and can take an hour or more. Windows Defender does the scanning and handles anything it finds the way Windows Security normally does — Vitals never deletes files itself." />
+
+          <!-- background install watch: on by default while Vitals is running -->
+          <Border x:Name="GuardStrip" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                  BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,8,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid Width="22" Height="22" VerticalAlignment="Center">
+                <Border x:Name="GuardPlaque" CornerRadius="7" Background="{DynamicResource SafeSoft}" />
+                <TextBlock x:Name="GuardGlyph" Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="10.5"
+                           Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
+                <TextBlock x:Name="GuardText" Text="Install watch is on" FontSize="10.6" FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="GuardSub" Text="While Vitals is running, new installs are checked quietly by Windows Defender."
+                           Style="{StaticResource Muted}" FontSize="9.8" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Button x:Name="GuardSettingsBtn" Grid.Column="2" Content="Settings" Style="{StaticResource GhostBtn}"
+                      Padding="9,4" FontSize="10" VerticalAlignment="Center" Click="Settings_Click"
+                      ToolTip="Turn background install checks on or off in Settings" />
+            </Grid>
+          </Border>
 
           <!-- live scan progress (Defender does not report a percentage, so Vitals shows elapsed time and the current step) -->
           <Border x:Name="ScanRunningPanel" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
@@ -371,7 +397,7 @@
               </Grid>
               <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="No scans yet" FontSize="11.3" FontWeight="SemiBold" />
-                <TextBlock Text="Your most recent scan report and deep checks will stay here. Nothing scans until you choose one above."
+                <TextBlock Text="Your most recent scan report and deep checks will stay here. Start a scan above, or wait for Install watch to check a new install."
                            Style="{StaticResource Muted}" FontSize="10.2" Margin="0,1,0,0" TextWrapping="Wrap" />
               </StackPanel>
             </StackPanel>

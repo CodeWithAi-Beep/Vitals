@@ -76,6 +76,11 @@ public sealed class AppState
     // Closing the main window keeps Vitals in the notification area by default;
     // the setting can be turned off from Settings.
     public bool TrayEnabled { get; set; } = true;
+
+    // Background install checks are on by default: while Vitals is running it
+    // notices new programs and asks Windows Defender to scan their folders,
+    // pausing during Gaming Mode and on battery.
+    public bool InstallWatch { get; set; } = true;
     public List<DisabledStartup> DisabledStartup { get; set; } = new();
     public List<ServiceChange> ServiceChanges { get; set; } = new();
     public GamingSession Gaming { get; set; } = new();

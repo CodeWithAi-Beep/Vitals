@@ -21,20 +21,62 @@ public partial class SettingsView : UserControl, IPage
         UpdateTitle.Text = $"Vitals {UpdateService.DisplayVersion}";
         Sync();
 
-        Loaded += (_, _) => PlayEntrance();
+        Loaded += (_, _) =>
+        {
+            PlayEntrance();
+            InstallWatcher.Changed -= OnWatchChanged;
+            InstallWatcher.Changed += OnWatchChanged;
+            SyncWatch();
+        };
+        Unloaded += (_, _) => InstallWatcher.Changed -= OnWatchChanged;
+    }
+
+    void OnWatchChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnWatchChanged));
+            return;
+        }
+        SyncWatch();
+    }
+
+    void SyncWatch()
+    {
+        bool on = StateStore.State.InstallWatch;
+        WatchToggle.IsChecked = on;
+        string pause = InstallWatcher.PauseReason;
+        WatchHint.Text = !on
+            ? "Off"
+            : pause != null ? $"Paused — {pause}" : "Watching quietly";
+        WatchHint.ToolTip = on ? InstallWatcher.StatusShort : "Background install checks are off";
+    }
+
+    void Watch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle) return;
+        bool want = toggle.IsChecked == true;
+        InstallWatcher.SetEnabled(want);
+        Sync();
+        App.Shell?.Toast(want
+            ? "New installs will be checked quietly in the background"
+            : "Background install checks are off");
     }
 
     public void OnActivated()
     {
         Sync();
         PlayEntrance();
+        InstallWatcher.Changed -= OnWatchChanged;
+        InstallWatcher.Changed += OnWatchChanged;
+        SyncWatch();
     }
 
     void PlayEntrance()
     {
         if (!IsVisible) return;
-        Motion.PlayEntrance(40, 160, 300, 11,
-            AppearanceCard, StartupCard, UpdatesCard, AccessCard, AboutCard, SessionCard, RecoveryCard);
+        Motion.PlayEntrance(40, 160, 300, 12,
+            AppearanceCard, StartupCard, WatchCard, UpdatesCard, AccessCard, AboutCard, SessionCard, RecoveryCard);
         Motion.AnimateValue(PreviewGauge, RingGauge.ValueProperty, 0, 92, 780);
     }
 

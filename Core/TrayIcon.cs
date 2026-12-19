@@ -14,17 +14,20 @@ public sealed class TrayIcon : IDisposable
     readonly Forms.NotifyIcon _icon;
     readonly Action _open;
     readonly Action _exit;
+    readonly Action _openAntivirus;
     readonly Drawing.Icon _appIcon;
     readonly bool _ownsIcon;
     readonly Drawing.Font _menuFont;
 
     Forms.ContextMenuStrip _menu;
+    Action _balloonAction;
     bool _hinted;
 
-    public TrayIcon(Action open, Action exit)
+    public TrayIcon(Action open, Action exit, Action openAntivirus = null)
     {
         _open = open;
         _exit = exit;
+        _openAntivirus = openAntivirus;
 
         InitWinForms();
         _menuFont = new Drawing.Font("Segoe UI", 9.5f);
@@ -44,6 +47,33 @@ public sealed class TrayIcon : IDisposable
         {
             if (e.Button == Forms.MouseButtons.Left) _open();
         };
+        _icon.BalloonTipClicked += (_, _) =>
+        {
+            var action = _balloonAction;
+            _balloonAction = null;
+            action?.Invoke();
+        };
+    }
+
+    /// <summary>
+    /// One calm notification-area notice. Only used for real findings from
+    /// automatic checks; clicking it runs the supplied action.
+    /// </summary>
+    public void Notify(string title, string text, Action onClick = null)
+    {
+        try
+        {
+            _balloonAction = onClick;
+            _icon.ShowBalloonTip(6500, Clip(title, 63), Clip(text, 250), Forms.ToolTipIcon.None);
+        }
+        catch { }
+    }
+
+    static string Clip(string text, int max)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        string clean = text.Trim().Replace("\r", " ").Replace("\n", " ");
+        return clean.Length <= max ? clean : clean.Substring(0, max - 1) + "…";
     }
 
     public void Restyle()
@@ -87,11 +117,33 @@ public sealed class TrayIcon : IDisposable
             }
         };
 
+        if (_openAntivirus != null)
+        {
+            var antivirus = new Forms.ToolStripMenuItem("Open Antivirus")
+            {
+                Padding = new Forms.Padding(8, 4, 8, 4)
+            };
+            antivirus.Click += (_, _) => _openAntivirus();
+            menu.Items.Add(antivirus);
+        }
+
         var open = new Forms.ToolStripMenuItem("Open Vitals")
         {
             Padding = new Forms.Padding(8, 4, 8, 4)
         };
         open.Click += (_, _) => _open();
+
+        var status = new Forms.ToolStripMenuItem("Install watch: on")
+        {
+            Enabled = false,
+            Padding = new Forms.Padding(8, 3, 8, 3)
+        };
+        try { status.Text = InstallWatcher.StatusShort; } catch { }
+
+        menu.Opening += (_, _) =>
+        {
+            try { status.Text = InstallWatcher.StatusShort; } catch { }
+        };
 
         var exit = new Forms.ToolStripMenuItem("Exit Vitals")
         {
@@ -100,6 +152,8 @@ public sealed class TrayIcon : IDisposable
         exit.Click += (_, _) => _exit();
 
         menu.Items.Add(open);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(status);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exit);
 

@@ -81,6 +81,12 @@ public partial class App : Application
 
         ListenForOpenSignal();
 
+        // Background install watch: on by default while Vitals runs. It only
+        // notices new programs and queues quiet Defender folder scans, and it
+        // pauses during Gaming Mode and on battery.
+        InstallWatcher.Finding += OnInstallFinding;
+        try { InstallWatcher.Start(); } catch { }
+
         // Remove setups left by an earlier update check so the data folder
         // does not keep a 60 MB installer around. Files from the last two
         // hours are kept in case an update is still in progress.
@@ -293,9 +299,50 @@ public partial class App : Application
 
     static void EnsureTray()
     {
-        Tray ??= new TrayIcon(ShowMainWindow, ExitApplication);
+        Tray ??= new TrayIcon(ShowMainWindow, ExitApplication, OpenAntivirusPage);
         KeepInTray = true;
         if (Current != null) Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+    }
+
+    /// <summary>Opens (or restores) Vitals on the Antivirus page, e.g. from a tray notice.</summary>
+    static void OpenAntivirusPage()
+    {
+        ShowMainWindow();
+        Current?.Dispatcher?.BeginInvoke(new Action(() => Shell?.Navigate(10)),
+            System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Only real findings from background install checks reach this: Defender
+    /// flagged or handled something, or a deep check wants a look. If the
+    /// window is on screen it gets a calm in-app toast; otherwise the tray
+    /// shows one quiet balloon that opens Antivirus when clicked.
+    /// </summary>
+    static void OnInstallFinding(InstallFinding finding)
+    {
+        if (finding == null) return;
+
+        void Show()
+        {
+            try
+            {
+                var win = Current?.MainWindow as MainWindow;
+                if (win != null && win.IsVisible && win.WindowState != WindowState.Minimized)
+                {
+                    win.Toast(finding.Toast ?? finding.Title ?? "New install checked", !finding.Review);
+                }
+                else
+                {
+                    Tray?.Notify(finding.Title ?? "Vitals", finding.Message ?? finding.Toast ?? "", OpenAntivirusPage);
+                }
+            }
+            catch { }
+        }
+
+        var dispatcher = Current?.Dispatcher;
+        if (dispatcher == null) return;
+        if (dispatcher.CheckAccess()) Show();
+        else dispatcher.BeginInvoke(new Action(Show));
     }
 
     static void ExitApplication()
@@ -359,6 +406,13 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        try
+        {
+            InstallWatcher.Finding -= OnInstallFinding;
+            InstallWatcher.Stop();
+        }
+        catch { }
+
         try
         {
             Tray?.Dispose();
@@ -521,6 +575,7 @@ public partial class App : Application
         layout.AppendLine($"  antivirus scan: running={page.IsScanRunning} runningPanel={page.RunningVisible} " +
                           $"reportVisible={page.ReportVisible} badge='{page.ReportBadge}' audit={page.AuditCount} " +
                           $"detections={page.DetectionCount} last='{AntivirusScanner.LastReport?.Headline}'");
+        layout.AppendLine($"  antivirus guard: status='{page.GuardStatus}' detail='{page.GuardDetail}'");
     }
 
     static void DescribeGaming(MainWindow window, StringBuilder layout)

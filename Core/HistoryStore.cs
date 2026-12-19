@@ -33,6 +33,7 @@ public sealed class HistoryEvent
         "app" => "\uE71D",
         "power" => "\uE945",
         "scan" => "\uEA18",
+        "install" => "\uE896",
         "note" => "\uE946",
         _ => "\uE946"
     };
@@ -51,6 +52,7 @@ public sealed class HistoryEvent
         "app" => "App",
         "power" => "Power",
         "scan" => "Scan",
+        "install" => "Install",
         "note" => "Note",
         _ => "Change"
     };

@@ -221,6 +221,11 @@ public static class SelfTest
                 : $"  LAST SCAN: {lastScan.Headline} [{lastScan.Badge}] · {lastScan.KindLabel} · {lastScan.DurationText} · " +
                   $"detections={lastScan.Detections.Count} audit={lastScan.AuditSummary}");
 
+            Line($"INSTALL WATCH: enabled={InstallWatcher.Enabled} " +
+                 $"baseline={(InstallWatcher.BaselineAt?.ToString("yyyy-MM-dd HH:mm") ?? "not yet")} " +
+                 $"({InstallWatcher.BaselineCount} programs) pending={InstallWatcher.PendingCount} " +
+                 $"paused={(InstallWatcher.IsPaused ? InstallWatcher.PauseReason : "no")}");
+
             var diagnosis = Diagnose.Run((_, _) => { });
             Line($"DIAGNOSE: {diagnosis.Headline}  ({diagnosis.ScanSeconds:0.0}s, {diagnosis.Findings.Count} findings, " +
                  $"{diagnosis.Healthy.Count} healthy)");

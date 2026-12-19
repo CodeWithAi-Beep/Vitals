@@ -36,7 +36,7 @@ public partial class MainWindow : Window
         "Appearance, accent and administrator access",
         "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it",
-        "Defender status, scans and deep checks"
+        "Defender status, scans, deep checks and install watch"
     };
 
     int _pageIndex;
@@ -95,7 +95,7 @@ public partial class MainWindow : Window
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
         _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
         _palette.Add(new PaletteItem { Title = "What changed?", Sub = "Timeline, crashes and undo", Glyph = "\uE81C", Page = 9 });
-        _palette.Add(new PaletteItem { Title = "Antivirus", Sub = "Scans, Defender status and deep checks", Glyph = "\uEA18", Page = 10 });
+        _palette.Add(new PaletteItem { Title = "Antivirus", Sub = "Scans, deep checks and install watch", Glyph = "\uEA18", Page = 10 });
     }
 
     void OpenPalette()

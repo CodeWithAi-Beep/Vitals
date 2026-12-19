@@ -86,7 +86,7 @@ public partial class HistoryView : UserControl, IPage
             : $"{list.Count} {(list.Count == 1 ? "entry" : "entries")} · 30 days";
 
         static bool Tracked(HistoryEvent e) =>
-            e.Kind is "startup" or "service" or "cleanup" or "game" or "power" or "app" or "scan";
+            e.Kind is "startup" or "service" or "cleanup" or "game" or "power" or "app" or "scan" or "install";
 
         int week = timeline.Count(e => e.At >= DateTime.Now.AddDays(-7) && Tracked(e));
         int changes = timeline.Count(Tracked);

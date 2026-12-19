@@ -30,12 +30,16 @@ public partial class AntivirusView : UserControl, IPage
             PlayEntrance();
             AntivirusScanner.Changed -= OnScannerChanged;
             AntivirusScanner.Changed += OnScannerChanged;
+            InstallWatcher.Changed -= OnWatchChanged;
+            InstallWatcher.Changed += OnWatchChanged;
             _wasScanning = AntivirusScanner.IsScanning;
             SyncScanUI();
+            SyncGuardUI();
         };
         Unloaded += (_, _) =>
         {
             AntivirusScanner.Changed -= OnScannerChanged;
+            InstallWatcher.Changed -= OnWatchChanged;
             _scanTimer?.Stop();
         };
     }
@@ -53,11 +57,14 @@ public partial class AntivirusView : UserControl, IPage
     public int AuditCount => ScanAuditList.Items.Count;
     public int DetectionCount => ScanDetectionsList.Items.Count;
     public string ReportBadge => AntivirusScanner.LastReport?.Badge ?? "";
+    public string GuardStatus => GuardText.Text;
+    public string GuardDetail => GuardSub.Text;
 
     public void OnActivated()
     {
         PlayEntrance();
         SyncScanUI();
+        SyncGuardUI();
         if (_busy) return;
         if (AntivirusScanner.IsScanning || _lastRead == DateTime.MinValue ||
             DateTime.Now - _lastRead > TimeSpan.FromSeconds(20))
@@ -156,7 +163,7 @@ public partial class AntivirusView : UserControl, IPage
                 : "Vitals could not read Defender's detection history just now.";
         }
 
-        LimitNote.Text = "Vitals never deletes files, changes protection or uploads anything. Scans run only when you start them, through Windows Defender, and your last report is stored on this PC.";
+        LimitNote.Text = "Vitals never deletes files, changes protection or uploads anything. Windows Defender does the scanning — when you ask, or quietly for a new install while Install watch is on — and your last report is stored on this PC.";
 
         if (snap.Elevated)
         {
@@ -248,11 +255,17 @@ public partial class AntivirusView : UserControl, IPage
             ScanReportPanel.Visibility = Visibility.Collapsed;
             ScanEmptyPanel.Visibility = Visibility.Collapsed;
 
-            string title = $"{status.KindLabel} in progress";
-            if (status.Kind == "folder" && !string.IsNullOrWhiteSpace(status.Target))
+            string title;
+            if (status.Auto)
+                title = $"Checking new install · {ShortenPath(string.IsNullOrWhiteSpace(status.Label) ? (status.Target ?? "") : status.Label, 44)}";
+            else if (status.Kind == "folder" && !string.IsNullOrWhiteSpace(status.Target))
                 title = $"{status.KindLabel} · {ShortenPath(status.Target)}";
+            else
+                title = $"{status.KindLabel} in progress";
             ScanRunningTitle.Text = title;
-            ScanRunningTitle.ToolTip = status.Kind == "folder" ? status.Target : null;
+            ScanRunningTitle.ToolTip = status.Auto
+                ? (string.IsNullOrWhiteSpace(status.Target) ? title : $"{status.Label} · {status.Target}")
+                : (status.Kind == "folder" ? status.Target : null);
             ScanPhaseText.Text = stopping
                 ? "Stopping the scan..."
                 : (string.IsNullOrWhiteSpace(status.Phase) ? "Windows Defender is scanning..." : status.Phase);
@@ -328,10 +341,14 @@ public partial class AntivirusView : UserControl, IPage
 
         ScanResultHeadline.Text = r.Headline ?? "";
         ScanResultSummary.Text = r.Summary ?? "";
-        string meta = $"{r.KindLabel} · started {r.StartedAt:d MMM yyyy · HH:mm} · took {r.DurationText}";
+        string label = string.IsNullOrWhiteSpace(r.Label) ? "" : r.Label.Trim();
+        string lead = r.Auto
+            ? (label.Length > 0 ? $"New install check · {label}" : "New install check")
+            : r.KindLabel;
+        string meta = $"{lead} · started {r.StartedAt:d MMM yyyy · HH:mm} · took {r.DurationText}";
         if (!string.IsNullOrWhiteSpace(r.EngineVersion)) meta += $" · Defender {r.EngineVersion}";
         ScanResultMetaText.Text = meta;
-        ScanResultMetaText.ToolTip = meta;
+        ScanResultMetaText.ToolTip = r.Auto && !string.IsNullOrWhiteSpace(r.Target) ? $"{meta}\n{r.Target}" : meta;
         ScanResultNoteText.Text = r.Note ?? "";
         ScanResultNoteText.Visibility = string.IsNullOrWhiteSpace(r.Note) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -430,6 +447,75 @@ public partial class AntivirusView : UserControl, IPage
             ? $"Elapsed {(int)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}"
             : $"Elapsed {span.Minutes}:{span.Seconds:00}";
     }
+
+    // ------------------------------------------------------------- watch status
+
+    void OnWatchChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnWatchChanged));
+            return;
+        }
+        SyncGuardUI();
+    }
+
+    void SyncGuardUI()
+    {
+        bool enabled = InstallWatcher.Enabled;
+        bool running = InstallWatcher.IsStarted;
+        string pause = running ? InstallWatcher.PauseReason : null;
+        int pending = InstallWatcher.PendingCount;
+        string active = InstallWatcher.ActiveLabel;
+
+        string title, sub, soft, ink;
+        if (!enabled)
+        {
+            title = "Install watch is off";
+            sub = "Turn it on in Settings to check new installs quietly in the background.";
+            soft = "NeutralSoft";
+            ink = "TextMuted";
+        }
+        else if (running && pause != null)
+        {
+            title = $"Install watch is paused — {pause}";
+            sub = "New installs are checked once the pause ends." + (pending > 0 ? $" {pending} waiting." : "");
+            soft = "NeutralSoft";
+            ink = "TextMuted";
+        }
+        else if (running && !string.IsNullOrWhiteSpace(active))
+        {
+            title = $"Checking new install · {ShortenPath(active, 44)}";
+            sub = "Windows Defender is scanning it quietly in the background."
+                  + (pending > 0 ? $" {pending} more waiting." : "");
+            soft = "AccentSoft";
+            ink = "AccentText";
+        }
+        else if (!running)
+        {
+            title = "Install watch is on";
+            sub = "While Vitals is running, new installs are checked quietly by Windows Defender.";
+            soft = "SafeSoft";
+            ink = "SafeBrush";
+        }
+        else
+        {
+            title = "Install watch is watching";
+            sub = "New installs are checked quietly in the background; paused only for Gaming Mode or battery."
+                  + (pending > 0 ? $" {pending} waiting." : "");
+            soft = "SafeSoft";
+            ink = "SafeBrush";
+        }
+
+        GuardText.Text = title;
+        GuardSub.Text = sub;
+        GuardText.ToolTip = title;
+        GuardSub.ToolTip = sub;
+        GuardPlaque.SetResourceReference(Border.BackgroundProperty, soft);
+        GuardGlyph.SetResourceReference(TextBlock.ForegroundProperty, ink);
+    }
+
+    void Settings_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(7);
 
     // ------------------------------------------------------------- scan motion
 
