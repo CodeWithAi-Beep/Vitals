@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\vitals.ico</ApplicationIcon>
     <AssemblyName>Vitals</AssemblyName>
     <RootNamespace>Vitals</RootNamespace>
-    <Version>1.8.0</Version>
+    <Version>1.9.0</Version>
     <Product>Vitals</Product>
     <AssemblyTitle>Vitals — Smart PC Care</AssemblyTitle>
     <Description>Lightweight Windows PC care with read-only diagnostics, change history, reversible cleanup and a gaming boost mode.</Description>

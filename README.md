@@ -283,6 +283,12 @@ your Windows theme and updates live. Layer any of six accents on top:
 Theme accents never change the meaning of safety colors. Your choices are
 stored in `%LOCALAPPDATA%\Vitals\state.json`.
 
+Vitals is drawn as layered frosted glass: translucent surfaces with a soft top
+sheen, subtle accent bloom, luminous rims and a fine matte grain. Depth comes
+from light and tone rather than drop-shadow shaders, so it stays light on CPU
+and keeps text crisp. Light mode gets its own glass finish rather than an
+inverted dark one, and every accent tints the glass as well as the controls.
+
 ## Diagnostics
 
 Run these commands from the published app's folder:

@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.9.0 — 2026-12-19
+
+### Changed
+
+- **New frosted-glass design across the whole app**: a layered "frosted obsidian"
+  look with translucent glass surfaces, top-edge sheen, soft accent bloom,
+  luminous rims, a grounded matte backdrop and a fine film grain. No shader
+  effects or third-party packages are used, and light mode has its own glass
+  treatment.
+- **Redesigned shell**: a compact floating glass header with the page title,
+  grouped tools and a softer glass command palette. Pages arrive with a short
+  fade-and-rise, while the palette, header title and toasts animate in.
+- **Dashboard rebuild**: an instrument-ring hero with a grouped RAM well, live
+  CPU/RAM/GPU wells with sparklines, five glass quick-action tiles, grouped
+  suggestions and a ranked top-memory list.
+- **Optimize rebuild**: glass power-plan cards, quick-action wells and a grouped
+  "This PC" spec panel.
+- **Consistent glass heroes**: Cleanup, Gaming, Memory, Services, Startup,
+  History and Pulse share luminous hero plaques, pill chips, glass rows and
+  restyled buttons, switches and checkboxes.
+- **Motion**: hover lifts, press feedback, animated check marks and switches,
+  plus reduced-motion support on all entrance and page motion. Layout metrics
+  are unchanged.
+
 ## 1.8.0 — 2026-12-18
 
 ### Added
