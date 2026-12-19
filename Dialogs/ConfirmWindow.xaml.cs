@@ -1,6 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Vitals.Controls;
 using Vitals.Core;
 
 namespace Vitals.Dialogs;
@@ -16,6 +19,36 @@ public partial class ConfirmWindow : Window
         {
             if (e.Key == Key.Escape) Close();
         };
+        Loaded += (_, _) => PlayEntrance();
+    }
+
+    void PlayEntrance()
+    {
+        ModalRoot.BeginAnimation(UIElement.OpacityProperty, null);
+        ModalScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        ModalScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+        if (!Motion.Enabled)
+        {
+            ModalRoot.Opacity = 1;
+            ModalScale.ScaleX = 1;
+            ModalScale.ScaleY = 1;
+            return;
+        }
+
+        ModalRoot.Opacity = 0;
+        ModalScale.ScaleX = 0.965;
+        ModalScale.ScaleY = 0.965;
+        ModalRoot.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        var zoom = new CubicEase { EasingMode = EasingMode.EaseOut };
+        ModalScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.965, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = zoom });
+        ModalScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.965, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = zoom });
     }
 
     public static bool Ask(Window owner, string title, string message, IEnumerable<string> details,
@@ -40,14 +73,18 @@ public partial class ConfirmWindow : Window
 
         if (danger)
         {
-            dialog.IconBg.Background = Theme.BrushFromHex("#341A20");
-            dialog.IconGlyph.Foreground = Theme.BrushFromHex("#FF6B7A");
+            // Vivid rose plaque with a dark glyph, mirroring the DangerBtn.
+            dialog.IconBg.SetResourceReference(Border.BackgroundProperty, "DangerGrad");
+            dialog.IconHalo.SetResourceReference(System.Windows.Shapes.Ellipse.FillProperty, "DangerGrad");
+            dialog.IconGlyph.Foreground = Theme.BrushFromHex("#1A0510");
             dialog.ConfirmButton.Style = (Style)dialog.FindResource("DangerBtn");
         }
         else
         {
-            dialog.IconBg.Background = Theme.BrushFromHex("#10302A");
-            dialog.IconGlyph.Foreground = Theme.BrushFromHex("#34D399");
+            // Normal confirmations follow the active accent.
+            dialog.IconBg.SetResourceReference(Border.BackgroundProperty, "AccentGrad");
+            dialog.IconHalo.SetResourceReference(System.Windows.Shapes.Ellipse.FillProperty, "AccentGrad");
+            dialog.IconGlyph.Foreground = Theme.BrushFromHex("#04120F");
             dialog.ConfirmButton.Style = (Style)dialog.FindResource("PrimaryBtn");
         }
 
