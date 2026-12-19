@@ -207,6 +207,20 @@ public static class SelfTest
                 Line($"  [{check.State}] {check.Title} - {check.Detail}");
             Line($"  {antivirus.ActivitySummary}");
 
+            var audit = AntivirusAudit.Run();
+            Line($"ANTIVIRUS DEEP CHECKS: {audit.Count} rules, {audit.Count(a => a.State == "good")} clear, " +
+                 $"{audit.Count(a => a.State == "review")} review, {audit.Count(a => a.State == "notice")} notes, " +
+                 $"{audit.Count(a => a.State == "limited")} need admin, {audit.Count(a => a.State == "unknown")} unknown");
+            foreach (var item in audit.Where(a => !a.IsGood))
+                Line($"  [{item.State}/{item.Badge}] {item.Title} - {item.Detail}");
+            string enginePath = AntivirusScanner.FindEngine(out string engineVersion);
+            Line($"  ENGINE: {(enginePath ?? "MpCmdRun.exe not found")} ({engineVersion ?? "n/a"})");
+            var lastScan = AntivirusScanner.LastReport;
+            Line(lastScan == null
+                ? "  LAST SCAN: none recorded"
+                : $"  LAST SCAN: {lastScan.Headline} [{lastScan.Badge}] · {lastScan.KindLabel} · {lastScan.DurationText} · " +
+                  $"detections={lastScan.Detections.Count} audit={lastScan.AuditSummary}");
+
             var diagnosis = Diagnose.Run((_, _) => { });
             Line($"DIAGNOSE: {diagnosis.Headline}  ({diagnosis.ScanSeconds:0.0}s, {diagnosis.Findings.Count} findings, " +
                  $"{diagnosis.Healthy.Count} healthy)");

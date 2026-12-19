@@ -40,6 +40,16 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Any(a => a.Equals("--avtest", StringComparison.OrdinalIgnoreCase)))
+        {
+            // The EICAR sample is only written when the PC owner has agreed:
+            // both --avtest and --eicar-consent must be passed.
+            bool consent = e.Args.Any(a => a.Equals("--eicar-consent", StringComparison.OrdinalIgnoreCase));
+            AntivirusTest.Run(consent);
+            Shutdown();
+            return;
+        }
+
         if (e.Args.Any(a => a.Equals("--gamingtest", StringComparison.OrdinalIgnoreCase)))
         {
             GamingRoundTrip.Run();
@@ -508,6 +518,9 @@ public partial class App : Application
         layout.AppendLine($"  antivirus status='{snap?.StatusText}' tone='{snap?.StatusTone}' headline='{snap?.Headline}'");
         layout.AppendLine($"  antivirus counts: good={snap?.GoodCount} warn={snap?.WarnCount} notes={snap?.NoteCount} limited={snap?.LimitedCount} " +
                           $"elevated={snap?.Elevated}");
+        layout.AppendLine($"  antivirus scan: running={page.IsScanRunning} runningPanel={page.RunningVisible} " +
+                          $"reportVisible={page.ReportVisible} badge='{page.ReportBadge}' audit={page.AuditCount} " +
+                          $"detections={page.DetectionCount} last='{AntivirusScanner.LastReport?.Headline}'");
     }
 
     static void DescribeGaming(MainWindow window, StringBuilder layout)

@@ -32,6 +32,7 @@ public sealed class HistoryEvent
         "game" => "\uE7FC",
         "app" => "\uE71D",
         "power" => "\uE945",
+        "scan" => "\uEA18",
         "note" => "\uE946",
         _ => "\uE946"
     };
@@ -49,6 +50,7 @@ public sealed class HistoryEvent
         "game" => "Gaming",
         "app" => "App",
         "power" => "Power",
+        "scan" => "Scan",
         "note" => "Note",
         _ => "Change"
     };

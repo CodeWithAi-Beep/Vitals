@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using Microsoft.Win32;
 
 namespace Vitals.Core;
@@ -33,6 +34,30 @@ public sealed class AntivirusActivity
     public string Title { get; set; }
     public string Detail { get; set; }
     public bool HasItems => !string.IsNullOrWhiteSpace(Title);
+}
+
+/// <summary>
+/// A Defender detection row returned for a scan report. Badge and state are
+/// derived from Defender's own status and cleaning action, never invented.
+/// </summary>
+public sealed class AntivirusDetection
+{
+    public long ThreatID { get; set; }
+    public string ThreatName { get; set; }
+    public string File { get; set; }
+    public DateTime? At { get; set; }
+    public string Badge { get; set; } = "REPORTED";
+    public string State { get; set; } = "unknown"; // handled / review / unknown
+
+    [JsonIgnore] public string Title => string.IsNullOrWhiteSpace(ThreatName) ? $"Threat #{ThreatID}" : ThreatName;
+
+    [JsonIgnore]
+    public string WhenText => At.HasValue ? At.Value.ToString("d MMM yyyy · HH:mm") : "Time not recorded";
+
+    [JsonIgnore]
+    public string Detail => string.IsNullOrWhiteSpace(File) ? WhenText : $"{WhenText} · {File}";
+
+    [JsonIgnore] public bool IsReview => State == "review";
 }
 
 public sealed class AntivirusSnapshot
@@ -880,6 +905,101 @@ public static class AntivirusProbe
             snap.ActivityKnown = false;
             snap.ActivitySummary = "Defender detection history could not be read.";
         }
+    }
+
+    /// <summary>
+    /// Reads Defender detection rows recorded at or after the given local time.
+    /// Returns null when Defender's history could not be read, so a scan report
+    /// can say the details are unavailable instead of assuming nothing was found.
+    /// </summary>
+    public static List<AntivirusDetection> ReadDetectionsSince(DateTime sinceLocal)
+    {
+        try
+        {
+            object svc = Connect(out bool connected);
+            if (!connected) return null;
+
+            var names = new Dictionary<long, string>();
+            foreach (var row in Query(svc, "SELECT ThreatID, ThreatName FROM MSFT_MpThreat"))
+            {
+                long id = GetLong(row, "ThreatID") ?? 0;
+                string name = GetString(row, "ThreatName");
+                if (id != 0 && !string.IsNullOrWhiteSpace(name)) names[id] = name;
+            }
+
+            var list = new List<AntivirusDetection>();
+            var detections = Query(svc,
+                "SELECT ThreatID, InitialDetectionTime, ThreatStatusID, CleaningActionID, ActionSuccess, Resources " +
+                "FROM MSFT_MpThreatDetection");
+
+            foreach (var row in detections)
+            {
+                long id = GetLong(row, "ThreatID") ?? 0;
+                DateTime? at = GetDate(row, "InitialDetectionTime");
+                // Rows without a timestamp cannot be attributed to this scan.
+                if (!at.HasValue || at.Value < sinceLocal) continue;
+
+                int status = GetInt(row, "ThreatStatusID") ?? 0;
+                int cleaning = GetInt(row, "CleaningActionID") ?? -1;
+                bool success = GetBool(row, "ActionSuccess");
+                var (badge, state) = DetectionOutcome(status, cleaning, success);
+
+                list.Add(new AntivirusDetection
+                {
+                    ThreatID = id,
+                    ThreatName = names.TryGetValue(id, out var name) ? name : null,
+                    File = FirstResourcePath(GetStrings(row, "Resources")),
+                    At = at,
+                    Badge = badge,
+                    State = state
+                });
+            }
+
+            return list.OrderByDescending(d => d.At ?? DateTime.MinValue).ToList();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    static (string badge, string state) DetectionOutcome(int status, int cleaning, bool success)
+    {
+        // ThreatStatusID: 1 detected, 2 cleaned, 3 quarantined, 4 removed, 5 allowed, 6 blocked.
+        switch (status)
+        {
+            case 2: return ("CLEANED", success ? "handled" : "review");
+            case 3: return ("QUARANTINED", success ? "handled" : "review");
+            case 4: return ("REMOVED", success ? "handled" : "review");
+            case 5: return ("ALLOWED", "review");
+            case 6: return ("BLOCKED", success ? "handled" : "review");
+        }
+
+        // Status may still read "detected" while Defender finishes the action,
+        // so when the action reports success, trust what it actually did.
+        // CleaningActionID: 0 clean, 1 quarantine, 2 remove, 3 allow, 5 no action, 6 block.
+        if (!success) return ("DETECTED", "review");
+        return cleaning switch
+        {
+            0 => ("CLEANED", "handled"),
+            1 => ("QUARANTINED", "handled"),
+            2 => ("REMOVED", "handled"),
+            3 => ("ALLOWED", "review"),
+            6 => ("BLOCKED", "handled"),
+            _ => ("REPORTED", "unknown")
+        };
+    }
+
+    static string FirstResourcePath(string[] resources)
+    {
+        if (resources == null) return null;
+        foreach (var resource in resources)
+        {
+            if (string.IsNullOrWhiteSpace(resource)) continue;
+            string trimmed = resource.Trim();
+            return trimmed.Length > 180 ? trimmed.Substring(0, 179) + "…" : trimmed;
+        }
+        return null;
     }
 
     static long? GetLong(object row, string name)

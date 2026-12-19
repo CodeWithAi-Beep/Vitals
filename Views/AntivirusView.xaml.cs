@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using Vitals.Controls;
 using Vitals.Core;
 
@@ -14,12 +16,28 @@ public partial class AntivirusView : UserControl, IPage
     AntivirusSnapshot _snapshot;
     bool _busy;
     bool _spinning;
+    bool _wasScanning;
+    bool _barRunning;
+    bool _refreshQueued;
     DateTime _lastRead = DateTime.MinValue;
+    DispatcherTimer _scanTimer;
 
     public AntivirusView()
     {
         InitializeComponent();
-        Loaded += (_, _) => PlayEntrance();
+        Loaded += (_, _) =>
+        {
+            PlayEntrance();
+            AntivirusScanner.Changed -= OnScannerChanged;
+            AntivirusScanner.Changed += OnScannerChanged;
+            _wasScanning = AntivirusScanner.IsScanning;
+            SyncScanUI();
+        };
+        Unloaded += (_, _) =>
+        {
+            AntivirusScanner.Changed -= OnScannerChanged;
+            _scanTimer?.Stop();
+        };
     }
 
     public AntivirusSnapshot Snapshot => _snapshot;
@@ -28,11 +46,21 @@ public partial class AntivirusView : UserControl, IPage
 
     public int CheckCount => CheckList.Items.Count;
 
+    // Read-only views used by the off-screen render harness.
+    public bool IsScanRunning => AntivirusScanner.IsScanning;
+    public bool ReportVisible => ScanReportPanel.Visibility == Visibility.Visible;
+    public bool RunningVisible => ScanRunningPanel.Visibility == Visibility.Visible;
+    public int AuditCount => ScanAuditList.Items.Count;
+    public int DetectionCount => ScanDetectionsList.Items.Count;
+    public string ReportBadge => AntivirusScanner.LastReport?.Badge ?? "";
+
     public void OnActivated()
     {
         PlayEntrance();
+        SyncScanUI();
         if (_busy) return;
-        if (_lastRead == DateTime.MinValue || DateTime.Now - _lastRead > TimeSpan.FromSeconds(20))
+        if (AntivirusScanner.IsScanning || _lastRead == DateTime.MinValue ||
+            DateTime.Now - _lastRead > TimeSpan.FromSeconds(20))
             _ = RefreshAsync();
     }
 
@@ -44,7 +72,7 @@ public partial class AntivirusView : UserControl, IPage
     void PlayEntrance()
     {
         if (!IsVisible) return;
-        Motion.PlayEntrance(45, 140, 300, 12, AntivirusHero, TilesHost, ChecklistCard, ActivityCard);
+        Motion.PlayEntrance(45, 140, 300, 12, AntivirusHero, ScanCard, TilesHost, ChecklistCard, ActivityCard);
         Motion.PlayEntrance(60, 160, 280, 10, SecurityCard, NoteCard);
     }
 
@@ -74,6 +102,12 @@ public partial class AntivirusView : UserControl, IPage
             _busy = false;
             RefreshNowBtn.IsEnabled = true;
             RefreshBtnText.Text = "Check status";
+            if (_refreshQueued)
+            {
+                _refreshQueued = false;
+                _lastRead = DateTime.MinValue;
+                _ = RefreshAsync();
+            }
         }
     }
 
@@ -122,17 +156,17 @@ public partial class AntivirusView : UserControl, IPage
                 : "Vitals could not read Defender's detection history just now.";
         }
 
-        LimitNote.Text = "Vitals reads Windows protection status only. Nothing is scanned, changed, disabled or uploaded from this page.";
+        LimitNote.Text = "Vitals never deletes files, changes protection or uploads anything. Scans run only when you start them, through Windows Defender, and your last report is stored on this PC.";
 
         if (snap.Elevated)
         {
             AdminNoteTitle.Text = "ADMINISTRATOR VIEW";
-            AdminNoteText.Text = "Running as administrator, so the Defender exclusion list is included in this check.";
+            AdminNoteText.Text = "Running as administrator, so the Defender exclusion list and the deep-check sources that need it are included.";
         }
         else
         {
             AdminNoteTitle.Text = "NEEDS ADMINISTRATOR";
-            AdminNoteText.Text = "Windows hides the Defender exclusion list from standard accounts. Vitals leaves it unchecked rather than guessing — run Vitals as administrator to see it.";
+            AdminNoteText.Text = "Windows hides some details from standard accounts, such as the Defender exclusion list and a few deep-check sources. Vitals leaves them marked as needing administrator rather than guessing — run Vitals as administrator to include them.";
         }
     }
 
@@ -178,6 +212,263 @@ public partial class AntivirusView : UserControl, IPage
         StatusText.SetResourceReference(TextBlock.ForegroundProperty, ink);
     }
 
+    // ------------------------------------------------------------- scan wiring
+
+    void OnScannerChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnScannerChanged));
+            return;
+        }
+
+        bool scanning = AntivirusScanner.IsScanning;
+        SyncScanUI();
+        bool finished = _wasScanning && !scanning;
+        _wasScanning = scanning;
+        if (finished)
+        {
+            // A finished scan updates Defender's own "last quick scan" details
+            // and detection history, so read them again.
+            _lastRead = DateTime.MinValue;
+            if (_busy) _refreshQueued = true;
+            else _ = RefreshAsync();
+        }
+    }
+
+    void SyncScanUI()
+    {
+        var status = AntivirusScanner.Status;
+        bool running = status != null && status.Running;
+
+        if (running)
+        {
+            bool stopping = status.Stopping;
+            ScanRunningPanel.Visibility = Visibility.Visible;
+            ScanReportPanel.Visibility = Visibility.Collapsed;
+            ScanEmptyPanel.Visibility = Visibility.Collapsed;
+
+            string title = $"{status.KindLabel} in progress";
+            if (status.Kind == "folder" && !string.IsNullOrWhiteSpace(status.Target))
+                title = $"{status.KindLabel} · {ShortenPath(status.Target)}";
+            ScanRunningTitle.Text = title;
+            ScanRunningTitle.ToolTip = status.Kind == "folder" ? status.Target : null;
+            ScanPhaseText.Text = stopping
+                ? "Stopping the scan..."
+                : (string.IsNullOrWhiteSpace(status.Phase) ? "Windows Defender is scanning..." : status.Phase);
+            CancelScanBtn.IsEnabled = !stopping;
+            CancelScanText.Text = stopping ? "Stopping..." : "Cancel scan";
+            UpdateElapsed(status);
+            SetScanButtonsEnabled(false);
+            ApplyScanChip(stopping ? "STOPPING" : "SCANNING", stopping ? "muted" : "info");
+            EnsureScanTimer();
+            if (!_barRunning)
+            {
+                _barRunning = true;
+                StartScanBar();
+            }
+            return;
+        }
+
+        if (_scanTimer != null) _scanTimer.Stop();
+        if (_barRunning)
+        {
+            _barRunning = false;
+            StopScanBar();
+        }
+        SetScanButtonsEnabled(true);
+
+        var report = AntivirusScanner.LastReport;
+        if (report == null)
+        {
+            ScanRunningPanel.Visibility = Visibility.Collapsed;
+            ScanReportPanel.Visibility = Visibility.Collapsed;
+            ScanEmptyPanel.Visibility = Visibility.Visible;
+            ApplyScanChip("READY", "muted");
+            return;
+        }
+
+        ScanRunningPanel.Visibility = Visibility.Collapsed;
+        ScanEmptyPanel.Visibility = Visibility.Collapsed;
+        ScanReportPanel.Visibility = Visibility.Visible;
+        BindReport(report);
+    }
+
+    void BindReport(AntivirusScanReport r)
+    {
+        string tone = r.Tone is "warn" or "info" ? r.Tone : "safe";
+        ApplyScanChip(r.Badge ?? "REPORTED", tone);
+
+        string soft, ink, glyph;
+        if (tone == "warn")
+        {
+            soft = "WarnSoft";
+            ink = "WarnBrush";
+            glyph = "\uE7BA";
+        }
+        else if (tone == "info")
+        {
+            soft = "AccentSoft";
+            ink = "AccentText";
+            glyph = "\uE946";
+        }
+        else
+        {
+            soft = "SafeSoft";
+            ink = "SafeBrush";
+            glyph = "\uE73E";
+        }
+
+        ScanResultPlaque.SetResourceReference(Border.BackgroundProperty, soft);
+        ScanResultGlyph.SetResourceReference(TextBlock.ForegroundProperty, ink);
+        ScanResultGlyph.Text = glyph;
+        ScanResultBadge.SetResourceReference(Border.BackgroundProperty, soft);
+        ScanResultBadgeText.SetResourceReference(TextBlock.ForegroundProperty, ink);
+        ScanResultBadgeText.Text = r.Badge ?? "REPORTED";
+
+        ScanResultHeadline.Text = r.Headline ?? "";
+        ScanResultSummary.Text = r.Summary ?? "";
+        string meta = $"{r.KindLabel} · started {r.StartedAt:d MMM yyyy · HH:mm} · took {r.DurationText}";
+        if (!string.IsNullOrWhiteSpace(r.EngineVersion)) meta += $" · Defender {r.EngineVersion}";
+        ScanResultMetaText.Text = meta;
+        ScanResultMetaText.ToolTip = meta;
+        ScanResultNoteText.Text = r.Note ?? "";
+        ScanResultNoteText.Visibility = string.IsNullOrWhiteSpace(r.Note) ? Visibility.Collapsed : Visibility.Visible;
+
+        var detections = r.Detections ?? new List<AntivirusDetection>();
+        ScanDetectionsList.ItemsSource = detections;
+        ScanDetectionsPanel.Visibility = detections.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ScanDetectionsSummary.Text = detections.Count == 0
+            ? ""
+            : $"{detections.Count} item{(detections.Count == 1 ? "" : "s")} in Defender's records";
+
+        var audit = (r.Audit ?? new List<AntivirusAuditItem>())
+            .OrderBy(a => AuditRank(a.State))
+            .ToList();
+        ScanAuditList.ItemsSource = audit;
+        ScanAuditPanel.Visibility = audit.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ScanAuditSummary.Text = BuildAuditSummary(audit);
+    }
+
+    static string BuildAuditSummary(IReadOnlyList<AntivirusAuditItem> audit)
+    {
+        if (audit == null || audit.Count == 0) return "";
+        int good = audit.Count(a => a.State == "good");
+        int notice = audit.Count(a => a.State == "notice");
+        int review = audit.Count(a => a.State == "review");
+        int limited = audit.Count(a => a.State == "limited");
+        int unknown = audit.Count(a => a.State == "unknown");
+        if (good == 0 && notice == 0 && review == 0 && limited == 0 && unknown == 0) return "";
+
+        var parts = new List<string> { $"{good} passed" };
+        if (notice > 0) parts.Add(notice == 1 ? "1 note" : $"{notice} notes");
+        if (review > 0) parts.Add(review == 1 ? "1 to review" : $"{review} to review");
+        if (limited > 0) parts.Add(limited == 1 ? "1 needs administrator" : $"{limited} need administrator");
+        if (unknown > 0) parts.Add(unknown == 1 ? "1 unknown" : $"{unknown} unknown");
+        return string.Join(" · ", parts);
+    }
+
+    static int AuditRank(string state) => state switch
+    {
+        "review" => 0,
+        "limited" => 1,
+        "unknown" => 2,
+        "notice" => 3,
+        _ => 4
+    };
+
+    void ApplyScanChip(string text, string tone)
+    {
+        ScanChipText.Text = text ?? "";
+        string soft = "NeutralSoft", ink = "TextMuted";
+        if (tone == "warn") { soft = "WarnSoft"; ink = "WarnBrush"; }
+        else if (tone == "info") { soft = "AccentSoft"; ink = "AccentText"; }
+        else if (tone == "safe") { soft = "SafeSoft"; ink = "SafeBrush"; }
+
+        ScanChip.SetResourceReference(Border.BackgroundProperty, soft);
+        ScanChipText.SetResourceReference(TextBlock.ForegroundProperty, ink);
+    }
+
+    void SetScanButtonsEnabled(bool enabled)
+    {
+        QuickScanBtn.IsEnabled = enabled;
+        FullScanBtn.IsEnabled = enabled;
+        FolderScanBtn.IsEnabled = enabled;
+    }
+
+    static string ShortenPath(string path, int max = 64)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        if (path.Length <= max) return path;
+        return "…" + path.Substring(path.Length - (max - 1));
+    }
+
+    void EnsureScanTimer()
+    {
+        if (_scanTimer == null)
+        {
+            _scanTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _scanTimer.Tick += (_, _) =>
+            {
+                var status = AntivirusScanner.Status;
+                if (status == null || !status.Running)
+                {
+                    _scanTimer.Stop();
+                    return;
+                }
+                UpdateElapsed(status);
+            };
+        }
+        if (!_scanTimer.IsEnabled) _scanTimer.Start();
+    }
+
+    void UpdateElapsed(AntivirusScanStatus status)
+    {
+        var span = DateTime.Now - status.StartedAt;
+        if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+        ScanElapsedText.Text = span.TotalHours >= 1
+            ? $"Elapsed {(int)span.TotalHours}:{span.Minutes:00}:{span.Seconds:00}"
+            : $"Elapsed {span.Minutes}:{span.Seconds:00}";
+    }
+
+    // ------------------------------------------------------------- scan motion
+
+    void StartScanBar()
+    {
+        ScanBarShift.BeginAnimation(TranslateTransform.XProperty, null);
+        double track = ScanBarTrack.ActualWidth;
+        if (track <= 0)
+        {
+            ScanBarShift.X = -220;
+            return;
+        }
+
+        if (!Motion.Enabled)
+        {
+            ScanBarShift.X = Math.Max(0, (track - ScanBarGlow.Width) * 0.35);
+            return;
+        }
+
+        double from = -ScanBarGlow.Width - 12;
+        double to = track + 12;
+        var slide = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Max(1000, (to - from) * 1.15)))
+        {
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+        ScanBarShift.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    void StopScanBar()
+    {
+        ScanBarShift.BeginAnimation(TranslateTransform.XProperty, null);
+        ScanBarShift.X = -220;
+    }
+
+    void ScanBarTrack_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_barRunning) StartScanBar();
+    }
+
     // ------------------------------------------------------------- check motion
 
     void StartSpin()
@@ -202,6 +493,62 @@ public partial class AntivirusView : UserControl, IPage
     // ---------------------------------------------------------------- actions
 
     void RefreshNow_Click(object sender, RoutedEventArgs e) => _ = RefreshAsync();
+
+    void QuickScan_Click(object sender, RoutedEventArgs e) => StartScan(AntivirusScanKind.Quick, null);
+
+    void FullScan_Click(object sender, RoutedEventArgs e) => StartScan(AntivirusScanKind.Full, null);
+
+    void FolderScan_Click(object sender, RoutedEventArgs e)
+    {
+        if (AntivirusScanner.IsScanning) return;
+
+        string initial = null;
+        var last = AntivirusScanner.LastReport;
+        if (last != null && last.Kind == "folder" && !string.IsNullOrWhiteSpace(last.Target))
+        {
+            try
+            {
+                string parent = System.IO.Path.GetDirectoryName(last.Target);
+                if (!string.IsNullOrWhiteSpace(parent) && System.IO.Directory.Exists(parent)) initial = parent;
+            }
+            catch { }
+        }
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose a folder for Windows Defender to scan",
+            Multiselect = false
+        };
+        if (!string.IsNullOrWhiteSpace(initial)) dialog.InitialDirectory = initial;
+
+        bool? picked = Window.GetWindow(this) is Window owner ? dialog.ShowDialog(owner) : dialog.ShowDialog();
+        if (picked != true || string.IsNullOrWhiteSpace(dialog.FolderName)) return;
+        StartScan(AntivirusScanKind.Folder, dialog.FolderName);
+    }
+
+    void StartScan(AntivirusScanKind kind, string folder)
+    {
+        if (AntivirusScanner.IsScanning)
+        {
+            App.Shell?.Toast("A scan is already running");
+            return;
+        }
+
+        if (!AntivirusScanner.Start(kind, folder, out string error))
+        {
+            App.Shell?.Toast(error ?? "The scan could not start", false);
+            return;
+        }
+
+        _wasScanning = true;
+        SyncScanUI();
+    }
+
+    void CancelScan_Click(object sender, RoutedEventArgs e)
+    {
+        AntivirusScanner.RequestStop();
+        SyncScanUI();
+    }
 
     void History_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(9);
 
