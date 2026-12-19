@@ -119,12 +119,50 @@
         <GradientStop Color="#1E7C8CF8" Offset="0" />
         <GradientStop Color="#007C8CF8" Offset="1" />
       </RadialGradientBrush>
+      <RadialGradientBrush x:Key="NebulaGlow" Center="0.7,0.46" GradientOrigin="0.7,0.46" RadiusX="0.7" RadiusY="0.86">
+        <GradientStop Color="#4CC026D3" Offset="0" />
+        <GradientStop Color="#14C026D3" Offset="0.5" />
+        <GradientStop Color="#00C026D3" Offset="1" />
+      </RadialGradientBrush>
+      <RadialGradientBrush x:Key="DawnGlow" Center="0.12,1.02" GradientOrigin="0.12,1.02" RadiusX="0.72" RadiusY="0.82">
+        <GradientStop Color="#38FB7185" Offset="0" />
+        <GradientStop Color="#00FB7185" Offset="1" />
+      </RadialGradientBrush>
 
       <!-- accent-dependent defaults; ThemeManager replaces these live -->
       <LinearGradientBrush x:Key="AccentGrad" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#2FE0C8" Offset="0" />
         <GradientStop Color="#7C8CF8" Offset="1" />
       </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AccentText" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2FE0C8" Offset="0" />
+        <GradientStop Color="#7C8CF8" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AuxTeal" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#2DD4BF" Offset="0" />
+        <GradientStop Color="#38BDF8" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AuxAmber" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FBBF24" Offset="0" />
+        <GradientStop Color="#FB923C" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AuxViolet" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#8B5CF6" Offset="0" />
+        <GradientStop Color="#E879F9" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AuxIndigo" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#6366F1" Offset="0" />
+        <GradientStop Color="#38BDF8" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="AuxRose" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FB7185" Offset="0" />
+        <GradientStop Color="#F472B6" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="AuxTealSoft" Color="#2C2DD4BF" />
+      <SolidColorBrush x:Key="AuxAmberSoft" Color="#2CFBBF24" />
+      <SolidColorBrush x:Key="AuxVioletSoft" Color="#30A78BFA" />
+      <SolidColorBrush x:Key="AuxIndigoSoft" Color="#30818CF8" />
+      <SolidColorBrush x:Key="AuxRoseSoft" Color="#2EFB7185" />
       <LinearGradientBrush x:Key="AccentLine" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#002FE0C8" Offset="0" />
         <GradientStop Color="#CC2FE0C8" Offset="0.18" />
@@ -166,6 +204,10 @@
         <Setter Property="FontSize" Value="10.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
       </Style>
+      <!-- Gradient section heading that leads each card, in the active accent. -->
+      <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+      </Style>
       <Style x:Key="Muted" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
         <Setter Property="FontSize" Value="12.5" />
@@ -180,9 +222,9 @@
         <Setter Property="FontWeight" Value="SemiBold" />
       </Style>
       <Style x:Key="SectionTick" TargetType="Border">
-        <Setter Property="Width" Value="3" />
-        <Setter Property="Height" Value="12" />
-        <Setter Property="CornerRadius" Value="1.5" />
+        <Setter Property="Width" Value="3.5" />
+        <Setter Property="Height" Value="13" />
+        <Setter Property="CornerRadius" Value="1.75" />
         <Setter Property="Background" Value="{DynamicResource AccentGrad}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,8,0" />
@@ -205,6 +247,33 @@
         <Setter Property="Foreground" Value="#04120F" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+
+      <!-- Vivid gradient tile with a dark glyph, used for KPI and quick tiles. -->
+      <Style x:Key="GlyphPlaque" TargetType="Border">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="BorderBrush" Value="#55FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+      </Style>
+      <Style x:Key="GlyphDark" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Foreground" Value="#06101F" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+
+      <!-- Frosted inset tile that sits inside a glass card. -->
+      <Style x:Key="InsetTile" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource InsetGrad}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
       </Style>
 
       <!-- ============ SURFACES ============ -->

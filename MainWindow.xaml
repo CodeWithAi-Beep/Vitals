@@ -27,6 +27,8 @@
     <Border Background="{DynamicResource BackdropGrad}" />
     <Border Background="{DynamicResource AccentGlow}" IsHitTestVisible="False" />
     <Border Background="{DynamicResource AuroraGlow}" IsHitTestVisible="False" />
+    <Border Background="{DynamicResource NebulaGlow}" IsHitTestVisible="False" />
+    <Border Background="{DynamicResource DawnGlow}" IsHitTestVisible="False" />
     <Border Background="{DynamicResource CoolGlow}" IsHitTestVisible="False" />
     <Border Background="{DynamicResource HorizonGlow}" IsHitTestVisible="False" />
     <Border VerticalAlignment="Top" Height="300" Background="{DynamicResource TopWash}" IsHitTestVisible="False" />
@@ -44,7 +46,13 @@
               Background="{DynamicResource HeaderGlass}" BorderBrush="{DynamicResource CardEdge}"
               BorderThickness="1" SnapsToDevicePixels="True"
               PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown">
-        <Grid Margin="16,9,10,9">
+        <Grid>
+          <Border Height="1.5" VerticalAlignment="Top" Margin="34,0" CornerRadius="1"
+                  Background="{DynamicResource AccentLine}" Opacity="0.85" IsHitTestVisible="False" />
+          <Border Width="220" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Margin="8,0,0,0" IsHitTestVisible="False" Opacity="0.55"
+                  Background="{DynamicResource AccentHalo}" />
+          <Grid Margin="16,9,10,9">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
@@ -152,6 +160,7 @@
               <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="10" />
             </Button>
           </StackPanel>
+          </Grid>
         </Grid>
       </Border>
 

@@ -31,7 +31,7 @@
             </Border>
           </Grid>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="MEMORY IN USE" Style="{StaticResource Label}" />
+            <TextBlock Text="MEMORY IN USE" Style="{StaticResource SectionLabel}" />
             <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
               <TextBlock x:Name="BigUsed" Text="—" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="27" />
               <TextBlock x:Name="BigTotal" Text="" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="8,0,0,4" />
@@ -54,7 +54,7 @@
     </Border>
 
     <Grid x:Name="MemoryHeader" Grid.Row="1" Margin="2,18,2,6">
-      <TextBlock Text="TOP MEMORY CONSUMERS" Style="{StaticResource Label}" VerticalAlignment="Center" />
+      <TextBlock Text="TOP MEMORY CONSUMERS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <TextBlock x:Name="SelText" Text="" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,14,0" />
         <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Width="230" Tag="Search apps..."
@@ -121,7 +121,7 @@
           <StackPanel x:Name="DetailEmpty" VerticalAlignment="Top">
             <StackPanel Orientation="Horizontal">
               <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="APP X-RAY" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              <TextBlock Text="APP X-RAY" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Text="Select an app" FontFamily="{StaticResource DisplayFont}" FontSize="17"
                        FontWeight="SemiBold" Margin="0,10,0,0" />

@@ -35,7 +35,7 @@
               </Border>
             </Grid>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="BACKGROUND SERVICES" Style="{StaticResource Label}" />
+              <TextBlock Text="BACKGROUND SERVICES" Style="{StaticResource SectionLabel}" />
               <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                 <TextBlock x:Name="RunningBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="24" />
                 <TextBlock Text="running" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="7,0,0,4" />

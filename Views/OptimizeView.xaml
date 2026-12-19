@@ -55,7 +55,7 @@
           <Grid>
             <StackPanel Orientation="Horizontal">
               <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="POWER MODE" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              <TextBlock Text="POWER MODE" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock x:Name="PlanHint" Text="" Style="{StaticResource Muted}" FontSize="11"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -72,36 +72,63 @@
             </Grid.ColumnDefinitions>
 
             <RadioButton x:Name="PlanSaver" Style="{StaticResource PlanCard}" GroupName="plans" Tag="saver" Click="Plan_Click">
-              <StackPanel>
-                <Border Style="{StaticResource Plaque}" Background="{DynamicResource NeutralSoft}">
-                  <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                             Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="Power saver" FontSize="12.5" FontWeight="SemiBold" Margin="0,9,0,0" />
-                <TextBlock Text="Longest battery life" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
-              </StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="36" Height="36" VerticalAlignment="Center">
+                  <Ellipse Fill="{DynamicResource AuxIndigo}" Opacity="0.18" Margin="-6" />
+                  <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AuxIndigo}"
+                          BorderBrush="#55FFFFFF" BorderThickness="1">
+                    <TextBlock Text="&#xE708;" Style="{StaticResource GlyphDark}" FontSize="15" />
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="Power saver" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="Longest battery life" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
+                </StackPanel>
+              </Grid>
             </RadioButton>
 
             <RadioButton x:Name="PlanBalanced" Grid.Column="2" Style="{StaticResource PlanCard}" GroupName="plans" Tag="balanced" Click="Plan_Click">
-              <StackPanel>
-                <Border Style="{StaticResource Plaque}" Background="{DynamicResource SafeSoft}">
-                  <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                             Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="Balanced" FontSize="12.5" FontWeight="SemiBold" Margin="0,9,0,0" />
-                <TextBlock Text="Recommended for everyday use" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
-              </StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="36" Height="36" VerticalAlignment="Center">
+                  <Ellipse Fill="{DynamicResource AuxTeal}" Opacity="0.18" Margin="-6" />
+                  <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AuxTeal}"
+                          BorderBrush="#55FFFFFF" BorderThickness="1">
+                    <TextBlock Text="&#xE7E8;" Style="{StaticResource GlyphDark}" FontSize="15" />
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="Balanced" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="Recommended for everyday use" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
+                </StackPanel>
+              </Grid>
             </RadioButton>
 
             <RadioButton x:Name="PlanHigh" Grid.Column="4" Style="{StaticResource PlanCard}" GroupName="plans" Tag="high" Click="Plan_Click">
-              <StackPanel>
-                <Border Style="{StaticResource Plaque}" Background="{DynamicResource WarnSoft}">
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                             Foreground="{DynamicResource WarnBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="High performance" FontSize="12.5" FontWeight="SemiBold" Margin="0,9,0,0" />
-                <TextBlock Text="Fastest - uses more battery" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
-              </StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="36" Height="36" VerticalAlignment="Center">
+                  <Ellipse Fill="{DynamicResource AuxAmber}" Opacity="0.18" Margin="-6" />
+                  <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AuxAmber}"
+                          BorderBrush="#55FFFFFF" BorderThickness="1">
+                    <TextBlock Text="&#xE945;" Style="{StaticResource GlyphDark}" FontSize="15" />
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="High performance" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="Fastest - uses more battery" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,2,0,0" />
+                </StackPanel>
+              </Grid>
             </RadioButton>
           </Grid>
         </StackPanel>
@@ -118,51 +145,63 @@
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="QUICK ACTIONS" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              <TextBlock Text="QUICK ACTIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
             </StackPanel>
 
-            <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                    CornerRadius="14" Padding="12,7" Margin="0,11,0,0">
+            <Border Style="{StaticResource InsetTile}" Padding="11,7" Margin="0,11,0,0">
               <Grid>
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <Border Width="32" Height="32" CornerRadius="11" Background="{DynamicResource AuxTeal}"
+                        BorderBrush="#55FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE950;" Style="{StaticResource GlyphDark}" FontSize="13" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Free up RAM" FontSize="12.5" FontWeight="SemiBold" />
                   <TextBlock Text="Release memory held by idle apps" Style="{StaticResource Muted}" FontSize="10.5" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Trim_Click" />
+                <Button Grid.Column="2" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Trim_Click" />
               </Grid>
             </Border>
 
-            <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                    CornerRadius="14" Padding="12,7" Margin="0,6,0,0">
+            <Border Style="{StaticResource InsetTile}" Padding="11,7" Margin="0,6,0,0">
               <Grid>
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <Border Width="32" Height="32" CornerRadius="11" Background="{DynamicResource AuxViolet}"
+                        BorderBrush="#55FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE72C;" Style="{StaticResource GlyphDark}" FontSize="13" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Restart Explorer" FontSize="12.5" FontWeight="SemiBold" />
                   <TextBlock Text="Fixes a laggy taskbar or desktop" Style="{StaticResource Muted}" FontSize="10.5" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Explorer_Click" />
+                <Button Grid.Column="2" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Explorer_Click" />
               </Grid>
             </Border>
 
-            <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                    CornerRadius="14" Padding="12,7" Margin="0,6,0,0">
+            <Border Style="{StaticResource InsetTile}" Padding="11,7" Margin="0,6,0,0">
               <Grid>
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <Border Width="32" Height="32" CornerRadius="11" Background="{DynamicResource AuxRose}"
+                        BorderBrush="#55FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE774;" Style="{StaticResource GlyphDark}" FontSize="13" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Flush DNS cache" FontSize="12.5" FontWeight="SemiBold" />
                   <TextBlock Text="Fixes stale website addresses" Style="{StaticResource Muted}" FontSize="10.5" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Dns_Click" />
+                <Button Grid.Column="2" Content="Run" Style="{StaticResource GhostBtn}" Padding="14,5" FontSize="11" Click="Dns_Click" />
               </Grid>
             </Border>
           </StackPanel>
@@ -172,7 +211,7 @@
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="THIS PC" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              <TextBlock Text="THIS PC" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
             </StackPanel>
 
             <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"

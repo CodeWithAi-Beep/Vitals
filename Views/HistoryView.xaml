@@ -47,7 +47,7 @@
           <StackPanel Grid.Column="1">
             <StackPanel Orientation="Horizontal">
               <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="CHANGE TIMELINE" Style="{StaticResource Label}" VerticalAlignment="Center" />
+              <TextBlock Text="CHANGE TIMELINE" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Text="See what changed before you change anything else."
                        FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
@@ -87,7 +87,7 @@
               <Grid>
                 <StackPanel Orientation="Horizontal">
                   <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="WHAT CHANGED" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                  <TextBlock Text="WHAT CHANGED" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock x:Name="TimelineCount" Text="" Style="{StaticResource Muted}" FontSize="11"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -149,7 +149,7 @@
                 <Grid>
                   <StackPanel Orientation="Horizontal">
                     <Border Style="{StaticResource SectionTick}" />
-                    <TextBlock Text="RELIABILITY" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                    <TextBlock Text="RELIABILITY" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                   </StackPanel>
                   <TextBlock x:Name="ReliabilityCount" Text="" Style="{StaticResource Muted}" FontSize="10.5"
                              HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -199,7 +199,7 @@
                 <Grid>
                   <StackPanel Orientation="Horizontal">
                     <Border Style="{StaticResource SectionTick}" />
-                    <TextBlock Text="BOOT SESSIONS" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                    <TextBlock Text="BOOT SESSIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                   </StackPanel>
                   <TextBlock x:Name="BootCount" Text="" Style="{StaticResource Muted}" FontSize="10.5"
                              HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -232,7 +232,7 @@
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
                   <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="RECENT UPDATES" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                  <TextBlock Text="RECENT UPDATES" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                 </StackPanel>
                 <ItemsControl x:Name="UpdateList" Margin="0,9,0,0">
                   <ItemsControl.ItemTemplate>
@@ -260,7 +260,7 @@
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
                   <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="UNDO CENTER" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                  <TextBlock Text="UNDO CENTER" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Text="Every system change Vitals makes can be reversed here."
                            FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"

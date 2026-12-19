@@ -99,39 +99,72 @@ public static class Motion
     // ------------------------------------------------------------------ page
 
     /// <summary>
-    /// Soft page arrival: the page fades and rises a few pixels, so switching
-    /// tabs feels like a new sheet of glass settling into place. Only opacity
-    /// and a translate transform move, so measured sizes never change.
+    /// Soft page arrival: the new sheet of glass settles in with a short zoom,
+    /// a lift and a fade, like the screen transitions of a premium dashboard.
+    /// Only opacity and render transforms move, so measured sizes never change.
     /// </summary>
     public static void PageIn(FrameworkElement view)
     {
         if (view == null) return;
 
         view.BeginAnimation(UIElement.OpacityProperty, null);
-        var shift = view.RenderTransform as TranslateTransform;
-        if (shift == null || shift.IsFrozen)
+
+        ScaleTransform scale = null;
+        TranslateTransform shift = null;
+        if (view.RenderTransform is TransformGroup existing &&
+            existing.Children.Count == 2 &&
+            existing.Children[0] is ScaleTransform s0 &&
+            existing.Children[1] is TranslateTransform t0 &&
+            !existing.IsFrozen && !s0.IsFrozen && !t0.IsFrozen)
         {
-            shift = new TranslateTransform();
-            view.RenderTransform = shift;
+            scale = s0;
+            shift = t0;
         }
+        else
+        {
+            scale = new ScaleTransform(1, 1);
+            shift = new TranslateTransform();
+            var group = new TransformGroup();
+            group.Children.Add(scale);
+            group.Children.Add(shift);
+            view.RenderTransformOrigin = new Point(0.5, 0.5);
+            view.RenderTransform = group;
+        }
+
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         shift.BeginAnimation(TranslateTransform.YProperty, null);
 
         if (!Enabled)
         {
             view.Opacity = 1;
+            scale.ScaleX = 1;
+            scale.ScaleY = 1;
             shift.Y = 0;
             return;
         }
 
         view.Opacity = 0;
-        shift.Y = 10;
+        scale.ScaleX = 0.986;
+        scale.ScaleY = 0.986;
+        shift.Y = 12;
         view.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(230))
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
             {
                 EasingFunction = SoftOut
             });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.986, 1, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = EaseOut
+            });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.986, 1, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = EaseOut
+            });
         shift.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(340))
+            new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(420))
             {
                 EasingFunction = EaseOut
             });

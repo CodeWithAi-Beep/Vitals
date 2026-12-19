@@ -279,7 +279,7 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Style="{StaticResource SectionTick}" Height="11" />
-                <TextBlock Text="READY TO RECLAIM" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                <TextBlock Text="READY TO RECLAIM" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                 <TextBlock x:Name="TotalBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="31"
