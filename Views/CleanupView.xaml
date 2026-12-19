@@ -254,7 +254,7 @@
     <!-- Hero summary and controls -->
     <Border Style="{StaticResource Card}" Padding="22,16,22,15">
       <Grid>
-        <Border Background="{DynamicResource AccentGlow}" CornerRadius="17" Opacity="0.4"
+        <Border Background="{DynamicResource AccentGlow}" CornerRadius="21" Opacity="0.5"
                 Margin="-1" IsHitTestVisible="False" />
         <StackPanel>
           <Grid>

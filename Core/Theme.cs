@@ -93,18 +93,18 @@ public static class Theme
     /// <summary>Repoints the shared semantic brushes for the active light/dark mode.</summary>
     public static void ApplyMode(bool light)
     {
-        Text = B(light ? "#11151C" : "#E9EDF6");
-        Muted = B(light ? "#5B6577" : "#8A93A7");
-        TextDim = B(light ? "#78839A" : "#5C6579");
-        Accent = B(light ? "#0FA98F" : "#34E0C4");
-        Safe = B(light ? "#0E9F6E" : "#34D399");
-        SafeBg = B(light ? "#E1F6EC" : "#10302A");
-        Warn = B(light ? "#B4780C" : "#F0B34A");
-        WarnBg = B(light ? "#FBF0D6" : "#332813");
-        Keep = B(light ? "#5B6577" : "#8A94A8");
-        KeepBg = B(light ? "#EEF2F9" : "#1A1F2B");
-        Danger = B(light ? "#D63A57" : "#FF6B7A");
-        DangerBg = B(light ? "#FBE4E9" : "#341A20");
+        Text = B(light ? "#0F1724" : "#F2F5FB");
+        Muted = B(light ? "#4C5870" : "#A6B2C6");
+        TextDim = B(light ? "#7C879C" : "#7A869C");
+        Accent = B(light ? "#0FA98F" : "#2FE0C8");
+        Safe = B(light ? "#0C9E6C" : "#3FE3AC");
+        SafeBg = B(light ? "#DCF4E9" : "#263FE3AC");
+        Warn = B(light ? "#B4750B" : "#F5BE63");
+        WarnBg = B(light ? "#FAEFD5" : "#26F5BE63");
+        Keep = B(light ? "#5B6577" : "#A6B2C6");
+        KeepBg = B(light ? "#EDF1F8" : "#1FFFFFFF");
+        Danger = B(light ? "#D83955" : "#FF7A8C");
+        DangerBg = B(light ? "#FAE3E8" : "#26FF7A8C");
 
         SafeStyleValue.Brush = Safe;
         SafeStyleValue.Bg = SafeBg;

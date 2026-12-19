@@ -40,8 +40,8 @@
                 <Setter Property="Foreground" Value="{DynamicResource Text}" />
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="pill" Property="Background" Value="{DynamicResource Surface2}" />
-                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource Border}" />
+                <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentWash}" />
+                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource AccentSoft}" />
                 <Setter Property="Foreground" Value="{DynamicResource Text}" />
               </Trigger>
             </ControlTemplate.Triggers>
@@ -79,8 +79,8 @@
                   <TextBlock x:Name="StatusChipText" Text="Standby" FontSize="11"
                              Foreground="{DynamicResource TextMuted}" />
                 </Border>
-                <Border x:Name="GameChip" Background="{DynamicResource Surface2}"
-                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="8"
+                <Border x:Name="GameChip" Background="{DynamicResource InsetGrad}"
+                        BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="9"
                         Padding="9,3" Margin="10,0,0,2" VerticalAlignment="Bottom">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="GameDot" Width="6" Height="6" Fill="{DynamicResource TextDim}"
@@ -90,8 +90,8 @@
                                MaxWidth="205" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Border>
-                <Border x:Name="GpuRouteChip" Visibility="Collapsed" Background="{DynamicResource Surface2}"
-                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="8"
+                <Border x:Name="GpuRouteChip" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
+                        BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" CornerRadius="9"
                         Padding="9,3" Margin="8,0,0,2" VerticalAlignment="Bottom">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="GpuRouteDot" Width="6" Height="6" Fill="{DynamicResource TextDim}"
@@ -154,7 +154,7 @@
             </StackPanel>
           </Grid>
 
-          <Border x:Name="LastSessionBar" Visibility="Collapsed" Background="{DynamicResource Surface2}"
+          <Border x:Name="LastSessionBar" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
                   BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="9"
                   Padding="11,7" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal">

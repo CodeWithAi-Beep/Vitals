@@ -36,7 +36,12 @@ public partial class DashboardView : UserControl, IPage
 
     void PlayEntrance()
     {
-        Motion.PlayEntrance(55, 180, 320, 12, HealthCard, ActivityCard, QuickRow, AdviceCard, TopCard);
+        var items = new List<FrameworkElement> { HealthCard, ActivityCard };
+        foreach (var child in QuickRow.Children)
+            if (child is FrameworkElement tile) items.Add(tile);
+        items.Add(AdviceCard);
+        items.Add(TopCard);
+        Motion.PlayEntrance(42, 190, 320, 12, items.ToArray());
     }
 
     public void OnRefresh()

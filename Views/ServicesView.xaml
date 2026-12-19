@@ -24,13 +24,24 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="BACKGROUND SERVICES" Style="{StaticResource Label}" />
-            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-              <TextBlock x:Name="RunningBig" Text="—" FontSize="24" FontWeight="SemiBold" />
-              <TextBlock Text="running" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="7,0,0,4" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid Width="46" Height="46" VerticalAlignment="Center" Margin="0,0,14,0">
+              <Ellipse Fill="{DynamicResource AccentHalo}" Margin="-12" Opacity="0.9" IsHitTestVisible="False" />
+              <Border Style="{StaticResource HeroPlaque}">
+                <Grid>
+                  <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#70FFFFFF" />
+                  <TextBlock Text="&#xE9F5;" Style="{StaticResource HeroGlyph}" />
+                </Grid>
+              </Border>
+            </Grid>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="BACKGROUND SERVICES" Style="{StaticResource Label}" />
+              <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                <TextBlock x:Name="RunningBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="24" />
+                <TextBlock Text="running" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="7,0,0,4" />
+              </StackPanel>
+              <TextBlock x:Name="SummaryHint" Text="Scanning..." Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0" />
             </StackPanel>
-            <TextBlock x:Name="SummaryHint" Text="Scanning..." Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0" />
           </StackPanel>
 
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

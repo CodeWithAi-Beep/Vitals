@@ -3,8 +3,10 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using Vitals.Controls;
 using Vitals.Core;
 using Vitals.Views;
 
@@ -99,11 +101,66 @@ public partial class MainWindow : Window
         PaletteHost.Visibility = Visibility.Visible;
         PaletteInput.Text = "";
         FilterPalette("");
+        PlayPaletteEntrance();
         Dispatcher.BeginInvoke(new Action(() =>
         {
             PaletteInput.Focus();
             if (PaletteList.Items.Count > 0) PaletteList.SelectedIndex = 0;
         }));
+    }
+
+    void PlayPaletteEntrance()
+    {
+        PaletteHost.BeginAnimation(OpacityProperty, null);
+        PalettePanel.BeginAnimation(OpacityProperty, null);
+
+        if (!Motion.Enabled)
+        {
+            PaletteHost.Opacity = 1;
+            PalettePanel.Opacity = 1;
+            PaletteShift.Y = 0;
+            return;
+        }
+
+        PaletteHost.Opacity = 0;
+        PalettePanel.Opacity = 0;
+        PaletteHost.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        PalettePanel.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        Motion.SlideY(PaletteShift, -12, 0, 290);
+    }
+
+    void AnimateHeaderTitle()
+    {
+        HeaderTitleBlock.BeginAnimation(OpacityProperty, null);
+        HeaderTitleShift.BeginAnimation(TranslateTransform.YProperty, null);
+
+        if (!Motion.Enabled)
+        {
+            HeaderTitleBlock.Opacity = 1;
+            HeaderTitleShift.Y = 0;
+            return;
+        }
+
+        HeaderTitleBlock.Opacity = 0;
+        HeaderTitleShift.Y = 7;
+        HeaderTitleBlock.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(210))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        HeaderTitleShift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(320))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
     }
 
     void ClosePalette()
@@ -322,15 +379,9 @@ public partial class MainWindow : Window
 
         if (_pages[index] is IPage page) page.OnActivated();
 
-        // Soft-lit page transition; visual only and very short.
-        var view = _pages[index];
-        view.BeginAnimation(OpacityProperty, null);
-        view.Opacity = 0;
-        view.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170))
-            {
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            });
+        // Soft-lit page arrival: fade and a short lift, visual only.
+        Motion.PageIn(_pages[index]);
+        AnimateHeaderTitle();
     }
 
     FrameworkElement CreatePage(int index)
@@ -432,9 +483,21 @@ public partial class MainWindow : Window
             ToastDot.Fill = success ? Theme.Safe : Theme.Danger;
 
             ToastHost.BeginAnimation(OpacityProperty, null);
-            ToastHost.Opacity = 0;
-            ToastHost.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
+            if (!Motion.Enabled)
+            {
+                ToastShift.Y = 0;
+                ToastHost.Opacity = 1;
+            }
+            else
+            {
+                ToastHost.Opacity = 0;
+                Motion.SlideY(ToastShift, 10, 0, 260);
+                ToastHost.BeginAnimation(OpacityProperty,
+                    new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))
+                    {
+                        EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
 
             _toastCts?.Cancel();
             _toastCts = new CancellationTokenSource();

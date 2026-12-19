@@ -30,20 +30,35 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel>
-          <StackPanel Orientation="Horizontal">
-            <Border Style="{StaticResource SectionTick}" />
-            <TextBlock Text="CHANGE TIMELINE" Style="{StaticResource Label}" VerticalAlignment="Center" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid Width="46" Height="46" VerticalAlignment="Top" Margin="0,2,16,0">
+            <Ellipse Fill="{DynamicResource AccentHalo}" Margin="-12" Opacity="0.9" IsHitTestVisible="False" />
+            <Border Style="{StaticResource HeroPlaque}">
+              <Grid>
+                <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#70FFFFFF" />
+                <TextBlock Text="&#xE81C;" Style="{StaticResource HeroGlyph}" />
+              </Grid>
+            </Border>
+          </Grid>
+          <StackPanel Grid.Column="1">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="CHANGE TIMELINE" Style="{StaticResource Label}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="See what changed before you change anything else."
+                       FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
+                       Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="HistorySummary" Text="Vitals compares startup apps, services and scheduled tasks each time it opens, and keeps recent Windows reliability and boot records."
+                       Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="760"
+                       HorizontalAlignment="Left" Margin="0,4,0,0" />
+            <TextBlock x:Name="HistoryState" Text="Reading local history..." Style="{StaticResource Muted}"
+                       FontSize="11" Margin="0,8,0,0" />
           </StackPanel>
-          <TextBlock Text="See what changed before you change anything else."
-                     FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
-                     Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
-          <TextBlock x:Name="HistorySummary" Text="Vitals compares startup apps, services and scheduled tasks each time it opens, and keeps recent Windows reliability and boot records."
-                     Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="760"
-                     HorizontalAlignment="Left" Margin="0,4,0,0" />
-          <TextBlock x:Name="HistoryState" Text="Reading local history..." Style="{StaticResource Muted}"
-                     FontSize="11" Margin="0,8,0,0" />
-        </StackPanel>
+        </Grid>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
           <Button x:Name="UndoJumpBtn" Content="Undo center" Style="{StaticResource GhostBtn}"

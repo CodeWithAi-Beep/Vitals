@@ -112,6 +112,13 @@ public sealed class Reveal : Border
         Visibility = Visibility.Visible;
         _animatingOpen = true;
 
+        if (!Motion.Enabled)
+        {
+            _animatingOpen = false;
+            Opacity = 1;
+            return;
+        }
+
         var target = MeasureTargetHeight();
         if (target <= 0.5)
         {
@@ -155,6 +162,14 @@ public sealed class Reveal : Border
         BeginAnimation(HeightProperty, null);
         BeginAnimation(OpacityProperty, null);
         _animatingOpen = false;
+
+        if (!Motion.Enabled)
+        {
+            Height = double.NaN;
+            Opacity = 1;
+            Visibility = Visibility.Collapsed;
+            return;
+        }
 
         if (Visibility != Visibility.Visible)
         {

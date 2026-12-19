@@ -96,6 +96,70 @@ public static class Motion
         }
     }
 
+    // ------------------------------------------------------------------ page
+
+    /// <summary>
+    /// Soft page arrival: the page fades and rises a few pixels, so switching
+    /// tabs feels like a new sheet of glass settling into place. Only opacity
+    /// and a translate transform move, so measured sizes never change.
+    /// </summary>
+    public static void PageIn(FrameworkElement view)
+    {
+        if (view == null) return;
+
+        view.BeginAnimation(UIElement.OpacityProperty, null);
+        var shift = view.RenderTransform as TranslateTransform;
+        if (shift == null || shift.IsFrozen)
+        {
+            shift = new TranslateTransform();
+            view.RenderTransform = shift;
+        }
+        shift.BeginAnimation(TranslateTransform.YProperty, null);
+
+        if (!Enabled)
+        {
+            view.Opacity = 1;
+            shift.Y = 0;
+            return;
+        }
+
+        view.Opacity = 0;
+        shift.Y = 10;
+        view.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(230))
+            {
+                EasingFunction = SoftOut
+            });
+        shift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(340))
+            {
+                EasingFunction = EaseOut
+            });
+    }
+
+    /// <summary>Slides a translate transform on Y with a soft easing.</summary>
+    public static void SlideY(TranslateTransform shift, double from, double to, int ms = 260,
+        IEasingFunction ease = null)
+    {
+        if (shift == null) return;
+
+        shift.BeginAnimation(TranslateTransform.YProperty, null);
+        shift.Y = to;
+
+        if (!Enabled || ms <= 0 || Math.Abs(from - to) < 0.01)
+        {
+            shift.Y = to;
+            return;
+        }
+
+        shift.Y = from;
+        shift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(ms))
+            {
+                EasingFunction = ease ?? EaseOut
+            });
+    }
+
     // ------------------------------------------------------------------ list rows
 
     /// <summary>Staggered entrance for visible rows of a ListBox.</summary>
