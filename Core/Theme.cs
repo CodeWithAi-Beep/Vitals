@@ -60,18 +60,18 @@ public static class Theme
         return brush;
     }
 
-    public static SolidColorBrush Text { get; private set; } = B("#E9EDF6");
-    public static SolidColorBrush Muted { get; private set; } = B("#8A93A7");
-    public static SolidColorBrush TextDim { get; private set; } = B("#5C6579");
-    public static SolidColorBrush Accent { get; private set; } = B("#34E0C4");
-    public static SolidColorBrush Safe { get; private set; } = B("#34D399");
-    public static SolidColorBrush SafeBg { get; private set; } = B("#10302A");
-    public static SolidColorBrush Warn { get; private set; } = B("#F0B34A");
-    public static SolidColorBrush WarnBg { get; private set; } = B("#332813");
-    public static SolidColorBrush Keep { get; private set; } = B("#8A94A8");
-    public static SolidColorBrush KeepBg { get; private set; } = B("#1A1F2B");
-    public static SolidColorBrush Danger { get; private set; } = B("#FF6B7A");
-    public static SolidColorBrush DangerBg { get; private set; } = B("#341A20");
+    public static SolidColorBrush Text { get; private set; } = B("#E9ECF1");
+    public static SolidColorBrush Muted { get; private set; } = B("#9BA3AF");
+    public static SolidColorBrush TextDim { get; private set; } = B("#6E7683");
+    public static SolidColorBrush Accent { get; private set; } = B("#7DC4FF");
+    public static SolidColorBrush Safe { get; private set; } = B("#72CDB3");
+    public static SolidColorBrush SafeBg { get; private set; } = B("#2672CDB3");
+    public static SolidColorBrush Warn { get; private set; } = B("#E3BC7B");
+    public static SolidColorBrush WarnBg { get; private set; } = B("#26E3BC7B");
+    public static SolidColorBrush Keep { get; private set; } = B("#9BA3AF");
+    public static SolidColorBrush KeepBg { get; private set; } = B("#16FFFFFF");
+    public static SolidColorBrush Danger { get; private set; } = B("#EF8D99");
+    public static SolidColorBrush DangerBg { get; private set; } = B("#26EF8D99");
 
     static readonly VerdictStyle SafeStyleValue = new("SAFE", Safe, SafeBg);
     static readonly VerdictStyle CautionStyleValue = new("CAREFUL", Warn, WarnBg);
@@ -93,18 +93,17 @@ public static class Theme
     /// <summary>Repoints the shared semantic brushes for the active light/dark mode.</summary>
     public static void ApplyMode(bool light)
     {
-        Text = B(light ? "#0F1724" : "#F2F5FB");
-        Muted = B(light ? "#4C5870" : "#A6B2C6");
-        TextDim = B(light ? "#7C879C" : "#7A869C");
-        Accent = B(light ? "#0FA98F" : "#2FE0C8");
-        Safe = B(light ? "#0C9E6C" : "#3FE3AC");
-        SafeBg = B(light ? "#DCF4E9" : "#263FE3AC");
-        Warn = B(light ? "#B4750B" : "#F5BE63");
-        WarnBg = B(light ? "#FAEFD5" : "#26F5BE63");
-        Keep = B(light ? "#5B6577" : "#A6B2C6");
-        KeepBg = B(light ? "#EDF1F8" : "#1FFFFFFF");
-        Danger = B(light ? "#D83955" : "#FF7A8C");
-        DangerBg = B(light ? "#FAE3E8" : "#26FF7A8C");
+        Text = B(light ? "#1B2028" : "#E9ECF1");
+        Muted = B(light ? "#5D6776" : "#9BA3AF");
+        TextDim = B(light ? "#8A93A1" : "#6E7683");
+        Safe = B(light ? "#1F9B7C" : "#72CDB3");
+        SafeBg = B(light ? "#DCF3EC" : "#2672CDB3");
+        Warn = B(light ? "#AE781C" : "#E3BC7B");
+        WarnBg = B(light ? "#F9EFDB" : "#26E3BC7B");
+        Keep = B(light ? "#5D6776" : "#9BA3AF");
+        KeepBg = B(light ? "#E6EAF0" : "#16FFFFFF");
+        Danger = B(light ? "#CE4C5D" : "#EF8D99");
+        DangerBg = B(light ? "#FAE3E7" : "#26EF8D99");
 
         SafeStyleValue.Brush = Safe;
         SafeStyleValue.Bg = SafeBg;
@@ -112,5 +111,21 @@ public static class Theme
         CautionStyleValue.Bg = WarnBg;
         KeepStyleValue.Brush = Keep;
         KeepStyleValue.Bg = KeepBg;
+    }
+
+    /// <summary>Repoints the accent brush to the single active accent colour.</summary>
+    public static void ApplyAccent(Color accent, bool light)
+    {
+        var ink = light
+            ? Color.FromArgb(255,
+                (byte)((accent.R * 0.42) + (0x1B * 0.58)),
+                (byte)((accent.G * 0.42) + (0x20 * 0.58)),
+                (byte)((accent.B * 0.42) + (0x28 * 0.58)))
+            : accent;
+        Accent = new SolidColorBrush(ink);
+        Accent.Freeze();
+        SafeStyleValue.Brush = Safe;
+        CautionStyleValue.Brush = Warn;
+        KeepStyleValue.Brush = Keep;
     }
 }

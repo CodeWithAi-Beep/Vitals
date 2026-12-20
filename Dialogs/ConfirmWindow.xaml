@@ -54,7 +54,7 @@
                 <Border CornerRadius="13" Margin="1" BorderBrush="#33FFFFFF" BorderThickness="1" />
                 <Border Height="1" VerticalAlignment="Top" Margin="9,0" Background="#66FFFFFF" />
                 <TextBlock x:Name="IconGlyph" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="18"
-                           Foreground="#06101F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                           Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
             </Border>
           </Grid>

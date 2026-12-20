@@ -71,16 +71,14 @@
             <Grid Width="62" Height="64" VerticalAlignment="Center" Margin="0,0,16,0">
               <Ellipse Width="88" Height="88" Fill="{DynamicResource AccentHalo}" Opacity="0.75"
                        IsHitTestVisible="False" />
-              <Border Width="56" Height="56" CornerRadius="17" Background="#4D000000"
-                      VerticalAlignment="Center" HorizontalAlignment="Center" Margin="2,4,0,0" />
               <Border Width="56" Height="56" CornerRadius="17" Background="{DynamicResource AccentGrad}"
                       BorderBrush="#66FFFFFF" BorderThickness="1" VerticalAlignment="Center"
-                      HorizontalAlignment="Center">
+                      HorizontalAlignment="Center" Effect="{DynamicResource SoftShadowAccent}">
                 <Grid>
                   <Border CornerRadius="16" Margin="1" BorderBrush="#3DFFFFFF" BorderThickness="1" />
                   <Border Height="1" VerticalAlignment="Top" Margin="10,0" Background="#8CFFFFFF" />
                   <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="24"
-                             Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                             Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
               </Border>
             </Grid>
@@ -455,7 +453,7 @@
               </Grid.ColumnDefinitions>
 
               <Border x:Name="ScanResultPlaque" Width="34" Height="34" CornerRadius="11"
-                      Background="{DynamicResource SafeSoft}" BorderBrush="#55FFFFFF" BorderThickness="1"
+                      Background="{DynamicResource SafeSoft}" BorderBrush="#40FFFFFF" BorderThickness="1"
                       VerticalAlignment="Top" Margin="0,1,11,0">
                 <TextBlock x:Name="ScanResultGlyph" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
                            FontSize="14" Foreground="{DynamicResource SafeBrush}"
@@ -667,7 +665,7 @@
                       <Border x:Name="plaque" Width="30" Height="30" CornerRadius="10"
                               Background="{DynamicResource AuxTeal}" BorderBrush="#44FFFFFF" BorderThickness="1">
                         <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                   FontSize="13" Foreground="#06101F" HorizontalAlignment="Center"
+                                   FontSize="13" Foreground="#07131E" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
                       </Border>
                       <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}"

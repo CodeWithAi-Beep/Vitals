@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 
     readonly MetricsService _metrics = new();
     readonly FrameworkElement[] _pages = new FrameworkElement[11];
+    System.Windows.Controls.RadioButton[] _rail;
     readonly string[] _titles =
     {
         "Dashboard", "Memory", "Background services", "Startup apps",
@@ -60,6 +61,11 @@ public partial class MainWindow : Window
         Shell = this;
         App.Shell = this;
         InitializeComponent();
+        _rail = new[]
+        {
+            NavDashboard, NavMemory, NavServices, NavStartup, NavCleanup, NavOptimize,
+            NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus
+        };
         CenterOnPrimary();
 
         // The dashboard is created with the window; every other page is
@@ -440,6 +446,7 @@ public partial class MainWindow : Window
         PageTitle.Text = _titles[index];
         PageSubtitle.Text = _subtitles[index];
         BackBtn.Visibility = index == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (_rail != null && index < _rail.Length) _rail[index].IsChecked = true;
 
         if (_pages[index] is IPage page) page.OnActivated();
 
@@ -477,6 +484,12 @@ public partial class MainWindow : Window
     public void Navigate(int index) => ShowPage(index);
 
     void Home_Click(object sender, RoutedEventArgs e) => Navigate(0);
+
+    void Rail_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement el || el.Tag is not string tag) return;
+        if (int.TryParse(tag, out int page)) Navigate(page);
+    }
 
     void Settings_Click(object sender, RoutedEventArgs e) => Navigate(7);
 

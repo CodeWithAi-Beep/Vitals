@@ -28,14 +28,14 @@
                   </LinearGradientBrush>
                 </Border.Background>
               </Border>
-              <Path x:Name="check" Data="M 5,10.3 L 8.5,13.7 L 15.2,6.4" Stroke="#04120F"
+              <Path x:Name="check" Data="M 5,10.3 L 8.5,13.7 L 15.2,6.4" Stroke="#07131E"
                     StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                     StrokeLineJoin="Round" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
                 <Path.RenderTransform>
                   <ScaleTransform ScaleX="1" ScaleY="1" />
                 </Path.RenderTransform>
               </Path>
-              <Path x:Name="dash" Data="M 5.5,10 L 14.5,10" Stroke="#04120F" StrokeThickness="2.1"
+              <Path x:Name="dash" Data="M 5.5,10 L 14.5,10" Stroke="#07131E" StrokeThickness="2.1"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
             </Grid>
             <ControlTemplate.Triggers>
@@ -191,7 +191,7 @@
           <Setter Property="Foreground" Value="{DynamicResource Text}" />
         </Trigger>
         <Trigger Property="Tag" Value="on">
-          <Setter Property="Foreground" Value="#04120F" />
+          <Setter Property="Foreground" Value="#07131E" />
         </Trigger>
         <Trigger Property="IsEnabled" Value="False">
           <Setter Property="Opacity" Value="0.55" />
@@ -267,11 +267,11 @@
             <Grid Width="46" Height="46" VerticalAlignment="Center" Margin="0,0,14,0">
               <Ellipse Fill="{DynamicResource AccentHalo}" Margin="-12" Opacity="0.9" IsHitTestVisible="False" />
               <Border CornerRadius="14" Background="{DynamicResource AccentGrad}"
-                      BorderBrush="#55FFFFFF" BorderThickness="1">
+                      BorderBrush="#40FFFFFF" BorderThickness="1">
                 <Grid>
-                  <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#70FFFFFF" />
+                  <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#40FFFFFF" />
                   <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="19"
-                             Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                             Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
               </Border>
             </Grid>

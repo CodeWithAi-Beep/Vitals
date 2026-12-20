@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Windows.Media.Effects;
 using Microsoft.Win32;
 
 namespace Vitals.Core;
@@ -49,6 +49,11 @@ sealed class ModePalette
     public string NeutralSoft { get; init; }
 }
 
+/// <summary>
+/// Calm two-colour soft UI: a clean soft-black or soft-white base plus one accent.
+/// Surfaces read as pressed out of the backdrop (light top rim, soft bottom-right
+/// shadow); the backdrop itself is flat and clean, with no grain or glow layers.
+/// </summary>
 public static class ThemeManager
 {
     public const string ModeSystem = "system";
@@ -57,62 +62,38 @@ public static class ThemeManager
 
     static readonly ModePalette Dark = new()
     {
-        Bg = "#070812", Sidebar = "#090B1A", Surface = "#121428", Surface2 = "#191C36",
-        Border = "#313866", BorderSoft = "#232A50", Track = "#1D2242",
-        Text = "#F4F6FF", TextMuted = "#ACB6DA", TextDim = "#7F8BB4",
-        Safe = "#3FE3AC", Warn = "#F6C05E", Danger = "#FF7A8C",
-        Hover = "#17FFFFFF", Pressed = "#26FFFFFF", GhostText = "#D8DDF5",
-        ToggleTrack = "#262C52", ToggleBorder = "#3C4680", ToggleThumb = "#A6B0D6",
-        CheckBg = "#12162E", CheckBorder = "#3B4578", CheckHover = "#6470AC",
-        ScrollThumb = "#38FFFFFF", SwatchHover = "#55609C",
-        SafeSoft = "#263FE3AC", WarnSoft = "#26F6C05E", DangerSoft = "#26FF7A8C", NeutralSoft = "#16FFFFFF"
+        Bg = "#17191D", Sidebar = "#17191D", Surface = "#1B1E23", Surface2 = "#20242A",
+        Border = "#2E333C", BorderSoft = "#262A32", Track = "#131518",
+        Text = "#E9ECF1", TextMuted = "#9BA3AF", TextDim = "#6E7683",
+        Safe = "#72CDB3", Warn = "#E3BC7B", Danger = "#EF8D99",
+        Hover = "#12FFFFFF", Pressed = "#1EFFFFFF", GhostText = "#D8DCE3",
+        ToggleTrack = "#131518", ToggleBorder = "#2A2E36", ToggleThumb = "#D9DDE4",
+        CheckBg = "#141619", CheckBorder = "#383D47", CheckHover = "#7C8797",
+        ScrollThumb = "#40FFFFFF", SwatchHover = "#6E7988",
+        SafeSoft = "#2672CDB3", WarnSoft = "#26E3BC7B", DangerSoft = "#26EF8D99", NeutralSoft = "#16FFFFFF"
     };
 
     static readonly ModePalette Light = new()
     {
-        Bg = "#EEF1FA", Sidebar = "#FFFFFF", Surface = "#FFFFFF", Surface2 = "#F3F5FD",
-        Border = "#D3DAEE", BorderSoft = "#E2E7F6", Track = "#DCE2F3",
-        Text = "#0F1728", TextMuted = "#4B5778", TextDim = "#7B86A4",
-        Safe = "#0C9E6C", Warn = "#B4750B", Danger = "#D83955",
-        Hover = "#100F1B33", Pressed = "#1B0F1B33", GhostText = "#384467",
-        ToggleTrack = "#D8DFF4", ToggleBorder = "#C2CCE8", ToggleThumb = "#FFFFFF",
-        CheckBg = "#FFFFFF", CheckBorder = "#BFC9E4", CheckHover = "#98A5C4",
-        ScrollThumb = "#BCC7DE", SwatchHover = "#A2AECB",
-        SafeSoft = "#DCF4E9", WarnSoft = "#FAEFD5", DangerSoft = "#FAE3E8", NeutralSoft = "#EDF1FA"
+        Bg = "#EEF1F5", Sidebar = "#EEF1F5", Surface = "#F3F5F8", Surface2 = "#FFFFFF",
+        Border = "#D3D9E2", BorderSoft = "#E1E5EC", Track = "#DEE2E9",
+        Text = "#1B2028", TextMuted = "#5D6776", TextDim = "#8A93A1",
+        Safe = "#1F9B7C", Warn = "#AE781C", Danger = "#CE4C5D",
+        Hover = "#0E1B2028", Pressed = "#181B2028", GhostText = "#343C48",
+        ToggleTrack = "#DDE2EA", ToggleBorder = "#C9D0DA", ToggleThumb = "#FFFFFF",
+        CheckBg = "#F2F4F7", CheckBorder = "#C3CBD6", CheckHover = "#8C98A9",
+        ScrollThumb = "#B5BFCD", SwatchHover = "#A1ADBD",
+        SafeSoft = "#DCF3EC", WarnSoft = "#F9EFDB", DangerSoft = "#FAE3E7", NeutralSoft = "#FFFFFF"
     };
 
     public static readonly IReadOnlyList<ThemeDef> All = new List<ThemeDef>
     {
-        new()
-        {
-            Id = "aurora", Name = "Aurora", Hint = "Mint and indigo",
-            AccentA = "#2FE0C8", AccentB = "#7C8CF8"
-        },
-        new()
-        {
-            Id = "ocean", Name = "Ocean", Hint = "Sky and cobalt",
-            AccentA = "#38BDF8", AccentB = "#6366F1"
-        },
-        new()
-        {
-            Id = "violet", Name = "Violet", Hint = "Lilac and rose",
-            AccentA = "#C084FC", AccentB = "#F472B6"
-        },
-        new()
-        {
-            Id = "ember", Name = "Ember", Hint = "Amber and coral",
-            AccentA = "#FBBF24", AccentB = "#FB7185"
-        },
-        new()
-        {
-            Id = "forest", Name = "Forest", Hint = "Leaf and teal",
-            AccentA = "#4ADE80", AccentB = "#22D3EE"
-        },
-        new()
-        {
-            Id = "steel", Name = "Steel", Hint = "Ice and graphite",
-            AccentA = "#A5B4FC", AccentB = "#67E8F9"
-        }
+        new() { Id = "aurora", Name = "Sky", Hint = "Soft sky blue", AccentA = "#7DC4FF", AccentB = "#A8DAFF" },
+        new() { Id = "ocean", Name = "Cobalt", Hint = "Clear cobalt blue", AccentA = "#5F9DFF", AccentB = "#8AB9FF" },
+        new() { Id = "violet", Name = "Lilac", Hint = "Quiet lilac", AccentA = "#B29CFF", AccentB = "#CDBDFF" },
+        new() { Id = "ember", Name = "Amber", Hint = "Warm soft amber", AccentA = "#F0BE71", AccentB = "#FFD79B" },
+        new() { Id = "forest", Name = "Sage", Hint = "Calm sage green", AccentA = "#70D2B6", AccentB = "#9AE3CE" },
+        new() { Id = "steel", Name = "Steel", Hint = "Cool pale steel", AccentA = "#B4C5D9", AccentB = "#D1DDEB" }
     };
 
     static string _mode = ModeSystem;
@@ -197,83 +178,93 @@ public static class ThemeManager
         Set(res, "NeutralSoft", p.NeutralSoft);
 
         ApplyDepth(res, IsLight);
-        res["CpuArea"] = Area(Parse(p.Safe), 0x56);
-        res["GpuArea"] = Area(Parse(p.Warn), 0x56);
-
         Theme.ApplyMode(IsLight);
+        Theme.ApplyAccent(Current.ColorA, IsLight);
     }
 
-    /// <summary>Rebuilds the frosted glass surfaces for the active light/dark palette.</summary>
+    /// <summary>Rebuilds the clean backdrop, soft-UI surfaces and shadows for the active mode.</summary>
     static void ApplyDepth(ResourceDictionary res, bool light)
     {
         var a = Current.ColorA;
-        var b = Current.ColorB;
 
-        res["CardGrad"] = GlassSurface(light, a, b, hover: false, header: false);
-        res["CardHoverGrad"] = GlassSurface(light, a, b, hover: true, header: false);
-        res["HeaderGlass"] = GlassSurface(light, a, b, hover: false, header: true);
-        res["CardEdge"] = LuminousEdge(light);
+        // Flat backdrop: proper soft black or soft white. No glows, no grain, no vignette.
+        res["BackdropGrad"] = Solid(light ? "#EEF1F5" : "#17191D");
+        res["AuroraGlow"] = Transparent();
+        res["AccentGlow"] = Transparent();
+        res["NebulaGlow"] = Transparent();
+        res["DawnGlow"] = Transparent();
+        res["HorizonGlow"] = Transparent();
+        res["CoolGlow"] = Transparent();
+        res["AccentHalo"] = Transparent();
+        res["Vignette"] = Transparent();
+        res["TopWash"] = Solid("#00000000");
+        res["NoiseBrush"] = Solid("#00000000");
 
-        ApplyAux(res, light);
+        ApplySurfaces(res, light);
+
+        // Soft shadows: the dark side falls bottom-right, the light side is the top-left rim.
+        res["SoftShadow"] = Shadow(Parse(light ? "#7C8798" : "#000000"), light ? 0.40 : 0.58, 7, 20);
+        res["SoftShadowSmall"] = Shadow(Parse(light ? "#7C8798" : "#000000"), light ? 0.36 : 0.52, 3, 9);
+        ApplyAccentShadow(res, light, a);
 
         if (light)
         {
-            SetGrad3(res, "BackdropGrad", "#FCFBFF", "#F1F2FC", "#E5EAFB");
-            SetGrad(res, "RaisedGrad", "#F5FFFFFF", "#E8FFFFFF");
-            SetGrad(res, "RaisedHover", "#FFFFFFFF", "#F5FFFFFF");
-            SetGrad(res, "InsetGrad", "#0D142A66", "#05142A66");
-            SetGrad(res, "RowWash", "#0E142A66", "#00142A66", horizontal: true);
-            SetGrad(res, "HeaderWash", "#E6FFFFFF", "#B3FFFFFF");
-            SetGrad(res, "TopWash", "#66FFFFFF", "#00FFFFFF");
+            SetGrad(res, "RaisedGrad", "#FAFBFD", "#E5E9F0");
+            SetGrad(res, "RaisedHover", "#FFFFFF", "#ECF0F5");
+            SetGrad(res, "InsetGrad", "#DBE0E8", "#F1F3F7");
+            SetGrad(res, "RowWash", "#0C1B2028", "#001B2028", horizontal: true);
+            SetGrad(res, "HeaderWash", "#CCFFFFFF", "#00FFFFFF");
             res["PlaqueEdge"] = BevelEdge(true);
-            res["SheenBrush"] = Solid("#CCFFFFFF");
-            res["Hairline"] = Solid("#10142A66");
-            res["Vignette"] = Vignette(true);
-            res["NoiseBrush"] = Noise(true);
+            res["SheenBrush"] = Solid("#B8FFFFFF");
+            res["Hairline"] = Solid("#181B2028");
         }
         else
         {
-            SetGrad3(res, "BackdropGrad", "#12102E", "#0B0B20", "#05060F");
-            SetGrad(res, "RaisedGrad", "#20FFFFFF", "#0EFFFFFF");
-            SetGrad(res, "RaisedHover", "#32FFFFFF", "#18FFFFFF");
-            SetGrad(res, "InsetGrad", "#16FFFFFF", "#08FFFFFF");
-            SetGrad(res, "RowWash", "#10FFFFFF", "#00FFFFFF", horizontal: true);
-            SetGrad(res, "HeaderWash", "#14FFFFFF", "#00FFFFFF");
-            SetGrad(res, "TopWash", "#16B9A8FF", "#00FFFFFF");
+            SetGrad(res, "RaisedGrad", "#262A31", "#191C21");
+            SetGrad(res, "RaisedHover", "#2D323A", "#1F2329");
+            SetGrad(res, "InsetGrad", "#111317", "#1E2127");
+            SetGrad(res, "RowWash", "#0CFFFFFF", "#00FFFFFF", horizontal: true);
+            SetGrad(res, "HeaderWash", "#0EFFFFFF", "#00FFFFFF");
             res["PlaqueEdge"] = BevelEdge(false);
-            res["SheenBrush"] = Solid("#38FFFFFF");
-            res["Hairline"] = Solid("#22FFFFFF");
-            res["Vignette"] = Vignette(false);
-            res["NoiseBrush"] = Noise(false);
+            res["SheenBrush"] = Solid("#24FFFFFF");
+            res["Hairline"] = Solid("#1CFFFFFF");
         }
     }
 
-    /// <summary>
-    /// Vivid companion gradients. The active accent drives buttons, gauges and
-    /// meters; these fixed hues give plaques and KPI tiles the multi-colour
-    /// neon-glass variety of modern dashboard concepts.
-    /// </summary>
-    static void ApplyAux(ResourceDictionary res, bool light)
+    static void ApplySurfaces(ResourceDictionary res, bool light)
     {
-        res["AuxTeal"] = Vivid("#2DD4BF", "#38BDF8", light);
-        res["AuxAmber"] = Vivid("#FBBF24", "#FB923C", light);
-        res["AuxViolet"] = Vivid("#8B5CF6", "#E879F9", light);
-        res["AuxIndigo"] = Vivid("#6366F1", "#38BDF8", light);
-        res["AuxRose"] = Vivid("#FB7185", "#F472B6", light);
-
-        // Tinted wells behind glyphs and suggestion rows.
-        res["AuxTealSoft"] = Tint(Parse("#2DD4BF"), light ? (byte)0x22 : (byte)0x2C);
-        res["AuxAmberSoft"] = Tint(Parse("#FBBF24"), light ? (byte)0x24 : (byte)0x2C);
-        res["AuxVioletSoft"] = Tint(Parse("#A78BFA"), light ? (byte)0x22 : (byte)0x30);
-        res["AuxIndigoSoft"] = Tint(Parse("#818CF8"), light ? (byte)0x22 : (byte)0x30);
-        res["AuxRoseSoft"] = Tint(Parse("#FB7185"), light ? (byte)0x22 : (byte)0x2E);
+        res["CardGrad"] = SoftSurface(light, hover: false, header: false);
+        res["CardHoverGrad"] = SoftSurface(light, hover: true, header: false);
+        res["HeaderGlass"] = SoftSurface(light, hover: false, header: true);
+        res["CardEdge"] = Rim(light);
     }
 
-    static SolidColorBrush Tint(Color c, byte a)
+    static void ApplyAccentShadow(ResourceDictionary res, bool light, Color a)
     {
-        var brush = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B));
-        brush.Freeze();
-        return brush;
+        var tint = light ? Mix(a, Parse("#2A3340"), 0.35) : a;
+        res["SoftShadowAccent"] = Shadow(tint, light ? 0.40 : 0.42, 4, 14);
+    }
+
+    /// <summary>
+    /// Keeps every legacy accent key resolvable, but maps all of them onto the
+    /// single active accent. No fixed rainbow hues remain.
+    /// </summary>
+    static void ApplyAux(ResourceDictionary res, bool light, Color a)
+    {
+        var grad = Gradient(Mix(a, Colors.White, 0.08), Mix(a, Colors.White, 0.30));
+        res["AuxTeal"] = grad;
+        res["AuxAmber"] = grad;
+        res["AuxViolet"] = grad;
+        res["AuxIndigo"] = grad;
+        res["AuxRose"] = grad;
+
+        var soft = new SolidColorBrush(Alpha(a, light ? (byte)0x24 : (byte)0x2A));
+        soft.Freeze();
+        res["AuxTealSoft"] = soft;
+        res["AuxAmberSoft"] = soft;
+        res["AuxVioletSoft"] = soft;
+        res["AuxIndigoSoft"] = soft;
+        res["AuxRoseSoft"] = soft;
     }
 
     static void ApplyAccent(string id)
@@ -282,42 +273,35 @@ public static class ThemeManager
         Current = def;
 
         var res = Application.Current?.Resources;
-        if (res != null)
+        if (res == null)
         {
-            var a = def.ColorA;
-            var b = def.ColorB;
-            bool light = IsLight;
-
-            res["AccentGrad"] = Gradient(def.AccentA, def.AccentB);
-            res["AccentText"] = AccentTextBrush(a, b, light);
-            res["AccentLine"] = AccentLine(a, b);
-            res["AccentSoft"] = new SolidColorBrush(Color.FromArgb(light ? (byte)0x30 : (byte)0x36, a.R, a.G, a.B));
-            res["AccentWash"] = new SolidColorBrush(Color.FromArgb(light ? (byte)0x1E : (byte)0x28, a.R, a.G, a.B));
-            res["AccentHalo"] = Halo(a, light ? (byte)0x46 : (byte)0x70);
-            res["AccentGlow"] = GlowAt(a, 0.0, -0.04, light ? (byte)0x26 : (byte)0x66, 0.86, 1.1);
-            res["AuroraGlow"] = GlowAt(b, 0.86, -0.14, light ? (byte)0x22 : (byte)0x5C, 0.82, 1.05);
-
-            // Nebula is the second accent leaned toward fuchsia; Dawn leans the
-            // first accent toward warm rose. Together they give every accent a
-            // deep violet / magenta / cyan atmosphere like a glass dashboard.
-            var nebula = Mix(b, Parse("#C026D3"), 0.58);
-            var dawn = Mix(a, Parse("#FB7185"), 0.45);
-            res["NebulaGlow"] = GlowAt(nebula, 0.7, 0.46, light ? (byte)0x20 : (byte)0x4C, 0.7, 0.86);
-            res["DawnGlow"] = GlowAt(dawn, 0.12, 1.02, light ? (byte)0x18 : (byte)0x38, 0.72, 0.82);
-            res["HorizonGlow"] = GlowAt(Mix(a, b, 0.5), 0.02, 1.08, light ? (byte)0x14 : (byte)0x3A, 0.72, 0.9);
-            res["CoolGlow"] = CoolGlow(light, b);
-
-            // Top edge of each glass card picks up a hint of the active accent.
-            res["CardEdge"] = LuminousEdge(light, a, b);
-
-            res["RamArea"] = Area(a, light ? (byte)0x3E : (byte)0x56);
-            res["CpuArea"] = Area(light ? Parse("#0C9E6C") : Parse("#3FE3AC"), light ? (byte)0x3C : (byte)0x56);
-
-            var glass = GlassSurface(light, a, b, hover: false, header: false);
-            res["CardGrad"] = glass;
-            res["CardHoverGrad"] = GlassSurface(light, a, b, hover: true, header: false);
-            res["HeaderGlass"] = GlassSurface(light, a, b, hover: false, header: true);
+            Theme.ApplyAccent(def.ColorA, IsLight);
+            return;
         }
+
+        var a = def.ColorA;
+        var b = Mix(def.ColorB, Colors.White, 0.10);
+        bool light = IsLight;
+
+        res["AccentGrad"] = Gradient(Mix(a, Colors.White, 0.06), b);
+        res["AccentText"] = AccentTextBrush(a, light);
+        res["AccentLine"] = AccentLine(a, b);
+
+        var soft = new SolidColorBrush(Alpha(a, light ? (byte)0x26 : (byte)0x2E));
+        soft.Freeze();
+        res["AccentSoft"] = soft;
+
+        var wash = new SolidColorBrush(Alpha(a, light ? (byte)0x1C : (byte)0x24));
+        wash.Freeze();
+        res["AccentWash"] = wash;
+
+        res["RamArea"] = Area(a, light ? (byte)0x36 : (byte)0x4C);
+        res["CpuArea"] = Area(a, light ? (byte)0x30 : (byte)0x42);
+        res["GpuArea"] = Area(a, light ? (byte)0x2E : (byte)0x3E);
+
+        ApplyAccentShadow(res, light, a);
+        ApplyAux(res, light, a);
+        Theme.ApplyAccent(a, light);
     }
 
     static void NotifyWindow()
@@ -366,11 +350,11 @@ public static class ThemeManager
     }
 
     static void Set(ResourceDictionary res, string key, string hex) =>
-        res[key] = new SolidColorBrush(Parse(hex));
+        res[key] = Frozen(new SolidColorBrush(Parse(hex)));
 
-    static SolidColorBrush Solid(string hex) => new(Parse(hex));
+    static SolidColorBrush Solid(string hex) => Frozen(new SolidColorBrush(Parse(hex)));
 
-    static LinearGradientBrush Frozen(LinearGradientBrush brush)
+    static T Frozen<T>(T brush) where T : Freezable
     {
         brush.Freeze();
         return brush;
@@ -385,48 +369,9 @@ public static class ThemeManager
             (byte)Math.Round(x.B * (1 - t) + y.B * t));
     }
 
-    static LinearGradientBrush Vivid(string a, string b, bool light)
-    {
-        // On white glass the light stops stay saturated so plaques keep their punch.
-        var ca = Parse(a);
-        var cb = Parse(b);
-        if (light)
-        {
-            cb = Mix(cb, Parse("#1E1B4B"), 0.10);
-        }
-
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(1, 1),
-            GradientStops =
-            {
-                new GradientStop(ca, 0),
-                new GradientStop(cb, 1)
-            }
-        };
-        brush.Freeze();
-        return brush;
-    }
-
-    static void SetGrad3(ResourceDictionary res, string key, string top, string mid, string bottom)
-    {
-        res[key] = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(0, 1),
-            GradientStops =
-            {
-                new GradientStop(Parse(top), 0),
-                new GradientStop(Parse(mid), 0.52),
-                new GradientStop(Parse(bottom), 1)
-            }
-        };
-    }
-
     static void SetGrad(ResourceDictionary res, string key, string a, string b, bool horizontal = false)
     {
-        res[key] = new LinearGradientBrush
+        var brush = new LinearGradientBrush
         {
             StartPoint = new Point(0, 0),
             EndPoint = horizontal ? new Point(1, 0) : new Point(0, 1),
@@ -436,308 +381,184 @@ public static class ThemeManager
                 new GradientStop(Parse(b), 1)
             }
         };
+        brush.Freeze();
+        res[key] = brush;
     }
 
     static Color Alpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
-    static LinearGradientBrush Area(Color c, byte peak = 0x4A) => new()
+    static DropShadowEffect Shadow(Color color, double opacity, double depth, double blur)
     {
-        StartPoint = new Point(0, 0),
-        EndPoint = new Point(0, 1),
-        GradientStops =
+        var fx = new DropShadowEffect
         {
-            new GradientStop(Alpha(c, peak), 0),
-            new GradientStop(Alpha(c, (byte)(peak / 3)), 0.62),
-            new GradientStop(Alpha(c, 0x00), 1)
-        }
-    };
+            Color = color,
+            Direction = 315,
+            ShadowDepth = depth,
+            BlurRadius = blur,
+            Opacity = opacity,
+            RenderingBias = RenderingBias.Quality
+        };
+        fx.Freeze();
+        return fx;
+    }
 
-    static RadialGradientBrush Halo(Color c, byte peak = 0x48) => new()
+    static LinearGradientBrush Area(Color c, byte peak = 0x48)
     {
-        Center = new Point(0.5, 0.5),
-        GradientOrigin = new Point(0.5, 0.5),
-        RadiusX = 0.5,
-        RadiusY = 0.5,
-        GradientStops =
+        var brush = new LinearGradientBrush
         {
-            new GradientStop(Alpha(c, peak), 0),
-            new GradientStop(Alpha(c, (byte)(peak / 3)), 0.55),
-            new GradientStop(Alpha(c, 0x00), 1)
-        }
-    };
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+            GradientStops =
+            {
+                new GradientStop(Alpha(c, peak), 0),
+                new GradientStop(Alpha(c, (byte)(peak / 3)), 0.62),
+                new GradientStop(Alpha(c, 0x00), 1)
+            }
+        };
+        brush.Freeze();
+        return brush;
+    }
 
-    static RadialGradientBrush GlowAt(Color c, double x, double y, byte peak, double rx = 0.6, double ry = 0.82) => new()
+    static RadialGradientBrush Transparent()
     {
-        Center = new Point(x, y),
-        GradientOrigin = new Point(x, y),
-        RadiusX = rx,
-        RadiusY = ry,
-        GradientStops =
+        var brush = new RadialGradientBrush
         {
-            new GradientStop(Alpha(c, peak), 0),
-            new GradientStop(Alpha(c, (byte)(peak * 0.42)), 0.48),
-            new GradientStop(Alpha(c, 0x00), 1)
-        }
-    };
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0, 0, 0, 0), 0),
+                new GradientStop(Color.FromArgb(0, 0, 0, 0), 1)
+            }
+        };
+        brush.Freeze();
+        return brush;
+    }
 
-    /// <summary>Accent ink for gradient section labels; darkened for light glass.</summary>
-    static LinearGradientBrush AccentTextBrush(Color a, Color b, bool light)
+    /// <summary>Accent ink for section labels; darkened in light mode for contrast.</summary>
+    static LinearGradientBrush AccentTextBrush(Color a, bool light)
     {
-        var da = light ? Mix(a, Parse("#1E1B4B"), 0.42) : a;
-        var db = light ? Mix(b, Parse("#1E1B4B"), 0.34) : b;
+        var ink = light ? Mix(a, Parse("#1B2028"), 0.55) : Mix(a, Colors.White, 0.10);
+        var ink2 = light ? Mix(a, Parse("#1B2028"), 0.42) : Mix(a, Colors.White, 0.26);
         var brush = new LinearGradientBrush
         {
             StartPoint = new Point(0, 0),
             EndPoint = new Point(1, 0),
             GradientStops =
             {
-                new GradientStop(da, 0),
-                new GradientStop(db, 1)
+                new GradientStop(ink, 0),
+                new GradientStop(ink2, 1)
             }
         };
         brush.Freeze();
         return brush;
     }
 
-    static LinearGradientBrush AccentLine(Color a, Color b) => new()
+    static LinearGradientBrush AccentLine(Color a, Color b)
     {
-        StartPoint = new Point(0, 0),
-        EndPoint = new Point(1, 0),
-        GradientStops =
+        var brush = new LinearGradientBrush
         {
-            new GradientStop(Alpha(a, 0x00), 0),
-            new GradientStop(Alpha(a, 0xCC), 0.18),
-            new GradientStop(Alpha(b, 0xCC), 0.82),
-            new GradientStop(Alpha(b, 0x00), 1)
-        }
-    };
-
-    // ------------------------------------------------------------ glass surfaces
-
-    /// <summary>
-    /// A frosted panel: translucent indigo glass fill, a bright top sheen,
-    /// visible blooms of both accent colours and a grounding shade at the
-    /// bottom. Drawn as a relative DrawingBrush so one frozen brush scales to
-    /// any card without a blur effect or extra render pass.
-    /// </summary>
-    static DrawingBrush GlassSurface(bool light, Color a, Color b, bool hover, bool header)
-    {
-        var group = new DrawingGroup();
-
-        byte top = light ? (byte)(header ? 0xEE : hover ? 0xFF : 0xF8) : (byte)(header ? 0xF4 : hover ? 0xFA : 0xF2);
-        byte mid = light ? (byte)(header ? 0xE2 : hover ? 0xFA : 0xF0) : (byte)(header ? 0xE8 : hover ? 0xF2 : 0xEC);
-        byte bot = light ? (byte)(header ? 0xD4 : hover ? 0xF4 : 0xE5) : (byte)(header ? 0xDE : hover ? 0xF6 : 0xF4);
-
-        var baseFill = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        if (light)
-        {
-            baseFill.GradientStops.Add(new GradientStop(Color.FromArgb(top, 255, 255, 255), 0));
-            baseFill.GradientStops.Add(new GradientStop(Color.FromArgb(mid, 255, 255, 255), 0.52));
-            baseFill.GradientStops.Add(new GradientStop(Color.FromArgb(bot, 243, 245, 253), 1));
-        }
-        else
-        {
-            // Indigo-ink glass, slightly lifted and lightened on hover / header.
-            baseFill.GradientStops.Add(new GradientStop(
-                Color.FromArgb(top, header ? (byte)36 : hover ? (byte)40 : (byte)32, header ? (byte)38 : hover ? (byte)42 : (byte)34, header ? (byte)82 : hover ? (byte)88 : (byte)72), 0));
-            baseFill.GradientStops.Add(new GradientStop(
-                Color.FromArgb(mid, header ? (byte)20 : hover ? (byte)22 : (byte)17, header ? (byte)22 : hover ? (byte)24 : (byte)19, header ? (byte)50 : hover ? (byte)54 : (byte)44), 0.52));
-            baseFill.GradientStops.Add(new GradientStop(
-                Color.FromArgb(bot, header ? (byte)11 : hover ? (byte)13 : (byte)9, header ? (byte)12 : hover ? (byte)14 : (byte)10, header ? (byte)28 : hover ? (byte)32 : (byte)22), 1));
-        }
-        baseFill.Freeze();
-
-        var full = new RectangleGeometry(new Rect(0, 0, 1, 1));
-        full.Freeze();
-        group.Children.Add(new GeometryDrawing(baseFill, null, full));
-
-        // Top light: a soft tilted-glass band that catches the upper edge.
-        var sheen = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        sheen.GradientStops.Add(new GradientStop(
-            Color.FromArgb(light ? (byte)0x34 : (byte)0x22, 255, 255, 255), 0));
-        sheen.GradientStops.Add(new GradientStop(
-            Color.FromArgb(light ? (byte)0x0E : (byte)0x09, 255, 255, 255), 0.55));
-        sheen.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 1));
-        sheen.Freeze();
-        var sheenRect = new RectangleGeometry(new Rect(0, 0, 1, header ? 0.72 : 0.46));
-        sheenRect.Freeze();
-        group.Children.Add(new GeometryDrawing(sheen, null, sheenRect));
-
-        // Accent bloom, upper right.
-        var bloomA = new RadialGradientBrush
-        {
-            Center = new Point(0.9, 0.0),
-            GradientOrigin = new Point(0.9, -0.08),
-            RadiusX = 0.72,
-            RadiusY = 0.9,
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0),
             GradientStops =
             {
-                new GradientStop(Alpha(a, light ? (byte)0x20 : (byte)0x3A), 0),
-                new GradientStop(Alpha(a, light ? (byte)0x0A : (byte)0x12), 0.5),
-                new GradientStop(Alpha(a, 0x00), 1)
-            }
-        };
-        bloomA.Freeze();
-        group.Children.Add(new GeometryDrawing(bloomA, null, full));
-
-        // Accent bloom, lower left, in the second colour.
-        var bloomB = new RadialGradientBrush
-        {
-            Center = new Point(0.0, 1.0),
-            GradientOrigin = new Point(-0.04, 1.06),
-            RadiusX = 0.62,
-            RadiusY = 0.86,
-            GradientStops =
-            {
-                new GradientStop(Alpha(b, light ? (byte)0x16 : (byte)0x28), 0),
-                new GradientStop(Alpha(b, light ? (byte)0x05 : (byte)0x08), 0.55),
+                new GradientStop(Alpha(a, 0x00), 0),
+                new GradientStop(Alpha(a, 0xAA), 0.22),
+                new GradientStop(Alpha(b, 0xAA), 0.78),
                 new GradientStop(Alpha(b, 0x00), 1)
             }
         };
-        bloomB.Freeze();
-        group.Children.Add(new GeometryDrawing(bloomB, null, full));
+        brush.Freeze();
+        return brush;
+    }
 
-        // Grounding shade: the bottom edge sits in soft shadow.
-        var shade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.6));
-        shade.GradientStops.Add(new GradientStop(
-            light ? Color.FromArgb(0x10, 30, 48, 92) : Color.FromArgb(0x44, 2, 2, 12), 1));
-        shade.Freeze();
-        group.Children.Add(new GeometryDrawing(shade, null, full));
-
-        group.Freeze();
-        var brush = new DrawingBrush(group)
+    static LinearGradientBrush Gradient(Color a, Color b)
+    {
+        var brush = new LinearGradientBrush
         {
-            Stretch = Stretch.Fill,
-            Viewbox = new Rect(0, 0, 1, 1),
-            ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-            Viewport = new Rect(0, 0, 1, 1),
-            ViewportUnits = BrushMappingMode.RelativeToBoundingBox
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 1),
+            GradientStops =
+            {
+                new GradientStop(a, 0),
+                new GradientStop(b, 1)
+            }
         };
         brush.Freeze();
         return brush;
     }
 
-    /// <summary>Luminous rim: light at the top, tinted by the accent, dark at the base.</summary>
-    static LinearGradientBrush LuminousEdge(bool light, Color? a = null, Color? b = null)
+    // ------------------------------------------------------------ soft-UI surfaces
+
+    /// <summary>
+    /// Clean soft-UI panel: a quiet vertical gradient lifted from the backdrop,
+    /// lighter at the top edge where the light would catch it. Flat, no grain.
+    /// </summary>
+    static LinearGradientBrush SoftSurface(bool light, bool hover, bool header)
     {
-        var ca = a ?? Parse("#2FE0C8");
-        var cb = b ?? Parse("#7C8CF8");
-        var rim = Mix(ca, cb, 0.5);
+        string top, mid, bot;
         if (light)
         {
-            return new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(0, 1),
-                GradientStops =
-                {
-                    new GradientStop(Parse("#FFFFFFFF"), 0),
-                    new GradientStop(Mix(Parse("#DCE3F7"), rim, 0.14), 0.38),
-                    new GradientStop(Parse("#FFC4CEE6"), 1)
-                }
-            };
+            top = hover ? "#FFFFFF" : "#FAFBFD";
+            mid = hover ? "#F6F8FA" : "#F2F4F8";
+            bot = hover ? "#F1F4F7" : "#EDF0F4";
+        }
+        else
+        {
+            top = hover ? "#282C33" : header ? "#22262C" : "#212429";
+            mid = hover ? "#22262A" : header ? "#1D2025" : "#1C1F24";
+            bot = hover ? "#1E2228" : header ? "#1A1D22" : "#191C21";
         }
 
-        return new LinearGradientBrush
+        var brush = new LinearGradientBrush
         {
             StartPoint = new Point(0, 0),
             EndPoint = new Point(0, 1),
             GradientStops =
             {
-                new GradientStop(Mix(Parse("#A4AEE8"), rim, 0.22), 0),
-                new GradientStop(Mix(Parse("#434C8A"), rim, 0.16), 0.34),
-                new GradientStop(Parse("#FF161B3A"), 1)
+                new GradientStop(Parse(top), 0),
+                new GradientStop(Parse(mid), 0.52),
+                new GradientStop(Parse(bot), 1)
             }
-        };
-    }
-
-    static LinearGradientBrush BevelEdge(bool light) => new()
-    {
-        StartPoint = new Point(0, 0),
-        EndPoint = new Point(0, 1),
-        GradientStops =
-        {
-            new GradientStop(Parse(light ? "#FFFFFFFF" : "#70FFFFFF"), 0),
-            new GradientStop(Parse(light ? "#FFEDF1FC" : "#26FFFFFF"), 0.45),
-            new GradientStop(Parse(light ? "#FFC9D2EA" : "#30000000"), 1)
-        }
-    };
-
-    static RadialGradientBrush Vignette(bool light) => new()
-    {
-        Center = new Point(0.5, 0.42),
-        GradientOrigin = new Point(0.5, 0.42),
-        RadiusX = 0.82,
-        RadiusY = 1.0,
-        GradientStops =
-        {
-            new GradientStop(Color.FromArgb(0x00, 0, 0, 0), 0.44),
-            new GradientStop(Color.FromArgb(light ? (byte)0x00 : (byte)0x1C, 0, 2, 10), light ? 0.8 : 0.8),
-            new GradientStop(Color.FromArgb(light ? (byte)0x00 : (byte)0x4A, 0, 1, 8), 1)
-        }
-    };
-
-    static RadialGradientBrush CoolGlow(bool light, Color b)
-    {
-        var cool = Mix(b, Parse(light ? "#C7B8FF" : "#4F46E5"), light ? 0.5 : 0.6);
-        return new RadialGradientBrush
-        {
-            Center = new Point(0.95, 1.04),
-            GradientOrigin = new Point(0.95, 1.04),
-            RadiusX = 0.7,
-            RadiusY = 0.94,
-            GradientStops =
-            {
-                new GradientStop(Alpha(cool, light ? (byte)0x3A : (byte)0x44), 0),
-                new GradientStop(Alpha(cool, light ? (byte)0x14 : (byte)0x16), 0.48),
-                new GradientStop(Alpha(cool, 0x00), 1)
-            }
-        };
-    }
-
-    /// <summary>
-    /// Tiny film-grain tile: gives the frosted surfaces a tactile, matte finish
-    /// and hides gradient banding on large dark fields.
-    /// </summary>
-    static ImageBrush Noise(bool light)
-    {
-        const int size = 96;
-        var rng = new Random(0x5A17);
-        var pixels = new byte[size * size * 4];
-        byte v = light ? (byte)16 : (byte)255;
-        int maxA = light ? 7 : 9;
-
-        for (int i = 0; i < size * size; i++)
-        {
-            byte a = (byte)rng.Next(0, maxA);
-            pixels[i * 4] = v;
-            pixels[i * 4 + 1] = v;
-            pixels[i * 4 + 2] = v;
-            pixels[i * 4 + 3] = a;
-        }
-
-        var bmp = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
-        bmp.Freeze();
-        var brush = new ImageBrush(bmp)
-        {
-            TileMode = TileMode.Tile,
-            Viewport = new Rect(0, 0, size, size),
-            ViewportUnits = BrushMappingMode.Absolute,
-            Stretch = Stretch.None
         };
         brush.Freeze();
         return brush;
     }
 
-    static LinearGradientBrush Gradient(string a, string b) => new()
+    /// <summary>Soft-UI rim: a light top-left edge settling into a quiet bottom edge.</summary>
+    static LinearGradientBrush Rim(bool light)
     {
-        StartPoint = new Point(0, 0),
-        EndPoint = new Point(1, 1),
-        GradientStops =
+        Color top = light ? Color.FromArgb(0xFF, 255, 255, 255) : Color.FromArgb(0x38, 255, 255, 255);
+        Color mid = light ? Color.FromArgb(0xFF, 0xEC, 0xEF, 0xF4) : Color.FromArgb(0x14, 255, 255, 255);
+        Color bot = light ? Color.FromArgb(0xFF, 0xD4, 0xDA, 0xE4) : Color.FromArgb(0x08, 0, 0, 0);
+
+        var brush = new LinearGradientBrush
         {
-            new GradientStop(Parse(a), 0),
-            new GradientStop(Parse(b), 1)
-        }
-    };
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+            GradientStops =
+            {
+                new GradientStop(top, 0),
+                new GradientStop(mid, 0.42),
+                new GradientStop(bot, 1)
+            }
+        };
+        brush.Freeze();
+        return brush;
+    }
+
+    static LinearGradientBrush BevelEdge(bool light)
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+            GradientStops =
+            {
+                new GradientStop(Parse(light ? "#FFFFFFFF" : "#4DFFFFFF"), 0),
+                new GradientStop(Parse(light ? "#FFEDF0F5" : "#1AFFFFFF"), 0.45),
+                new GradientStop(Parse(light ? "#FFD0D7E1" : "#0A000000"), 1)
+            }
+        };
+        brush.Freeze();
+        return brush;
+    }
 }

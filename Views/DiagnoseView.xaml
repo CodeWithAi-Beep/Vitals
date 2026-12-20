@@ -321,7 +321,7 @@
                       <Grid Width="40" Height="40" VerticalAlignment="Top">
                         <Border x:Name="iconBg" CornerRadius="12" Background="{DynamicResource AccentSoft}" />
                         <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                   FontSize="16" Foreground="{DynamicResource AccentGrad}"
+                                   FontSize="16" Foreground="{DynamicResource AccentText}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Grid>
 
@@ -329,7 +329,7 @@
                         <Border x:Name="badge" CornerRadius="6" Padding="7,3" HorizontalAlignment="Left"
                                 Background="{DynamicResource AccentSoft}">
                           <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="9" FontWeight="SemiBold"
-                                     Foreground="{DynamicResource AccentGrad}" />
+                                     Foreground="{DynamicResource AccentText}" />
                         </Border>
 
                         <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="16"
@@ -386,9 +386,9 @@
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding Severity}" Value="attention">
                       <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource DangerGrad}" />
-                      <Setter TargetName="icon" Property="Foreground" Value="#1A0510" />
+                      <Setter TargetName="icon" Property="Foreground" Value="#07131E" />
                       <Setter TargetName="badge" Property="Background" Value="{DynamicResource DangerGrad}" />
-                      <Setter TargetName="badgeText" Property="Foreground" Value="#1A0510" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="#07131E" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Severity}" Value="notice">
                       <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />

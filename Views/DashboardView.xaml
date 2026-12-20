@@ -25,7 +25,7 @@
               </Grid.RenderTransform>
               <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                       BorderThickness="1" CornerRadius="19" Padding="{TemplateBinding Padding}"
-                      SnapsToDevicePixels="True">
+                      Effect="{DynamicResource SoftShadow}" SnapsToDevicePixels="True">
                 <Grid>
                   <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{DynamicResource SheenBrush}" Opacity="0.55" />
                   <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
@@ -83,6 +83,7 @@
       <Setter Property="CornerRadius" Value="11" />
       <Setter Property="BorderBrush" Value="{DynamicResource PlaqueEdge}" />
       <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Effect" Value="{DynamicResource SoftShadowSmall}" />
     </Style>
   </UserControl.Resources>
 
@@ -285,8 +286,8 @@
                 </Grid.RowDefinitions>
                 <Grid>
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AuxAmber}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="GPU" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AuxAmber}" />
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentGrad}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="GPU" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
                   </StackPanel>
                   <TextBlock x:Name="GpuPeak" Text="" Style="{StaticResource Muted}" FontSize="9.5"
                              VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -294,7 +295,7 @@
                 <TextBlock x:Name="GpuNow" Grid.Row="1" Text="—" Style="{StaticResource Metric}" FontSize="24" Margin="0,3,0,0" />
                 <controls:Sparkline x:Name="GpuSpark" Grid.Row="2" MaxValue="100" MinHeight="34" Margin="0,5,0,4"
                                     VerticalAlignment="Stretch"
-                                    LineBrush="{DynamicResource AuxAmber}" FillBrush="{DynamicResource GpuArea}" />
+                                    LineBrush="{DynamicResource AccentGrad}" FillBrush="{DynamicResource GpuArea}" />
                 <TextBlock Grid.Row="3" Text="graphics" Style="{StaticResource Muted}" FontSize="9.5" />
               </Grid>
             </Border>
@@ -342,8 +343,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource SafeSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource SafeBrush}"
+                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
@@ -362,8 +363,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource WarnSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource WarnBrush}"
+                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
@@ -382,8 +383,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource AuxVioletSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource AuxViolet}"
+                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
@@ -402,8 +403,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource AuxRoseSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource AuxRose}"
+                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
@@ -422,8 +423,8 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource AuxTealSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource AuxTeal}"
+                <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
@@ -460,8 +461,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Ellipse Fill="{DynamicResource AccentGrad}" Opacity="0.18" Margin="-6" />
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AccentGrad}">
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AccentGrad}"
+                    Effect="{DynamicResource SoftShadowAccent}">
               <TextBlock Text="&#xE950;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
@@ -482,9 +483,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Ellipse Fill="{DynamicResource AuxViolet}" Opacity="0.18" Margin="-6" />
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AuxViolet}">
-              <TextBlock Text="&#xE74D;" Style="{StaticResource GlyphDark}" />
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource NeutralSoft}">
+              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE74D;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
@@ -504,9 +504,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Ellipse Fill="{DynamicResource AuxTeal}" Opacity="0.18" Margin="-6" />
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AuxTeal}">
-              <TextBlock Text="&#xE9F5;" Style="{StaticResource GlyphDark}" />
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource NeutralSoft}">
+              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE9F5;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
@@ -526,9 +525,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Ellipse Fill="{DynamicResource AuxAmber}" Opacity="0.18" Margin="-6" />
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AuxAmber}">
-              <TextBlock Text="&#xE768;" Style="{StaticResource GlyphDark}" />
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource NeutralSoft}">
+              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE768;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
@@ -548,9 +546,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Ellipse Fill="{DynamicResource AuxRose}" Opacity="0.18" Margin="-6" />
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AuxRose}">
-              <TextBlock Text="&#xE7FC;" Style="{StaticResource GlyphDark}" />
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource NeutralSoft}">
+              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE7FC;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
@@ -627,9 +624,9 @@
             SnapsToDevicePixels="True">
       <Grid>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource AuxAmber}"
-                  BorderBrush="#55FFFFFF" BorderThickness="1" VerticalAlignment="Center">
-            <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="#06101F"
+          <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource AccentGrad}"
+                  BorderBrush="#40FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+            <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="#07131E"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <TextBlock Text="Tip: Boost parks background apps and releases them when you end the session."

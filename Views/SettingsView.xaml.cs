@@ -147,7 +147,7 @@ public partial class SettingsView : UserControl, IPage
         AdminText.Text = elevated ? "Elevated — full access" : "Limited mode";
         ElevateBtn.Visibility = elevated ? Visibility.Collapsed : Visibility.Visible;
 
-        PreviewCaption.Text = $"{ThemeManager.Current.Name} · {(ThemeManager.IsLight ? "Light glass" : "Dark glass")}";
+        PreviewCaption.Text = $"{ThemeManager.Current.Name} · {(ThemeManager.IsLight ? "Soft white" : "Soft black")}";
 
         SyncStartup();
         SyncSession();

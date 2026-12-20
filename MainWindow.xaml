@@ -23,38 +23,78 @@
   </shell:WindowChrome.WindowChrome>
 
   <Grid Background="{DynamicResource Bg}">
-    <!-- layered backdrop: aurora light fields, atmosphere and matte grain -->
+    <!-- clean soft-UI backdrop: flat soft black or soft white, no grain, no glow -->
     <Border Background="{DynamicResource BackdropGrad}" />
-    <Border Background="{DynamicResource AccentGlow}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource AuroraGlow}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource NebulaGlow}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource DawnGlow}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource CoolGlow}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource HorizonGlow}" IsHitTestVisible="False" />
-    <Border VerticalAlignment="Top" Height="300" Background="{DynamicResource TopWash}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource Vignette}" IsHitTestVisible="False" />
-    <Border Background="{DynamicResource NoiseBrush}" IsHitTestVisible="False" />
 
     <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="76" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- floating glass command deck (also the drag surface) -->
-      <Border x:Name="HeaderBar" Grid.Row="0" Margin="18,14,18,0" CornerRadius="22"
+      <!-- ============ LEFT ICON RAIL ============ -->
+      <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource Sidebar}"
+              BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,1,0" SnapsToDevicePixels="True">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="74" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <!-- brand mark, aligned with the top bar -->
+          <Grid Grid.Row="0" Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Margin="0,7,0,0">
+            <Border CornerRadius="13" Background="{DynamicResource AccentGrad}"
+                    BorderBrush="#40FFFFFF" BorderThickness="1" Effect="{DynamicResource SoftShadowAccent}">
+              <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="18"
+                         Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+
+          <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0">
+            <RadioButton x:Name="NavDashboard" Style="{StaticResource RailItem}" Tag="0" GroupName="Rail"
+                         Content="&#xE80F;" ToolTip="Dashboard" Click="Rail_Click" />
+            <RadioButton x:Name="NavMemory" Style="{StaticResource RailItem}" Tag="1" GroupName="Rail"
+                         Content="&#xE950;" ToolTip="Memory X-ray" Click="Rail_Click" />
+            <RadioButton x:Name="NavServices" Style="{StaticResource RailItem}" Tag="2" GroupName="Rail"
+                         Content="&#xE9F5;" ToolTip="Background services" Click="Rail_Click" />
+            <RadioButton x:Name="NavStartup" Style="{StaticResource RailItem}" Tag="3" GroupName="Rail"
+                         Content="&#xE768;" ToolTip="Startup apps" Click="Rail_Click" />
+            <RadioButton x:Name="NavCleanup" Style="{StaticResource RailItem}" Tag="4" GroupName="Rail"
+                         Content="&#xE74D;" ToolTip="Cleanup" Click="Rail_Click" />
+            <RadioButton x:Name="NavOptimize" Style="{StaticResource RailItem}" Tag="5" GroupName="Rail"
+                         Content="&#xE945;" ToolTip="Optimize" Click="Rail_Click" />
+            <RadioButton x:Name="NavGaming" Style="{StaticResource RailItem}" Tag="6" GroupName="Rail"
+                         Content="&#xE7FC;" ToolTip="Gaming mode" Click="Rail_Click" />
+            <RadioButton x:Name="NavDiagnose" Style="{StaticResource RailItem}" Tag="8" GroupName="Rail"
+                         Content="&#xE9D9;" ToolTip="Pulse" Click="Rail_Click" />
+            <RadioButton x:Name="NavHistory" Style="{StaticResource RailItem}" Tag="9" GroupName="Rail"
+                         Content="&#xE81C;" ToolTip="What changed?" Click="Rail_Click" />
+            <RadioButton x:Name="NavAntivirus" Style="{StaticResource RailItem}" Tag="10" GroupName="Rail"
+                         Content="&#xEA18;" ToolTip="Antivirus" Click="Rail_Click" />
+          </StackPanel>
+
+          <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,16">
+            <Border Width="28" Height="1" Background="{DynamicResource Hairline}" Margin="0,0,0,12" />
+            <RadioButton x:Name="NavSettings" Style="{StaticResource RailItem}" Tag="7" GroupName="Rail"
+                         Content="&#xE713;" ToolTip="Settings" Click="Rail_Click" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- floating glass command bar (also the drag surface) -->
+      <Border x:Name="HeaderBar" Grid.Column="1" Grid.Row="0" Margin="18,14,18,0" CornerRadius="22"
               Background="{DynamicResource HeaderGlass}" BorderBrush="{DynamicResource CardEdge}"
-              BorderThickness="1" SnapsToDevicePixels="True"
+              BorderThickness="1" Effect="{DynamicResource SoftShadow}" SnapsToDevicePixels="True"
               PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown">
         <Grid>
-          <Border Height="1.5" VerticalAlignment="Top" Margin="34,0" CornerRadius="1"
-                  Background="{DynamicResource AccentLine}" Opacity="0.85" IsHitTestVisible="False" />
-          <Border Width="220" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center"
-                  Margin="8,0,0,0" IsHitTestVisible="False" Opacity="0.55"
-                  Background="{DynamicResource AccentHalo}" />
           <Grid Margin="16,9,10,9">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -62,29 +102,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Grid Width="40" Height="40">
-              <Ellipse Width="40" Height="40" Fill="{DynamicResource AccentHalo}" Opacity="0.95" />
-              <Border Margin="1,3,0,0" CornerRadius="13" Background="#66000000" />
-              <Border CornerRadius="13" Background="{DynamicResource AccentGrad}"
-                      BorderBrush="#66FFFFFF" BorderThickness="1">
-                <Grid>
-                  <Border CornerRadius="12" Margin="1" BorderBrush="#3DFFFFFF" BorderThickness="1" />
-                  <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#8CFFFFFF" />
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="18"
-                             Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Grid>
-              </Border>
-            </Grid>
-            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="VITALS" FontFamily="{StaticResource DisplayFont}" FontSize="17.5" FontWeight="Bold" />
-              <TextBlock Text="SMART PC CARE" FontSize="8.5" Foreground="{DynamicResource TextDim}" Margin="0,1,0,0" />
-            </StackPanel>
-          </StackPanel>
-
-          <Border Grid.Column="1" Width="1" Background="{DynamicResource Hairline}" Margin="20,4,20,4" />
-
-          <StackPanel x:Name="HeaderTitleBlock" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0">
+          <StackPanel x:Name="HeaderTitleBlock" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
             <StackPanel.RenderTransform>
               <TranslateTransform x:Name="HeaderTitleShift" Y="0" />
             </StackPanel.RenderTransform>
@@ -99,7 +117,7 @@
           </StackPanel>
 
           <!-- security shortcut: kept outside the tool rail so its measured width stays stable -->
-          <Border Grid.Column="3" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource AccentSoft}"
+          <Border Grid.Column="2" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource AccentSoft}"
                   BorderThickness="1" CornerRadius="15" Padding="2" Margin="0,0,10,0" VerticalAlignment="Center">
             <Button x:Name="AntivirusBtn" Style="{StaticResource ToolBtn}"
                     ToolTip="Antivirus - protection status, scans, controls and install watch" Click="Antivirus_Click">
@@ -110,7 +128,7 @@
             </Button>
           </Border>
 
-          <StackPanel x:Name="ChipRow" Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel x:Name="ChipRow" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="BackBtn" Style="{StaticResource ToolBtn}" Visibility="Collapsed"
                     ToolTip="Back to the dashboard" Click="Home_Click">
               <StackPanel Orientation="Horizontal">
@@ -161,7 +179,7 @@
           </StackPanel>
 
           <!-- compact window controls: minimize and close only; Vitals stays windowed -->
-          <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
             <Border Width="1" Height="20" Background="{DynamicResource Hairline}" Margin="0,0,10,0"
                     VerticalAlignment="Center" />
             <Button x:Name="MinimizeBtn" Style="{StaticResource WinBtn}" ToolTip="Minimize"
@@ -178,27 +196,26 @@
       </Border>
 
       <!-- pages (created lazily on first visit to keep the footprint low) -->
-      <Grid x:Name="PageHost" Grid.Row="1" Margin="20,12,20,18">
+      <Grid x:Name="PageHost" Grid.Column="1" Grid.Row="1" Margin="20,12,20,18">
         <views:DashboardView x:Name="DashboardPage" />
       </Grid>
 
-      <Border x:Name="ToastHost" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+      <Border x:Name="ToastHost" Grid.Column="1" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
               Margin="0,0,0,22" Background="{DynamicResource CardGrad}" BorderBrush="{DynamicResource CardEdge}"
-              BorderThickness="1" CornerRadius="14" Padding="16,10" Opacity="0" IsHitTestVisible="False">
+              BorderThickness="1" CornerRadius="14" Padding="16,10" Opacity="0" IsHitTestVisible="False"
+              Effect="{DynamicResource SoftShadow}">
         <Border.RenderTransform>
           <TranslateTransform x:Name="ToastShift" Y="0" />
         </Border.RenderTransform>
-        <Grid>
-          <Border Height="1" VerticalAlignment="Top" Margin="14,0" Background="{DynamicResource AccentLine}" Opacity="0.8" />
-          <StackPanel Orientation="Horizontal">
-            <Ellipse x:Name="ToastDot" Width="8" Height="8" Fill="{DynamicResource SafeBrush}" VerticalAlignment="Center" />
-            <TextBlock x:Name="ToastText" Margin="9,0,0,0" FontSize="12.5" />
-          </StackPanel>
-        </Grid>
+        <StackPanel Orientation="Horizontal">
+          <Ellipse x:Name="ToastDot" Width="8" Height="8" Fill="{DynamicResource SafeBrush}" VerticalAlignment="Center" />
+          <TextBlock x:Name="ToastText" Margin="9,0,0,0" FontSize="12.5" />
+        </StackPanel>
       </Border>
 
       <!-- subtle bottom-right resize affordance; edges and corners resize too -->
-      <Border x:Name="ResizeGrip" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+      <Border x:Name="ResizeGrip" Grid.Column="1" Grid.Row="1" Width="22" Height="22"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom"
               Margin="0,0,2,2" Background="Transparent" Cursor="SizeNWSE" Panel.ZIndex="5"
               shell:WindowChrome.ResizeGripDirection="BottomRight" ToolTip="Drag to resize">
         <Border.Style>
@@ -223,12 +240,10 @@
       </Border>
 
       <!-- command palette (Ctrl+K) -->
-      <Grid x:Name="PaletteHost" Grid.RowSpan="2" Panel.ZIndex="60" Visibility="Collapsed"
-            Background="#A6000000" MouseDown="PaletteBackdrop_MouseDown">
-        <Border Background="{DynamicResource AccentGlow}" Opacity="0.55" IsHitTestVisible="False" />
-        <Border Background="{DynamicResource NoiseBrush}" IsHitTestVisible="False" />
+      <Grid x:Name="PaletteHost" Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="60" Visibility="Collapsed"
+            Background="#B3000000" MouseDown="PaletteBackdrop_MouseDown">
         <Grid x:Name="PaletteBox" Width="600" HorizontalAlignment="Center" VerticalAlignment="Top"
-              Margin="0,92,0,0" RenderTransformOrigin="0.5,0">
+              Margin="0,104,0,0" RenderTransformOrigin="0.5,0">
           <Grid.RenderTransform>
             <TranslateTransform x:Name="PaletteShift" Y="0" />
           </Grid.RenderTransform>
@@ -236,7 +251,7 @@
           <Border CornerRadius="34" Margin="-18,-12,-18,-34" Background="#1F000000" IsHitTestVisible="False" />
           <Border CornerRadius="28" Margin="-9,-6,-9,-18" Background="#30000000" IsHitTestVisible="False" />
           <Border x:Name="PalettePanel" Background="{DynamicResource CardGrad}" BorderBrush="{DynamicResource CardEdge}"
-                  BorderThickness="1" CornerRadius="22" Padding="18,16">
+                  BorderThickness="1" CornerRadius="22" Padding="18,16" Effect="{DynamicResource SoftShadow}">
           <StackPanel>
             <Grid Margin="4,0,2,10">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

@@ -50,11 +50,11 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid Width="42" Height="42" VerticalAlignment="Center">
-              <Border CornerRadius="13" Background="#55000000" Margin="2,3,0,0" />
               <Border CornerRadius="13" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                      Effect="{DynamicResource SoftShadowSmall}"
                       Background="{DynamicResource AccentSoft}">
                 <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="17"
-                           Foreground="{DynamicResource AccentGrad}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
             </Grid>
             <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
@@ -86,56 +86,56 @@
             <StackPanel Grid.Column="1">
               <TextBlock Text="ACCENT" Style="{StaticResource Label}" Margin="0,0,0,8" />
               <StackPanel x:Name="ThemeRow" Orientation="Horizontal">
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="aurora" Click="Theme_Click" ToolTip="Aurora — mint and indigo">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="aurora" Click="Theme_Click" ToolTip="Sky - Soft sky blue">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#2FE0C8" /><GradientStop Color="#7C8CF8" Offset="1" />
+                        <GradientStop Color="#7DC4FF" /><GradientStop Color="#A8DAFF" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
                 </RadioButton>
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="ocean" Click="Theme_Click" ToolTip="Ocean — sky and cobalt">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="ocean" Click="Theme_Click" ToolTip="Cobalt - Clear cobalt blue">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#38BDF8" /><GradientStop Color="#6366F1" Offset="1" />
+                        <GradientStop Color="#5F9DFF" /><GradientStop Color="#8AB9FF" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
                 </RadioButton>
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="violet" Click="Theme_Click" ToolTip="Violet — lilac and rose">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="violet" Click="Theme_Click" ToolTip="Lilac - Quiet lilac">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#C084FC" /><GradientStop Color="#F472B6" Offset="1" />
+                        <GradientStop Color="#B29CFF" /><GradientStop Color="#CDBDFF" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
                 </RadioButton>
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="ember" Click="Theme_Click" ToolTip="Ember — amber and coral">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="ember" Click="Theme_Click" ToolTip="Amber - Warm soft amber">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#FBBF24" /><GradientStop Color="#FB7185" Offset="1" />
+                        <GradientStop Color="#F0BE71" /><GradientStop Color="#FFD79B" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
                 </RadioButton>
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="forest" Click="Theme_Click" ToolTip="Forest — leaf and teal">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="forest" Click="Theme_Click" ToolTip="Sage - Calm sage green">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#4ADE80" /><GradientStop Color="#22D3EE" Offset="1" />
+                        <GradientStop Color="#70D2B6" /><GradientStop Color="#9AE3CE" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
                 </RadioButton>
-                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="steel" Click="Theme_Click" ToolTip="Steel — ice and graphite">
+                <RadioButton GroupName="theme" Style="{StaticResource ThemeSwatch}" Tag="steel" Click="Theme_Click" ToolTip="Steel - Cool pale steel">
                   <Border Width="18" Height="18" CornerRadius="9">
                     <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#A5B4FC" /><GradientStop Color="#67E8F9" Offset="1" />
+                        <GradientStop Color="#B4C5D9" /><GradientStop Color="#D1DDEB" Offset="1" />
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
@@ -166,7 +166,7 @@
                 <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource AccentGrad}"
                         BorderBrush="#55FFFFFF" BorderThickness="1">
                   <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                             Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                             Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock Text="VITALS" FontSize="10" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
               </StackPanel>
@@ -195,7 +195,7 @@
               <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="Everything looks healthy" FontFamily="{StaticResource DisplayFont}"
                            FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="PreviewCaption" Text="Aurora · Dark glass" Style="{StaticResource Muted}"
+                <TextBlock x:Name="PreviewCaption" Text="Sky · Soft black" Style="{StaticResource Muted}"
                            FontSize="10.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
 
                 <Grid Margin="0,12,0,0">
@@ -204,9 +204,9 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="34" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="CPU" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="CPU" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
                   <controls:Meter Grid.Column="1" Value="18" Height="5" Margin="8,0" VerticalAlignment="Center"
-                                  TrackBrush="{DynamicResource TrackBrush}" FillBrush="{DynamicResource SafeBrush}" />
+                                  TrackBrush="{DynamicResource TrackBrush}" FillBrush="{DynamicResource AccentGrad}" />
                   <TextBlock Grid.Column="2" Text="18%" FontSize="10" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
@@ -217,7 +217,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="34" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGrad}" VerticalAlignment="Center" />
+                  <TextBlock Text="RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
                   <controls:Meter Grid.Column="1" Value="61" Height="5" Margin="8,0" VerticalAlignment="Center"
                                   TrackBrush="{DynamicResource TrackBrush}" FillBrush="{DynamicResource AccentGrad}" />
                   <TextBlock Grid.Column="2" Text="61%" FontSize="10" Foreground="{DynamicResource TextMuted}"
@@ -240,11 +240,11 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
-          <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                       Foreground="{DynamicResource AccentGrad}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                       Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
         </Grid>
 
@@ -295,8 +295,8 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
-          <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource SafeSoft}">
             <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -336,8 +336,8 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
-          <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -377,11 +377,11 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
-          <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                       Foreground="{DynamicResource AccentGrad}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                       Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
         </Grid>
 
@@ -434,8 +434,8 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="38" Height="38" VerticalAlignment="Top">
-            <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
             <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                    Effect="{DynamicResource SoftShadowSmall}"
                     Background="{DynamicResource NeutralSoft}">
               <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -484,11 +484,11 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="38" Height="38" VerticalAlignment="Top">
-            <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
             <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                    Effect="{DynamicResource SoftShadowSmall}"
                     Background="{DynamicResource AccentSoft}">
               <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                         Foreground="{DynamicResource AccentGrad}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                         Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="14,0,0,0">
@@ -544,8 +544,8 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
-          <Border CornerRadius="11" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource NeutralSoft}">
             <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -611,8 +611,8 @@
         </Grid.ColumnDefinitions>
 
         <Grid Width="34" Height="34" VerticalAlignment="Center">
-          <Border CornerRadius="10" Background="#55000000" Margin="2,3,0,0" />
           <Border CornerRadius="10" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource SafeSoft}">
             <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="14"
                        Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />

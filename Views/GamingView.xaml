@@ -68,7 +68,7 @@
               <Ellipse Fill="{DynamicResource AccentHalo}" Margin="-14" Opacity="0.9" />
               <Border CornerRadius="16" Background="{DynamicResource AccentGrad}" />
               <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="25"
-                         Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                         Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
 
             <StackPanel Grid.Column="1" Margin="16,0,18,0" VerticalAlignment="Center">

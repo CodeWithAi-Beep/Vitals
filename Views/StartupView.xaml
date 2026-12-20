@@ -23,7 +23,7 @@
             <Ellipse Fill="{DynamicResource AccentHalo}" Margin="-12" Opacity="0.9" IsHitTestVisible="False" />
             <Border Style="{StaticResource HeroPlaque}">
               <Grid>
-                <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#70FFFFFF" />
+                <Border Height="1" VerticalAlignment="Top" Margin="8,0" Background="#40FFFFFF" />
                 <TextBlock Text="&#xE768;" Style="{StaticResource HeroGlyph}" />
               </Grid>
             </Border>
