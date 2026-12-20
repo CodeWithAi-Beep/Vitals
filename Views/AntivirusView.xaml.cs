@@ -99,8 +99,8 @@ public partial class AntivirusView : UserControl, IPage
     void PlayEntrance()
     {
         if (!IsVisible) return;
-        Motion.PlayEntrance(45, 140, 300, 12, AntivirusHero, ScanCard, TilesHost, ChecklistCard, ActivityCard);
-        Motion.PlayEntrance(60, 160, 280, 10, IntrusionCard, ProtectionCard, NoteCard);
+        Motion.PlayEntrance(45, 130, 290, 11, AntivirusHero, ProtectionCard, ScanCard);
+        Motion.PlayEntrance(55, 160, 280, 10, TilesHost, DetailsCard, NoteCard);
     }
 
     async Task RefreshAsync()
@@ -160,6 +160,8 @@ public partial class AntivirusView : UserControl, IPage
         ActivityEmpty.Visibility = Visibility.Visible;
         ActivityEmptyTitle.Text = "Status unavailable";
         ActivityEmptyText.Text = "Vitals could not read protection records just now.";
+        ChecksTabCount.Text = "—";
+        ActivityTabCount.Text = "0";
     }
 
     void Bind(AntivirusSnapshot snap)
@@ -174,6 +176,8 @@ public partial class AntivirusView : UserControl, IPage
         StatusTiles.ItemsSource = snap.Tiles;
         CheckList.ItemsSource = snap.Checks;
         ChecksSummary.Text = BuildChecksSummary(snap);
+        SetTabPill(ChecksTabPill, ChecksTabCount, snap.Checks.Count, snap.WarnCount > 0);
+        SetTabPill(ActivityTabPill, ActivityTabCount, snap.Activity.Count, false);
 
         ActivitySummary.Text = snap.ActivitySummary ?? "";
         ActivitySummary.Visibility = snap.Activity.Count > 0 || !snap.ActivityKnown
@@ -191,7 +195,7 @@ public partial class AntivirusView : UserControl, IPage
                 : "Vitals could not read protection history just now.";
         }
 
-        LimitNote.Text = "Vitals never deletes files or uploads anything. Protection runs on this PC when you ask, or quietly for a new install while Install watch is on, and your last report stays on this PC.";
+        LimitNote.Text = "Vitals never deletes files or uploads anything. Scans run only when you ask, or quietly for a new install while Install watch is on. Your last report stays on this PC.";
 
         if (snap.Elevated)
         {
@@ -221,6 +225,23 @@ public partial class AntivirusView : UserControl, IPage
         if (limited > 0) parts.Add($"{limited} needs administrator");
         if (unknown > 0) parts.Add($"{unknown} unknown");
         return string.Join(" · ", parts);
+    }
+
+    static void SetTabPill(Border pill, TextBlock count, int value, bool alert)
+    {
+        if (pill == null || count == null) return;
+        count.Text = value.ToString();
+        pill.SetResourceReference(Border.BackgroundProperty, alert ? "WarnSoft" : "NeutralSoft");
+        count.SetResourceReference(TextBlock.ForegroundProperty, alert ? "WarnBrush" : "TextMuted");
+    }
+
+    void DetailTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ChecklistCard == null || IntrusionCard == null || ActivityCard == null) return;
+        string tab = (sender as FrameworkElement)?.Tag as string ?? "checks";
+        ChecklistCard.Visibility = tab == "checks" ? Visibility.Visible : Visibility.Collapsed;
+        IntrusionCard.Visibility = tab == "watch" ? Visibility.Visible : Visibility.Collapsed;
+        ActivityCard.Visibility = tab == "activity" ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void ApplyStatusTone(string tone)
@@ -594,6 +615,8 @@ public partial class AntivirusView : UserControl, IPage
         IntrusionPillText.SetResourceReference(TextBlock.ForegroundProperty, ink);
         IntrusionList.ItemsSource = null;
         IntrusionList.ItemsSource = snap.Items;
+        SetTabPill(WatchTabPill, WatchTabCount, snap.Items?.Count ?? 0,
+            snap.Items != null && snap.Items.Any(i => i.State == "review"));
     }
 
     // -------------------------------------------------------- protection controls

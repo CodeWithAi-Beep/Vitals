@@ -4,12 +4,60 @@
              FontFamily="{StaticResource UIFont}"
              Foreground="{DynamicResource Text}">
 
+  <UserControl.Resources>
+    <!-- One shield row: lights up softly on hover so each switch feels clickable. -->
+    <Style x:Key="ShieldRow" TargetType="Border">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="9,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Hover}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Compact segmented tab used by the details card. -->
+    <Style x:Key="DetailTab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+      <Setter Property="FontSize" Value="10.8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="pill" CornerRadius="10" Padding="11,6"
+                    Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                    BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="pill" Property="Background" Value="{DynamicResource Hover}" />
+                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource CardEdge}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource AccentGrad}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
   <ScrollViewer x:Name="AntivirusScroll" VerticalScrollBarVisibility="Auto"
                 HorizontalScrollBarVisibility="Disabled">
     <StackPanel x:Name="AntivirusBody" Margin="0,0,0,0">
 
-      <!-- hero: who is guarding the PC, in plain words -->
-      <Border x:Name="AntivirusHero" Style="{StaticResource Card}" Padding="22,14,22,13">
+      <!-- ================= HERO: status in one calm line ================= -->
+      <Border x:Name="AntivirusHero" Style="{StaticResource Card}" Padding="22,14,22,14">
         <Grid>
           <Border Background="{DynamicResource AccentGlow}" CornerRadius="17" Opacity="0.38"
                   Margin="-1" IsHitTestVisible="False" />
@@ -20,19 +68,18 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- large layered shield plaque -->
-            <Grid Width="64" Height="66" VerticalAlignment="Center" Margin="0,0,16,0">
-              <Ellipse Width="92" Height="92" Fill="{DynamicResource AccentHalo}" Opacity="0.75"
+            <Grid Width="62" Height="64" VerticalAlignment="Center" Margin="0,0,16,0">
+              <Ellipse Width="88" Height="88" Fill="{DynamicResource AccentHalo}" Opacity="0.75"
                        IsHitTestVisible="False" />
-              <Border Width="58" Height="58" CornerRadius="18" Background="#4D000000"
+              <Border Width="56" Height="56" CornerRadius="17" Background="#4D000000"
                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="2,4,0,0" />
-              <Border Width="58" Height="58" CornerRadius="18" Background="{DynamicResource AccentGrad}"
+              <Border Width="56" Height="56" CornerRadius="17" Background="{DynamicResource AccentGrad}"
                       BorderBrush="#66FFFFFF" BorderThickness="1" VerticalAlignment="Center"
                       HorizontalAlignment="Center">
                 <Grid>
-                  <Border CornerRadius="17" Margin="1" BorderBrush="#3DFFFFFF" BorderThickness="1" />
+                  <Border CornerRadius="16" Margin="1" BorderBrush="#3DFFFFFF" BorderThickness="1" />
                   <Border Height="1" VerticalAlignment="Top" Margin="10,0" Background="#8CFFFFFF" />
-                  <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="25"
+                  <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="24"
                              Foreground="#04120F" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
               </Border>
@@ -41,7 +88,7 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
               <StackPanel Orientation="Horizontal">
                 <Border Style="{StaticResource SectionTick}" />
-                <TextBlock Text="VITALS SHIELD · LIVE STATUS" Style="{StaticResource SectionLabel}"
+                <TextBlock Text="VITALS SHIELD" Style="{StaticResource SectionLabel}"
                            VerticalAlignment="Center" />
                 <Border x:Name="StatusChip" Background="{DynamicResource SafeSoft}" CornerRadius="7"
                         Padding="8,3" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -56,23 +103,23 @@
 
               <TextBlock x:Name="HeroHeadline" Text="Reading protection status..."
                          FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
-                         Margin="0,7,0,0" TextTrimming="CharacterEllipsis" />
-              <TextBlock x:Name="HeroSummary" Text="Vitals is checking how this PC is protected. Status stays read-only until you choose a change."
-                         Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="760"
-                         HorizontalAlignment="Left" Margin="0,4,0,0" LineHeight="17" />
+                         Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="HeroSummary" Text="Vitals is checking how this PC is protected. Nothing changes until you choose it."
+                         Style="{StaticResource Muted}" FontSize="11.8" TextWrapping="Wrap" MaxWidth="780"
+                         HorizontalAlignment="Left" Margin="0,3,0,0" LineHeight="16.5" />
 
-              <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+              <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                 <Border Width="14" Height="2" CornerRadius="1" Background="{DynamicResource AccentGrad}"
                         VerticalAlignment="Center" Margin="0,0,7,0" />
-                <TextBlock x:Name="LastCheckedText" Text="" Style="{StaticResource Muted}" FontSize="10.8" />
-                <TextBlock x:Name="EngineText" Text="" Style="{StaticResource Muted}" FontSize="10.8"
+                <TextBlock x:Name="LastCheckedText" Text="" Style="{StaticResource Muted}" FontSize="10.4" />
+                <TextBlock x:Name="EngineText" Text="" Style="{StaticResource Muted}" FontSize="10.4"
                            Margin="12,0,0,0" />
               </StackPanel>
             </StackPanel>
 
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="128">
-              <Button x:Name="RefreshNowBtn" Style="{StaticResource PrimaryBtn}" Padding="15,9" FontSize="12"
-                      Click="RefreshNow_Click" ToolTip="Read protection status again">
+            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+              <Button x:Name="RefreshNowBtn" Style="{StaticResource GhostBtn}" Padding="14,9" FontSize="11.8"
+                      Click="RefreshNow_Click" ToolTip="Read protection status again (reads only)">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="{StaticResource IconFont}"
                              FontSize="12" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
@@ -84,434 +131,646 @@
                              VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <TextBlock Text="Reads status only" Style="{StaticResource Muted}" FontSize="10"
-                         HorizontalAlignment="Center" Margin="0,6,0,0" />
             </StackPanel>
           </Grid>
         </Grid>
       </Border>
 
-      <!-- scan + unified report: Defender does the scanning, Vitals adds read-only deep checks -->
-      <Border x:Name="ScanCard" Style="{StaticResource Card}" Padding="20,14,20,14" Margin="0,10,0,0">
-        <StackPanel>
-          <Grid>
-            <StackPanel Orientation="Horizontal">
-              <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="SCAN THIS PC" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-              <Border x:Name="ScanChip" Background="{DynamicResource NeutralSoft}" CornerRadius="7" Padding="8,3"
-                      Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="ScanChipText" Text="READY" FontSize="8.4" FontWeight="SemiBold"
+      <!-- ================= COMMAND ROW: shields on the left, scan on the right ================= -->
+      <Grid x:Name="AntivirusTopRow" Margin="0,10,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.12*" />
+          <ColumnDefinition Width="14" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- interactive protection shields: the main control surface -->
+        <Border x:Name="ProtectionCard" Grid.Column="0" Style="{StaticResource Card}" Padding="20,15,20,15">
+          <StackPanel>
+            <Grid Margin="1,0,1,0">
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource SectionTick}" />
+                <TextBlock Text="PROTECTION SHIELDS" Style="{StaticResource SectionLabel}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+              <Border x:Name="ProtectionAdminChip" Background="{DynamicResource NeutralSoft}"
+                      CornerRadius="7" Padding="7,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock x:Name="ProtectionAdminText" Text="NEEDS ADMIN" FontSize="8" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextMuted}" />
               </Border>
+            </Grid>
+
+            <TextBlock x:Name="ProtectionSummary" Text="Reading protection controls..."
+                       Style="{StaticResource Muted}" FontSize="10.8" TextWrapping="Wrap"
+                       Margin="1,7,0,0" LineHeight="14.5" />
+
+            <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                    BorderThickness="1" CornerRadius="14" Padding="4,4,4,3" Margin="0,9,0,0">
+              <ItemsControl x:Name="ProtectionList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource ShieldRow}">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Width="30" Height="30" VerticalAlignment="Center">
+                          <Border x:Name="iconBg" CornerRadius="9" Background="{DynamicResource SafeSoft}" />
+                          <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                     FontSize="12.5" Foreground="{DynamicResource SafeBrush}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" FontSize="11.8" FontWeight="SemiBold"
+                                     TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.9"
+                                     TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.4" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock x:Name="stateText" Text="On" FontSize="9.4" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center"
+                                     Margin="0,0,9,0" />
+                          <ToggleButton Style="{StaticResource Switch}"
+                                        IsChecked="{Binding On, Mode=OneWay}" Tag="{Binding Key}"
+                                        Click="ProtectionToggle_Click" VerticalAlignment="Center"
+                                        IsEnabled="{Binding CanChange}" ToolTip="{Binding ActionHint}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding State}" Value="off">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                        <Setter TargetName="stateText" Property="Text" Value="Off" />
+                        <Setter TargetName="stateText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding State}" Value="unknown">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                        <Setter TargetName="stateText" Property="Text" Value="Unknown" />
+                        <Setter TargetName="stateText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+
+            <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,10,0,9" />
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="UpdateDefsBtn" Style="{StaticResource GhostBtn}" Padding="10,6" FontSize="10.4"
+                        Click="UpdateDefs_Click" ToolTip="Refresh the threat definitions used by the shields">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                               Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="UpdateDefsText" Text="Update definitions" Margin="6,0,0,0"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="OpenSecurityBtn" Style="{StaticResource GhostBtn}" Padding="10,6" FontSize="10.4"
+                        Margin="6,0,0,0" Click="OpenSecurity_Click"
+                        ToolTip="Open the system's own protection settings for tamper protection and exclusions">
+                  <TextBlock Text="System settings" VerticalAlignment="Center" />
+                </Button>
+                <Button x:Name="HistoryBtn" Content="History" Style="{StaticResource GhostBtn}"
+                        Padding="10,6" FontSize="10.4" Margin="6,0,0,0" Click="History_Click"
+                        ToolTip="Open the change timeline" />
+              </StackPanel>
+              <TextBlock x:Name="ProtectionFoot" Grid.Column="1" Text="" Style="{StaticResource Muted}"
+                         FontSize="9.2" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center"
+                         Margin="10,0,0,0" LineHeight="12.5" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- right column: scan actions + install watch + good-to-know -->
+        <StackPanel Grid.Column="2">
+          <Border x:Name="ScanCard" Style="{StaticResource Card}" Padding="20,15,20,15">
+            <StackPanel>
+              <Grid>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="SCAN THIS PC" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border x:Name="ScanChip" Background="{DynamicResource NeutralSoft}" CornerRadius="7"
+                        Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <TextBlock x:Name="ScanChipText" Text="READY" FontSize="8.4" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextMuted}" />
+                </Border>
+              </Grid>
+
+              <TextBlock x:Name="ScanHint" Style="{StaticResource Muted}" FontSize="10.4" TextWrapping="Wrap"
+                         Margin="1,8,0,0" LineHeight="14.5"
+                         Text="Quick scan checks the places malware usually hides. Full scan checks every file and can take an hour or more. Anything found is handled by Windows protection — Vitals never deletes files itself." />
+
+              <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="QuickScanBtn" Grid.Column="0" Style="{StaticResource PrimaryBtn}"
+                        Padding="9,8" FontSize="11.3" HorizontalAlignment="Stretch" Click="QuickScan_Click"
+                        ToolTip="Check the places malware usually hides">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Quick scan" Margin="6,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="FullScanBtn" Grid.Column="1" Style="{StaticResource GhostBtn}"
+                        Padding="9,8" FontSize="11.3" Margin="8,0,0,0" HorizontalAlignment="Stretch"
+                        Click="FullScan_Click"
+                        ToolTip="Check every file on this PC (can take an hour or more)">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Full scan" Margin="6,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="FolderScanBtn" Grid.Column="2" Style="{StaticResource GhostBtn}"
+                        Padding="9,8" FontSize="11.3" Margin="8,0,0,0" HorizontalAlignment="Stretch"
+                        Click="FolderScan_Click" ToolTip="Choose one folder to check">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Scan folder…" Margin="6,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
+              <!-- background install watch: on by default while Vitals is running -->
+              <Border x:Name="GuardStrip" Background="{DynamicResource InsetGrad}"
+                      BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="11"
+                      Padding="10,6" Margin="0,10,0,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid Width="24" Height="24" VerticalAlignment="Center">
+                    <Border x:Name="GuardPlaque" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
+                    <TextBlock x:Name="GuardGlyph" Text="&#xEA18;" FontFamily="{StaticResource IconFont}"
+                               FontSize="11" Foreground="{DynamicResource SafeBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Grid>
+                  <StackPanel Grid.Column="1" Margin="9,0,8,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="GuardText" Text="Install watch is on" FontSize="10.6" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="GuardSub" Text="While Vitals is running, new installs are checked quietly by Vitals Shield."
+                               Style="{StaticResource Muted}" FontSize="9.8" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <Button x:Name="GuardSettingsBtn" Grid.Column="2" Content="Settings" Style="{StaticResource GhostBtn}"
+                          Padding="9,4" FontSize="10" VerticalAlignment="Center" Click="Settings_Click"
+                          ToolTip="Turn background install checks on or off in Settings" />
+                </Grid>
+              </Border>
+
+              <!-- live scan progress (no percentage is reported, so Vitals shows elapsed time and the current step) -->
+              <Border x:Name="ScanRunningPanel" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
+                      BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="12,10"
+                      Margin="0,10,0,0">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                      <TextBlock x:Name="ScanRunningTitle" Text="Scan in progress" FontSize="12" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="ScanPhaseText" Text="Starting protection..." Style="{StaticResource Muted}"
+                                 FontSize="10.4" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock x:Name="ScanElapsedText" Text="Elapsed 0:00" Style="{StaticResource Muted}"
+                                 FontSize="10.4" VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <Button x:Name="CancelScanBtn" Style="{StaticResource GhostBtn}" Padding="10,5" FontSize="10.6"
+                              Click="CancelScan_Click"
+                              ToolTip="Stop the scan — protection stops too, and nothing else is changed">
+                        <TextBlock x:Name="CancelScanText" Text="Cancel scan" VerticalAlignment="Center" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                  <Border x:Name="ScanBarTrack" Height="4" CornerRadius="2" Background="{DynamicResource TrackBrush}"
+                          Margin="0,10,0,0" ClipToBounds="True" SizeChanged="ScanBarTrack_SizeChanged">
+                    <Border x:Name="ScanBarGlow" Width="190" HorizontalAlignment="Left" CornerRadius="2"
+                            Background="{DynamicResource AccentGrad}">
+                      <Border.RenderTransform>
+                        <TranslateTransform x:Name="ScanBarShift" X="-220" />
+                      </Border.RenderTransform>
+                    </Border>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- empty report placeholder -->
+              <Border x:Name="ScanEmptyPanel" Background="{DynamicResource InsetGrad}"
+                      BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="12"
+                      Padding="11,9" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <Grid Width="28" Height="28" VerticalAlignment="Center">
+                    <Border CornerRadius="9" Background="{DynamicResource AccentSoft}" />
+                    <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="12.5"
+                               Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                  </Grid>
+                  <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="No scans yet" FontSize="11.4" FontWeight="SemiBold" />
+                    <TextBlock Text="Your latest report and deep checks will appear here after the first scan."
+                               Style="{StaticResource Muted}" FontSize="10.1" Margin="0,1,0,0" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
             </StackPanel>
-            <TextBlock Text="Vitals Shield · on request or for new installs" Style="{StaticResource Muted}" FontSize="10.2"
-                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Border>
+
+          <!-- what Vitals can and cannot see -->
+          <Border x:Name="NoteCard" Style="{StaticResource Card}" Padding="18,14" Margin="0,10,0,0">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource SectionTick}" />
+                <TextBlock x:Name="NoteTitle" Text="GOOD TO KNOW" Style="{StaticResource SectionLabel}"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="LimitNote" Text="" Style="{StaticResource Muted}" FontSize="10.4"
+                         TextWrapping="Wrap" Margin="0,7,0,0" LineHeight="14.5" />
+              <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                      BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,8,0,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid Width="26" Height="26" VerticalAlignment="Top">
+                    <Border CornerRadius="8" Background="{DynamicResource AccentSoft}" />
+                    <TextBlock x:Name="NoteGlyph" Text="&#xE72E;" FontFamily="{StaticResource IconFont}"
+                               FontSize="11.5" Foreground="{DynamicResource AccentText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Grid>
+                  <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                    <TextBlock x:Name="AdminNoteTitle" Text="NEEDS ADMINISTRATOR" Style="{StaticResource Label}"
+                               FontSize="8.6" />
+                    <TextBlock x:Name="AdminNoteText" Text="" Style="{StaticResource Muted}" FontSize="10"
+                               TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="14" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <!-- ================= SCAN REPORT: full width, only when a scan has run ================= -->
+      <Border x:Name="ScanReportPanel" Visibility="Collapsed" Style="{StaticResource Card}"
+              Padding="18,14" Margin="0,10,0,0">
+        <StackPanel>
+          <Grid Margin="1,0,1,0">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="LATEST SCAN REPORT" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+            </StackPanel>
           </Grid>
 
-          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <Button x:Name="QuickScanBtn" Style="{StaticResource PrimaryBtn}" Padding="14,8" FontSize="11.8"
-                    Click="QuickScan_Click" ToolTip="Check the places malware usually hides">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
-                <TextBlock Text="Quick scan" Margin="7,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="FullScanBtn" Style="{StaticResource GhostBtn}" Padding="13,8" FontSize="11.8"
-                    Margin="8,0,0,0" Click="FullScan_Click"
-                    ToolTip="Check every file on this PC (can take an hour or more)">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
-                <TextBlock Text="Full scan" Margin="7,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button x:Name="FolderScanBtn" Style="{StaticResource GhostBtn}" Padding="13,8" FontSize="11.8"
-                    Margin="8,0,0,0" Click="FolderScan_Click"
-                    ToolTip="Choose one folder to check">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
-                <TextBlock Text="Scan a folder…" Margin="7,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-
-          <TextBlock x:Name="ScanHint" Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap"
-                     Margin="0,8,0,0" LineHeight="14"
-                     Text="Quick scan checks where malware usually hides. Full scan checks every file and can take an hour or more. Anything found is handled the way Windows protection normally handles it — Vitals never deletes files itself." />
-
-          <!-- background install watch: on by default while Vitals is running -->
-          <Border x:Name="GuardStrip" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                  BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,8,0,0">
+          <Border x:Name="ScanResultCard" Background="{DynamicResource InsetGrad}"
+                  BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="13"
+                  Padding="13,10" Margin="0,10,0,0">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <Grid Width="22" Height="22" VerticalAlignment="Center">
-                <Border x:Name="GuardPlaque" CornerRadius="7" Background="{DynamicResource SafeSoft}" />
-                <TextBlock x:Name="GuardGlyph" Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="10.5"
-                           Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Grid>
-              <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
-                <TextBlock x:Name="GuardText" Text="Install watch is on" FontSize="10.6" FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="GuardSub" Text="While Vitals is running, new installs are checked quietly by Vitals Shield."
-                           Style="{StaticResource Muted}" FontSize="9.8" TextTrimming="CharacterEllipsis" />
+
+              <Border x:Name="ScanResultPlaque" Width="34" Height="34" CornerRadius="11"
+                      Background="{DynamicResource SafeSoft}" BorderBrush="#55FFFFFF" BorderThickness="1"
+                      VerticalAlignment="Top" Margin="0,1,11,0">
+                <TextBlock x:Name="ScanResultGlyph" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
+                           FontSize="14" Foreground="{DynamicResource SafeBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+
+              <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <TextBlock x:Name="ScanResultHeadline" Text="No threats found" FontSize="13.2"
+                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ScanResultSummary" Text="" Style="{StaticResource Muted}" FontSize="10.8"
+                           TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="15" />
+                <TextBlock x:Name="ScanResultMetaText" Text="" Style="{StaticResource Muted}" FontSize="9.8"
+                           Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ScanResultNoteText" Text="" Style="{StaticResource Muted}" FontSize="9.6"
+                           Margin="0,2,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
               </StackPanel>
-              <Button x:Name="GuardSettingsBtn" Grid.Column="2" Content="Settings" Style="{StaticResource GhostBtn}"
-                      Padding="9,4" FontSize="10" VerticalAlignment="Center" Click="Settings_Click"
-                      ToolTip="Turn background install checks on or off in Settings" />
+
+              <Border x:Name="ScanResultBadge" Grid.Column="2" Background="{DynamicResource SafeSoft}"
+                      CornerRadius="7" Padding="8,3" VerticalAlignment="Top" HorizontalAlignment="Right">
+                <TextBlock x:Name="ScanResultBadgeText" Text="CLEAN" FontSize="8.4" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SafeBrush}" />
+              </Border>
             </Grid>
           </Border>
 
-          <!-- live scan progress (Defender does not report a percentage, so Vitals shows elapsed time and the current step) -->
-          <Border x:Name="ScanRunningPanel" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
-                  BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="13,10"
-                  Margin="0,10,0,0">
-            <StackPanel>
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                  <TextBlock x:Name="ScanRunningTitle" Text="Scan in progress" FontSize="12.2" FontWeight="SemiBold"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ScanPhaseText" Text="Starting protection..." Style="{StaticResource Muted}"
-                             FontSize="10.6" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock x:Name="ScanElapsedText" Text="Elapsed 0:00" Style="{StaticResource Muted}" FontSize="10.6"
-                             VerticalAlignment="Center" Margin="0,0,10,0" />
-                  <Button x:Name="CancelScanBtn" Style="{StaticResource GhostBtn}" Padding="11,6" FontSize="11"
-                          Click="CancelScan_Click"
-                          ToolTip="Stop the scan — protection stops too, and nothing else is changed">
-                    <TextBlock x:Name="CancelScanText" Text="Cancel scan" VerticalAlignment="Center" />
-                  </Button>
-                </StackPanel>
-              </Grid>
-              <Border x:Name="ScanBarTrack" Height="4" CornerRadius="2" Background="{DynamicResource TrackBrush}"
-                      Margin="0,10,0,0" ClipToBounds="True" SizeChanged="ScanBarTrack_SizeChanged">
-                <Border x:Name="ScanBarGlow" Width="190" HorizontalAlignment="Left" CornerRadius="2"
-                        Background="{DynamicResource AccentGrad}">
-                  <Border.RenderTransform>
-                    <TranslateTransform x:Name="ScanBarShift" X="-220" />
-                  </Border.RenderTransform>
-                </Border>
-              </Border>
-            </StackPanel>
-          </Border>
-
-          <!-- unified report: what Defender did + what Vitals deep checks found -->
-          <StackPanel x:Name="ScanReportPanel" Visibility="Collapsed" Margin="0,10,0,0">
-            <Border x:Name="ScanResultCard" Background="{DynamicResource InsetGrad}"
-                    BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="13" Padding="13,10">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <Border x:Name="ScanResultPlaque" Width="34" Height="34" CornerRadius="11"
-                        Background="{DynamicResource SafeSoft}" BorderBrush="#55FFFFFF" BorderThickness="1"
-                        VerticalAlignment="Top" Margin="0,1,11,0">
-                  <TextBlock x:Name="ScanResultGlyph" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
-                             FontSize="14" Foreground="{DynamicResource SafeBrush}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-
-                <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                  <TextBlock x:Name="ScanResultHeadline" Text="No threats found" FontSize="13.2"
-                             FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ScanResultSummary" Text="" Style="{StaticResource Muted}" FontSize="10.8"
-                             TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="15" />
-                  <TextBlock x:Name="ScanResultMetaText" Text="" Style="{StaticResource Muted}" FontSize="9.8"
-                             Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ScanResultNoteText" Text="" Style="{StaticResource Muted}" FontSize="9.6"
-                             Margin="0,2,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
-                </StackPanel>
-
-                <Border x:Name="ScanResultBadge" Grid.Column="2" Background="{DynamicResource SafeSoft}"
-                        CornerRadius="7" Padding="8,3" VerticalAlignment="Top" HorizontalAlignment="Right">
-                  <TextBlock x:Name="ScanResultBadgeText" Text="CLEAN" FontSize="8.4" FontWeight="SemiBold"
-                             Foreground="{DynamicResource SafeBrush}" />
-                </Border>
-              </Grid>
-            </Border>
-
-            <!-- Defender detections, only when Defender recorded something -->
-            <StackPanel x:Name="ScanDetectionsPanel" Visibility="Collapsed" Margin="0,11,0,0">
-              <Grid Margin="1,0,1,0">
-                <StackPanel Orientation="Horizontal">
-                  <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="THREAT DETECTIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-                </StackPanel>
-                <TextBlock x:Name="ScanDetectionsSummary" Text="" Style="{StaticResource Muted}" FontSize="10.2"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-              <TextBlock Text="What protection found and what it did, from its own records. Anything that still needs a decision stays available in system protection settings."
-                         Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap" Margin="1,5,0,0" />
-              <ItemsControl x:Name="ScanDetectionsList" Margin="0,7,0,-5">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                            BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="26" Height="26" VerticalAlignment="Top">
-                          <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource WarnSoft}" />
-                          <TextBlock x:Name="icon" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
-                                     FontSize="11.5" Foreground="{DynamicResource WarnBrush}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                        <StackPanel Grid.Column="1" Margin="9,0,8,0">
-                          <TextBlock Text="{Binding Title}" FontSize="11.4" FontWeight="SemiBold"
-                                     TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.2"
-                                     TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="14" />
-                        </StackPanel>
-                        <Border x:Name="badge" Grid.Column="2" Background="{DynamicResource WarnSoft}" CornerRadius="6"
-                                Padding="6,2" VerticalAlignment="Top">
-                          <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8.2" FontWeight="SemiBold"
-                                     Foreground="{DynamicResource WarnBrush}" />
-                        </Border>
+          <!-- detections, only when protection recorded something -->
+          <StackPanel x:Name="ScanDetectionsPanel" Visibility="Collapsed" Margin="0,11,0,0">
+            <Grid Margin="1,0,1,0">
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource SectionTick}" />
+                <TextBlock Text="THREAT DETECTIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="ScanDetectionsSummary" Text="" Style="{StaticResource Muted}" FontSize="10.2"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="What protection found and what it did, from its own records. Anything that still needs a decision stays available in system protection settings."
+                       Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap" Margin="1,5,0,0" />
+            <ItemsControl x:Name="ScanDetectionsList" Margin="0,7,0,-5">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                          BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Grid Width="26" Height="26" VerticalAlignment="Top">
+                        <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource WarnSoft}" />
+                        <TextBlock x:Name="icon" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="11.5" Foreground="{DynamicResource WarnBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Grid>
-                    </Border>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding State}" Value="handled">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
-                        <Setter TargetName="icon" Property="Text" Value="&#xE73E;" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="unknown">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-
-            <!-- Vitals read-only deep checks -->
-            <StackPanel x:Name="ScanAuditPanel" Margin="0,11,0,0">
-              <Grid Margin="1,0,1,0">
-                <StackPanel Orientation="Horizontal">
-                  <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="VITALS DEEP CHECKS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-                </StackPanel>
-                <TextBlock x:Name="ScanAuditSummary" Text="" Style="{StaticResource Muted}" FontSize="10.2"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" />
-              </Grid>
-              <TextBlock Text="Read-only checks for common tampering signs that run alongside the scan. Vitals never changes these settings."
-                         Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap" Margin="1,5,0,0" />
-              <ItemsControl x:Name="ScanAuditList" Margin="-4,8,-4,-5">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="2" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                            BorderThickness="1" CornerRadius="11" Padding="9,6" Margin="4,0,4,5">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="26" Height="26" VerticalAlignment="Top" Margin="0,1,8,0">
-                          <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
-                          <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                     FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                        <StackPanel Grid.Column="1">
-                          <Grid>
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*" />
-                              <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Title}" FontSize="11.2" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" Margin="0,0,7,0" ToolTip="{Binding Title}" />
-                            <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}" CornerRadius="6"
-                                    Padding="6,2" VerticalAlignment="Center">
-                              <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8" FontWeight="SemiBold"
-                                         Foreground="{DynamicResource SafeBrush}" />
-                            </Border>
-                          </Grid>
-                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10"
-                                     TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="14" />
-                        </StackPanel>
-                      </Grid>
-                    </Border>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding State}" Value="notice">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="review">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="limited">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="unknown">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
+                      <StackPanel Grid.Column="1" Margin="9,0,8,0">
+                        <TextBlock Text="{Binding Title}" FontSize="11.4" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.2"
+                                   TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="14" />
+                      </StackPanel>
+                      <Border x:Name="badge" Grid.Column="2" Background="{DynamicResource WarnSoft}" CornerRadius="6"
+                              Padding="6,2" VerticalAlignment="Top">
+                        <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8.2" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource WarnBrush}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="handled">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
+                      <Setter TargetName="icon" Property="Text" Value="&#xE73E;" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="unknown">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
 
-          <!-- empty report placeholder -->
-          <Border x:Name="ScanEmptyPanel" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                  BorderThickness="1" CornerRadius="12" Padding="11,8" Margin="0,10,0,0">
-            <StackPanel Orientation="Horizontal">
-              <Grid Width="26" Height="26" VerticalAlignment="Center">
-                <Border CornerRadius="8" Background="{DynamicResource AccentSoft}" />
-                <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="12"
-                           Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Grid>
-              <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="No scans yet" FontSize="11.3" FontWeight="SemiBold" />
-                <TextBlock Text="Your most recent scan report and deep checks will stay here. Start a scan above, or wait for Install watch to check a new install."
-                           Style="{StaticResource Muted}" FontSize="10.2" Margin="0,1,0,0" TextWrapping="Wrap" />
+          <!-- read-only deep checks that ride along with the scan -->
+          <StackPanel x:Name="ScanAuditPanel" Margin="0,11,0,0">
+            <Grid Margin="1,0,1,0">
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource SectionTick}" />
+                <TextBlock Text="VITALS DEEP CHECKS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
               </StackPanel>
-            </StackPanel>
-          </Border>
+              <TextBlock x:Name="ScanAuditSummary" Text="" Style="{StaticResource Muted}" FontSize="10.2"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="Read-only checks for common tampering signs that run alongside the scan. Vitals never changes these settings."
+                       Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap" Margin="1,5,0,0" />
+            <ItemsControl x:Name="ScanAuditList" Margin="-4,8,-4,-5">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                          BorderThickness="1" CornerRadius="11" Padding="9,6" Margin="4,0,4,5">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid Width="26" Height="26" VerticalAlignment="Top" Margin="0,1,8,0">
+                        <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
+                        <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                   FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Grid>
+                      <StackPanel Grid.Column="1">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Title}" FontSize="11.2" FontWeight="SemiBold"
+                                     TextTrimming="CharacterEllipsis" Margin="0,0,7,0" ToolTip="{Binding Title}" />
+                          <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}" CornerRadius="6"
+                                  Padding="6,2" VerticalAlignment="Center">
+                            <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SafeBrush}" />
+                          </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10"
+                                   TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="14" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="notice">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="review">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="limited">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="unknown">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </StackPanel>
       </Border>
 
-      <!-- status tiles -->
-      <Grid x:Name="TilesHost" Margin="0,10,0,0">
-        <ItemsControl x:Name="StatusTiles" Margin="-5,0">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <UniformGrid Columns="5" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Style="{StaticResource Card}" Padding="14,12" Margin="5,0">
-                <Grid>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                  </Grid.RowDefinitions>
+      <!-- ================= AT A GLANCE: five compact signals in one card ================= -->
+      <Border x:Name="TilesHost" Style="{StaticResource Card}" Padding="18,14,18,15" Margin="0,10,0,0">
+        <StackPanel>
+          <Grid Margin="1,0,1,0">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="PROTECTION AT A GLANCE" Style="{StaticResource SectionLabel}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Live signals from this PC" Style="{StaticResource Muted}" FontSize="10"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
 
-                  <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+          <ItemsControl x:Name="StatusTiles" Margin="-4,10,-4,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="5" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                        BorderThickness="1" CornerRadius="13" Padding="12,10" Margin="4,0">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                    <Grid Width="34" Height="34" VerticalAlignment="Center">
-                      <Border x:Name="plaque" CornerRadius="11" Background="{DynamicResource AuxTeal}"
-                              BorderBrush="#55FFFFFF" BorderThickness="1">
-                        <Grid>
-                          <Border Height="1" VerticalAlignment="Top" Margin="6,0" Background="#70FFFFFF" />
-                          <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                     FontSize="14.5" Foreground="#06101F" HorizontalAlignment="Center"
-                                     VerticalAlignment="Center" />
-                        </Grid>
+                    <Grid Grid.Row="0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Border x:Name="plaque" Width="30" Height="30" CornerRadius="10"
+                              Background="{DynamicResource AuxTeal}" BorderBrush="#44FFFFFF" BorderThickness="1">
+                        <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                   FontSize="13" Foreground="#06101F" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                      </Border>
+                      <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}"
+                              CornerRadius="7" Padding="7,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8.2"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource SafeBrush}" />
                       </Border>
                     </Grid>
 
-                    <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}"
-                            CornerRadius="7" Padding="7,3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                      <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="8.4"
-                                 FontWeight="SemiBold" Foreground="{DynamicResource SafeBrush}" />
-                    </Border>
+                    <TextBlock Grid.Row="1" Text="{Binding Label}" Style="{StaticResource SectionLabel}"
+                               FontSize="8.5" Margin="0,9,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="3" Text="{Binding Detail}" Style="{StaticResource Muted}"
+                               FontSize="9.9" TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="13.6" />
                   </Grid>
+                </Border>
 
-                  <TextBlock Grid.Row="1" Text="{Binding Label}" Style="{StaticResource SectionLabel}"
-                             FontSize="8.8" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource DisplayFont}"
-                             FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Row="3" Text="{Binding Detail}" Style="{StaticResource Muted}"
-                             FontSize="10.2" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="14" />
-                </Grid>
-              </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding State}" Value="warn">
+                    <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
+                    <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding State}" Value="info">
+                    <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
+                    <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding State}" Value="unknown">
+                    <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                    <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Key}" Value="definitions">
+                    <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxIndigo}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Key}" Value="firewall">
+                    <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxAmber}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Key}" Value="tamper">
+                    <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxViolet}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Key}" Value="scan">
+                    <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxRose}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
 
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="warn">
-                  <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
-                  <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="info">
-                  <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
-                  <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="unknown">
-                  <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                  <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Key}" Value="definitions">
-                  <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxIndigo}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Key}" Value="firewall">
-                  <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxAmber}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Key}" Value="tamper">
-                  <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxViolet}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Key}" Value="scan">
-                  <Setter TargetName="plaque" Property="Background" Value="{DynamicResource AuxRose}" />
-                </DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </Grid>
+      <!-- ================= DETAILS: one card, three clear tabs ================= -->
+      <Border x:Name="DetailsCard" Style="{StaticResource Card}" Padding="18,14" Margin="0,10,0,0">
+        <StackPanel>
+          <Grid Margin="1,0,1,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="PROTECTION DETAILS" Style="{StaticResource SectionLabel}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
 
-      <!-- checklist + side rail -->
-      <Grid x:Name="AntivirusLower" Margin="0,10,0,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="14" />
-          <ColumnDefinition Width="342" />
-        </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <RadioButton x:Name="ChecksTab" Style="{StaticResource DetailTab}" GroupName="AvDetail"
+                           IsChecked="True" Tag="checks" Checked="DetailTab_Checked" Margin="0">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Checklist" VerticalAlignment="Center" />
+                  <Border x:Name="ChecksTabPill" Background="{DynamicResource NeutralSoft}" CornerRadius="6"
+                          Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ChecksTabCount" Text="10" FontSize="8.6" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMuted}" />
+                  </Border>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="WatchTab" Style="{StaticResource DetailTab}" GroupName="AvDetail"
+                           Tag="watch" Checked="DetailTab_Checked">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Break-in watch" VerticalAlignment="Center" />
+                  <Border x:Name="WatchTabPill" Background="{DynamicResource NeutralSoft}" CornerRadius="6"
+                          Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="WatchTabCount" Text="0" FontSize="8.6" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMuted}" />
+                  </Border>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ActivityTab" Style="{StaticResource DetailTab}" GroupName="AvDetail"
+                           Tag="activity" Checked="DetailTab_Checked">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Activity" VerticalAlignment="Center" />
+                  <Border x:Name="ActivityTabPill" Background="{DynamicResource NeutralSoft}" CornerRadius="6"
+                          Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ActivityTabCount" Text="0" FontSize="8.6" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMuted}" />
+                  </Border>
+                </StackPanel>
+              </RadioButton>
+            </StackPanel>
+          </Grid>
 
-        <StackPanel x:Name="AntivirusLeft" Grid.Column="0">
-        <Border x:Name="ChecklistCard" Style="{StaticResource Card}" Padding="18,13">
-          <StackPanel>
-            <Grid Margin="1,0,1,9">
-              <StackPanel Orientation="Horizontal">
-                <Border Style="{StaticResource SectionTick}" />
-                <TextBlock Text="PROTECTION CHECKLIST" Style="{StaticResource SectionLabel}"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock x:Name="ChecksSummary" Text="" Style="{StaticResource Muted}" FontSize="10.8"
-                         HorizontalAlignment="Right" VerticalAlignment="Center" />
-            </Grid>
-
-            <ItemsControl x:Name="CheckList" Margin="0,0,-8,-7">
+          <!-- tab 1: checklist -->
+          <StackPanel x:Name="ChecklistCard" Margin="0,11,0,0">
+            <TextBlock x:Name="ChecksSummary" Text="" Style="{StaticResource Muted}" FontSize="10.6"
+                       Margin="1,0,1,0" />
+            <ItemsControl x:Name="CheckList" Margin="0,8,-8,-5">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <UniformGrid Columns="2" />
@@ -541,7 +800,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
-                          <TextBlock Text="{Binding Title}" FontSize="11.8" FontWeight="SemiBold"
+                          <TextBlock Text="{Binding Title}" FontSize="11.6" FontWeight="SemiBold"
                                      TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
                                      ToolTip="{Binding Title}" />
                           <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}"
@@ -550,7 +809,7 @@
                                        FontWeight="SemiBold" Foreground="{DynamicResource SafeBrush}" />
                           </Border>
                         </Grid>
-                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.2"
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10"
                                    TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="14" />
                       </StackPanel>
                     </Grid>
@@ -586,289 +845,148 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-        </Border>
 
-          <!-- intrusion watch: read-only break-in signs -->
-          <Border x:Name="IntrusionCard" Style="{StaticResource Card}" Padding="18,13" Margin="0,10,0,0">
-            <StackPanel>
-              <Grid Margin="1,0,1,0">
-                <StackPanel Orientation="Horizontal">
-                  <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="INTRUSION WATCH" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-                </StackPanel>
-                <Border x:Name="IntrusionPill" Background="{DynamicResource SafeSoft}" CornerRadius="7" Padding="7,3"
-                        HorizontalAlignment="Right" VerticalAlignment="Center">
-                  <TextBlock x:Name="IntrusionPillText" Text="ON" FontSize="8.2" FontWeight="SemiBold"
-                             Foreground="{DynamicResource SafeBrush}" />
-                </Border>
-              </Grid>
-              <TextBlock x:Name="IntrusionHeadline" Text="Watching for break-in attempts" FontSize="12.2"
-                         FontWeight="SemiBold" Margin="1,8,0,0" TextTrimming="CharacterEllipsis" />
-              <TextBlock x:Name="IntrusionSummary" Text="" Style="{StaticResource Muted}" FontSize="10.4"
-                         TextWrapping="Wrap" Margin="1,2,0,0" LineHeight="14.5" />
-              <TextBlock x:Name="IntrusionMeta" Text="" Style="{StaticResource Muted}" FontSize="9.6"
-                         Margin="1,4,0,0" TextTrimming="CharacterEllipsis" />
-
-              <ItemsControl x:Name="IntrusionList" Margin="-4,8,-4,-5">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="2" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                            BorderThickness="1" CornerRadius="11" Padding="9,6" Margin="4,0,4,5">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="26" Height="26" VerticalAlignment="Top" Margin="0,1,8,0">
-                          <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
-                          <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                     FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                        <StackPanel Grid.Column="1">
-                          <Grid>
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*" />
-                              <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Title}" FontSize="11.1" FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" Margin="0,0,6,0" ToolTip="{Binding Title}" />
-                            <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}" CornerRadius="6"
-                                    Padding="5,2" VerticalAlignment="Center">
-                              <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="7.8" FontWeight="SemiBold"
-                                         Foreground="{DynamicResource SafeBrush}" />
-                            </Border>
-                          </Grid>
-                          <TextBlock Text="{Binding Value}" FontSize="10.6" FontWeight="SemiBold"
-                                     Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
-                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.6"
-                                     TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.4" />
-                        </StackPanel>
-                      </Grid>
-                    </Border>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding State}" Value="notice">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="review">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="limited">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="unknown">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <StackPanel Grid.Column="2">
-          <!-- Defender detection history -->
-          <Border x:Name="ActivityCard" Style="{StaticResource Card}" Padding="18,15" Margin="0,0,0,10">
-            <StackPanel>
-              <Grid>
-                <StackPanel Orientation="Horizontal">
-                  <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="PROTECTION ACTIVITY" Style="{StaticResource SectionLabel}"
-                             VerticalAlignment="Center" />
-                </StackPanel>
-              </Grid>
-              <TextBlock x:Name="ActivitySummary" Text="Reading protection history..."
-                         Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
-                         Margin="0,8,0,0" LineHeight="15" />
-
-              <ItemsControl x:Name="ActivityList" Margin="0,8,0,0">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                            BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Ellipse Width="6" Height="6" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Top"
-                                 Margin="0,5,8,0" />
-                        <StackPanel Grid.Column="1">
-                          <TextBlock Text="{Binding Title}" FontSize="11.3" FontWeight="SemiBold"
-                                     TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.2"
-                                     TextWrapping="Wrap" Margin="0,1,0,0" />
-                        </StackPanel>
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-              <Border x:Name="ActivityEmpty" Background="{DynamicResource SafeSoft}" CornerRadius="10"
-                      Padding="10,8" Margin="0,8,0,0">
-                <StackPanel Orientation="Horizontal">
-                  <Grid Width="24" Height="24" VerticalAlignment="Top">
-                    <Border CornerRadius="8" Background="{DynamicResource SafeSoft}" />
-                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11"
-                               Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-                  </Grid>
-                  <StackPanel Margin="9,0,0,0">
-                    <TextBlock x:Name="ActivityEmptyTitle" Text="No detections recorded"
-                               FontSize="11.3" FontWeight="SemiBold" />
-                    <TextBlock x:Name="ActivityEmptyText" Text="Protection history is quiet right now."
-                               Style="{StaticResource Muted}" FontSize="10.2" TextWrapping="Wrap"
-                               Margin="0,1,0,0" />
-                  </StackPanel>
-                </StackPanel>
+          <!-- tab 2: break-in signs (read-only) -->
+          <StackPanel x:Name="IntrusionCard" Visibility="Collapsed" Margin="0,11,0,0">
+            <Grid Margin="1,0,1,0">
+              <TextBlock x:Name="IntrusionHeadline" Text="Watching for break-in attempts" FontSize="12.4"
+                         FontWeight="SemiBold" Margin="0,0,90,0" TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" HorizontalAlignment="Left" />
+              <Border x:Name="IntrusionPill" Background="{DynamicResource SafeSoft}" CornerRadius="7"
+                      Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock x:Name="IntrusionPillText" Text="ON" FontSize="8.4" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SafeBrush}" />
               </Border>
-            </StackPanel>
-          </Border>
+            </Grid>
+            <TextBlock x:Name="IntrusionSummary" Text="" Style="{StaticResource Muted}" FontSize="10.4"
+                       TextWrapping="Wrap" Margin="1,4,0,0" LineHeight="14.5" />
+            <TextBlock x:Name="IntrusionMeta" Text="" Style="{StaticResource Muted}" FontSize="9.6"
+                       Margin="1,4,0,0" TextTrimming="CharacterEllipsis" />
 
-          <!-- interactive protection controls: changes happen here, with confirmation -->
-          <Border x:Name="ProtectionCard" Style="{StaticResource Card}" Padding="18,15" Margin="0,0,0,10">
-            <StackPanel>
-              <Grid>
-                <StackPanel Orientation="Horizontal">
-                  <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="PROTECTION CONTROLS" Style="{StaticResource SectionLabel}"
-                             VerticalAlignment="Center" />
-                </StackPanel>
-                <Border x:Name="ProtectionAdminChip" Background="{DynamicResource NeutralSoft}"
-                        CornerRadius="7" Padding="7,3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                  <TextBlock x:Name="ProtectionAdminText" Text="ADMIN" FontSize="8" FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextMuted}" />
-                </Border>
-              </Grid>
-
-              <TextBlock x:Name="ProtectionSummary" Text="Reading protection controls..."
-                         Style="{StaticResource Muted}" FontSize="10.6" TextWrapping="Wrap"
-                         Margin="1,8,0,0" LineHeight="14.5" />
-
-              <ItemsControl x:Name="ProtectionList" Margin="0,9,0,0">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Grid Margin="0,0,0,7">
+            <ItemsControl x:Name="IntrusionList" Margin="-4,8,-4,-5">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                          BorderThickness="1" CornerRadius="11" Padding="9,6" Margin="4,0,4,5">
+                    <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-
-                      <Grid Width="26" Height="26" VerticalAlignment="Center">
+                      <Grid Width="26" Height="26" VerticalAlignment="Top" Margin="0,1,8,0">
                         <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
                         <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
                                    FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Grid>
-
-                      <StackPanel Grid.Column="1" Margin="9,0,8,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Title}" FontSize="11.2" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.5"
-                                   TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.2" />
+                      <StackPanel Grid.Column="1">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Title}" FontSize="11.1" FontWeight="SemiBold"
+                                     TextTrimming="CharacterEllipsis" Margin="0,0,6,0" ToolTip="{Binding Title}" />
+                          <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}" CornerRadius="6"
+                                  Padding="5,2" VerticalAlignment="Center">
+                            <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="7.8" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SafeBrush}" />
+                          </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding Value}" FontSize="10.6" FontWeight="SemiBold"
+                                   Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.6"
+                                   TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.4" />
                       </StackPanel>
-
-                      <ToggleButton Grid.Column="2" Style="{StaticResource Switch}"
-                                    IsChecked="{Binding On, Mode=OneWay}" Tag="{Binding Key}"
-                                    Click="ProtectionToggle_Click" VerticalAlignment="Center"
-                                    IsEnabled="{Binding CanChange}" ToolTip="{Binding ActionHint}" />
                     </Grid>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding State}" Value="off">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding State}" Value="unknown">
-                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
-                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="notice">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="review">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="limited">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="unknown">
+                      <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                      <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
 
-              <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,2,0,8" />
+          <!-- tab 3: protection activity -->
+          <StackPanel x:Name="ActivityCard" Visibility="Collapsed" Margin="0,11,0,0">
+            <TextBlock x:Name="ActivitySummary" Text="Reading protection history..."
+                       Style="{StaticResource Muted}" FontSize="10.8" TextWrapping="Wrap"
+                       Margin="1,0,1,0" LineHeight="15" />
 
-              <TextBlock x:Name="ProtectionFoot" Text="" Style="{StaticResource Muted}" FontSize="9.4"
-                         TextWrapping="Wrap" LineHeight="13" />
+            <ItemsControl x:Name="ActivityList" Margin="0,8,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                          BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Ellipse Width="6" Height="6" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Top"
+                               Margin="0,5,8,0" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Title}" FontSize="11.3" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="10.2"
+                                   TextWrapping="Wrap" Margin="0,1,0,0" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
-              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button x:Name="UpdateDefsBtn" Style="{StaticResource GhostBtn}" Padding="9,5" FontSize="10"
-                        Click="UpdateDefs_Click" ToolTip="Refresh the threat definitions used by the shields">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="11"
-                               VerticalAlignment="Center" />
-                    <TextBlock x:Name="UpdateDefsText" Text="Update" Margin="5,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button x:Name="OpenSecurityBtn" Style="{StaticResource GhostBtn}" Padding="9,5" FontSize="10"
-                        Margin="6,0,0,0" Click="OpenSecurity_Click"
-                        ToolTip="Open the system's own protection settings for tamper protection and exclusions">
-                  <TextBlock Text="System settings" VerticalAlignment="Center" />
-                </Button>
-                <Button x:Name="HistoryBtn" Content="History" Style="{StaticResource GhostBtn}"
-                        Padding="9,5" FontSize="10" Margin="6,0,0,0" Click="History_Click"
-                        ToolTip="Open the change timeline" />
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <!-- what Vitals can and cannot see -->
-          <Border x:Name="NoteCard" Style="{StaticResource Card}" Padding="18,15">
-            <StackPanel>
+            <Border x:Name="ActivityEmpty" Background="{DynamicResource SafeSoft}" CornerRadius="10"
+                    Padding="10,8" Margin="0,8,0,0">
               <StackPanel Orientation="Horizontal">
-                <Border Style="{StaticResource SectionTick}" />
-                <TextBlock x:Name="NoteTitle" Text="GOOD TO KNOW" Style="{StaticResource SectionLabel}"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock x:Name="LimitNote" Text=""
-                         Style="{StaticResource Muted}" FontSize="10.9" TextWrapping="Wrap"
-                         Margin="0,8,0,0" LineHeight="15" />
-              <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                      BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,9,0,0">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <Grid Width="26" Height="26" VerticalAlignment="Top">
-                    <Border CornerRadius="8" Background="{DynamicResource AccentSoft}" />
-                    <TextBlock x:Name="NoteGlyph" Text="&#xE72E;" FontFamily="{StaticResource IconFont}"
-                               FontSize="11.5" Foreground="{DynamicResource AccentText}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Grid>
-                  <StackPanel Grid.Column="1" Margin="9,0,0,0">
-                    <TextBlock x:Name="AdminNoteTitle" Text="NEEDS ADMINISTRATOR" Style="{StaticResource Label}"
-                               FontSize="8.8" />
-                    <TextBlock x:Name="AdminNoteText" Text="" Style="{StaticResource Muted}" FontSize="10.4"
-                               TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="14.5" />
-                  </StackPanel>
+                <Grid Width="24" Height="24" VerticalAlignment="Top">
+                  <Border CornerRadius="8" Background="{DynamicResource SafeSoft}" />
+                  <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                             Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
                 </Grid>
-              </Border>
-            </StackPanel>
-          </Border>
+                <StackPanel Margin="9,0,0,0">
+                  <TextBlock x:Name="ActivityEmptyTitle" Text="No detections recorded"
+                             FontSize="11.3" FontWeight="SemiBold" />
+                  <TextBlock x:Name="ActivityEmptyText" Text="Protection history is quiet right now."
+                             Style="{StaticResource Muted}" FontSize="10.2" TextWrapping="Wrap"
+                             Margin="0,1,0,0" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </StackPanel>
-      </Grid>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -498,9 +498,9 @@ public static class AntivirusProbe
         if (!fw.known)
             return new AntivirusTile
             {
-                Key = "firewall", Glyph = "\uE83D", Label = "WINDOWS FIREWALL",
+                Key = "firewall", Glyph = "\uE83D", Label = "FIREWALL",
                 Value = "Unknown", Badge = "UNKNOWN",
-                Detail = "Could not read the Windows Firewall state.",
+                Detail = "Could not read the firewall state.",
                 State = "unknown"
             };
 
@@ -508,7 +508,7 @@ public static class AntivirusProbe
         if (on == 3)
             return new AntivirusTile
             {
-                Key = "firewall", Glyph = "\uE83D", Label = "WINDOWS FIREWALL",
+                Key = "firewall", Glyph = "\uE83D", Label = "FIREWALL",
                 Value = "All on", Badge = "3 OF 3",
                 Detail = "Domain, private and public networks are guarded.",
                 State = "good"
@@ -520,7 +520,7 @@ public static class AntivirusProbe
         if (!fw.pub) off.Add("public");
         return new AntivirusTile
         {
-            Key = "firewall", Glyph = "\uE83D", Label = "WINDOWS FIREWALL",
+            Key = "firewall", Glyph = "\uE83D", Label = "FIREWALL",
             Value = $"{on} of 3 on", Badge = "CHECK",
             Detail = $"Off for {string.Join(" and ", off)} networks. Turn it on in Windows settings.",
             State = "warn"
@@ -727,13 +727,13 @@ public static class AntivirusProbe
         {
             checks.Add(Check("firewall", "\uE83D",
                 "Firewall status unavailable",
-                "Vitals could not read the Windows Firewall state on this PC.",
+                "Vitals could not read the firewall state on this PC.",
                 "unknown", "UNKNOWN"));
         }
         else if (fw.domain && fw.priv && fw.pub)
         {
             checks.Add(Check("firewall", "\uE83D",
-                "Windows Firewall is on for every network",
+                "Firewall is on for every network",
                 "Domain, private and public profiles are all enabled.",
                 "good", "ON"));
         }
@@ -744,7 +744,7 @@ public static class AntivirusProbe
             if (!fw.priv) off.Add("private");
             if (!fw.pub) off.Add("public");
             checks.Add(Check("firewall", "\uE83D",
-                "A Windows Firewall profile is off",
+                "A firewall profile is off",
                 $"Off for {string.Join(" and ", off)} networks. Turn it on in Windows settings unless another firewall handles those networks.",
                 "warn", "CHECK"));
         }
