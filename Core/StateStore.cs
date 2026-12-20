@@ -81,6 +81,13 @@ public sealed class AppState
     // notices new programs and asks Windows Defender to scan their folders,
     // pausing during Gaming Mode and on battery.
     public bool InstallWatch { get; set; } = true;
+
+    // Intrusion watch is on by default too: while Vitals runs it reads
+    // Windows' own signals for remote access, unexpected sign-ins, new local
+    // administrators and new background services. Read-only, paused during
+    // Gaming Mode and on battery.
+    public bool IntrusionWatch { get; set; } = true;
+
     public List<DisabledStartup> DisabledStartup { get; set; } = new();
     public List<ServiceChange> ServiceChanges { get; set; } = new();
     public GamingSession Gaming { get; set; } = new();

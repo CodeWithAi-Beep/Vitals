@@ -87,6 +87,12 @@ public partial class App : Application
         InstallWatcher.Finding += OnInstallFinding;
         try { InstallWatcher.Start(); } catch { }
 
+        // Background intrusion watch: reads Windows' own signals for remote
+        // access, unusual sign-ins, new administrators and new services while
+        // Vitals runs. Read-only, and pauses during Gaming Mode and on battery.
+        IntrusionWatcher.Finding += OnIntrusionFinding;
+        try { IntrusionWatcher.Start(); } catch { }
+
         // Remove setups left by an earlier update check so the data folder
         // does not keep a 60 MB installer around. Files from the last two
         // hours are kept in case an update is still in progress.
@@ -345,6 +351,39 @@ public partial class App : Application
         else dispatcher.BeginInvoke(new Action(Show));
     }
 
+    /// <summary>
+    /// Only real break-in signs from Intrusion watch reach this: a remote
+    /// sign-in while Remote Desktop is off, a new administrator, a weakened
+    /// remote-access setting, a new service from an unusual folder, or a
+    /// failed sign-in burst. Same calm toast or tray balloon as install checks.
+    /// </summary>
+    static void OnIntrusionFinding(IntrusionFinding finding)
+    {
+        if (finding == null) return;
+
+        void Show()
+        {
+            try
+            {
+                var win = Current?.MainWindow as MainWindow;
+                if (win != null && win.IsVisible && win.WindowState != WindowState.Minimized)
+                {
+                    win.Toast(finding.Toast ?? finding.Title ?? "Intrusion watch", !finding.Review);
+                }
+                else
+                {
+                    Tray?.Notify(finding.Title ?? "Vitals", finding.Message ?? finding.Toast ?? "", OpenAntivirusPage);
+                }
+            }
+            catch { }
+        }
+
+        var dispatcher = Current?.Dispatcher;
+        if (dispatcher == null) return;
+        if (dispatcher.CheckAccess()) Show();
+        else dispatcher.BeginInvoke(new Action(Show));
+    }
+
     static void ExitApplication()
     {
         ExitRequested = true;
@@ -410,6 +449,13 @@ public partial class App : Application
         {
             InstallWatcher.Finding -= OnInstallFinding;
             InstallWatcher.Stop();
+        }
+        catch { }
+
+        try
+        {
+            IntrusionWatcher.Finding -= OnIntrusionFinding;
+            IntrusionWatcher.Stop();
         }
         catch { }
 
@@ -576,6 +622,8 @@ public partial class App : Application
                           $"reportVisible={page.ReportVisible} badge='{page.ReportBadge}' audit={page.AuditCount} " +
                           $"detections={page.DetectionCount} last='{AntivirusScanner.LastReport?.Headline}'");
         layout.AppendLine($"  antivirus guard: status='{page.GuardStatus}' detail='{page.GuardDetail}'");
+        layout.AppendLine($"  antivirus intrusion: status='{page.IntrusionStatus}' detail='{page.IntrusionDetail}' " +
+                          $"items={page.IntrusionCount} badge='{page.IntrusionBadge}'");
     }
 
     static void DescribeGaming(MainWindow window, StringBuilder layout)

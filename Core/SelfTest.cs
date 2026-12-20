@@ -226,6 +226,15 @@ public static class SelfTest
                  $"({InstallWatcher.BaselineCount} programs) pending={InstallWatcher.PendingCount} " +
                  $"paused={(InstallWatcher.IsPaused ? InstallWatcher.PauseReason : "no")}");
 
+            var intrusion = IntrusionWatcher.ReadSnapshotNow();
+            Line($"INTRUSION WATCH: enabled={IntrusionWatcher.Enabled} " +
+                 $"baseline={(IntrusionWatcher.BaselineAt?.ToString("yyyy-MM-dd HH:mm") ?? "not yet")} " +
+                 $"status='{intrusion.StatusText}' review={intrusion.Items.Count(i => i.State == "review")} " +
+                 $"limited={intrusion.Items.Count(i => i.State == "limited")} " +
+                 $"paused={(IntrusionWatcher.IsPaused ? IntrusionWatcher.PauseReason : "no")}");
+            foreach (var item in intrusion.Items)
+                Line($"  SIGNAL {item.Title,-20} {item.Value,-20} [{item.State}/{item.Badge}] {item.Detail}");
+
             var diagnosis = Diagnose.Run((_, _) => { });
             Line($"DIAGNOSE: {diagnosis.Headline}  ({diagnosis.ScanSeconds:0.0}s, {diagnosis.Findings.Count} findings, " +
                  $"{diagnosis.Healthy.Count} healthy)");

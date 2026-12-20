@@ -34,6 +34,7 @@ public sealed class HistoryEvent
         "power" => "\uE945",
         "scan" => "\uEA18",
         "install" => "\uE896",
+        "intrusion" => "\uE72E",
         "note" => "\uE946",
         _ => "\uE946"
     };
@@ -53,6 +54,7 @@ public sealed class HistoryEvent
         "power" => "Power",
         "scan" => "Scan",
         "install" => "Install",
+        "intrusion" => "Intrusion",
         "note" => "Note",
         _ => "Change"
     };

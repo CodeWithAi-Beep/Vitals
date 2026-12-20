@@ -26,9 +26,55 @@ public partial class SettingsView : UserControl, IPage
             PlayEntrance();
             InstallWatcher.Changed -= OnWatchChanged;
             InstallWatcher.Changed += OnWatchChanged;
+            IntrusionWatcher.Changed -= OnIntrusionChanged;
+            IntrusionWatcher.Changed += OnIntrusionChanged;
             SyncWatch();
+            SyncIntrusion();
         };
-        Unloaded += (_, _) => InstallWatcher.Changed -= OnWatchChanged;
+        Unloaded += (_, _) =>
+        {
+            InstallWatcher.Changed -= OnWatchChanged;
+            IntrusionWatcher.Changed -= OnIntrusionChanged;
+        };
+    }
+
+    void OnIntrusionChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnIntrusionChanged));
+            return;
+        }
+        SyncIntrusion();
+    }
+
+    void SyncIntrusion()
+    {
+        bool on = StateStore.State.IntrusionWatch;
+        IntrusionToggle.IsChecked = on;
+        string pause = on ? IntrusionWatcher.PauseReason : null;
+        int review = 0;
+        if (on)
+        {
+            try { review = IntrusionWatcher.Snapshot.Items.Count(i => i.State == "review"); } catch { }
+        }
+        IntrusionHint.Text = !on
+            ? "Off"
+            : pause != null ? $"Paused — {pause}"
+            : review > 0 ? $"{review} to review" : "Watching quietly";
+        IntrusionHint.ToolTip = on ? IntrusionWatcher.StatusShort : "Intrusion watch is off";
+    }
+
+    void Intrusion_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle) return;
+        bool want = toggle.IsChecked == true;
+        IntrusionWatcher.SetEnabled(want);
+        Sync();
+        SyncIntrusion();
+        App.Shell?.Toast(want
+            ? "Intrusion watch is on - it only reads Windows' signals"
+            : "Intrusion watch is off");
     }
 
     void OnWatchChanged()
@@ -70,13 +116,16 @@ public partial class SettingsView : UserControl, IPage
         InstallWatcher.Changed -= OnWatchChanged;
         InstallWatcher.Changed += OnWatchChanged;
         SyncWatch();
+        IntrusionWatcher.Changed -= OnIntrusionChanged;
+        IntrusionWatcher.Changed += OnIntrusionChanged;
+        SyncIntrusion();
     }
 
     void PlayEntrance()
     {
         if (!IsVisible) return;
         Motion.PlayEntrance(40, 160, 300, 12,
-            AppearanceCard, StartupCard, WatchCard, UpdatesCard, AccessCard, AboutCard, SessionCard, RecoveryCard);
+            AppearanceCard, StartupCard, WatchCard, IntrusionCard, UpdatesCard, AccessCard, AboutCard, SessionCard, RecoveryCard);
         Motion.AnimateValue(PreviewGauge, RingGauge.ValueProperty, 0, 92, 780);
     }
 

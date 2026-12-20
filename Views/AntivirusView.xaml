@@ -498,7 +498,8 @@
           <ColumnDefinition Width="342" />
         </Grid.ColumnDefinitions>
 
-        <Border x:Name="ChecklistCard" Grid.Column="0" Style="{StaticResource Card}" Padding="18,13">
+        <StackPanel x:Name="AntivirusLeft" Grid.Column="0">
+        <Border x:Name="ChecklistCard" Style="{StaticResource Card}" Padding="18,13">
           <StackPanel>
             <Grid Margin="1,0,1,9">
               <StackPanel Orientation="Horizontal">
@@ -586,6 +587,102 @@
             </ItemsControl>
           </StackPanel>
         </Border>
+
+          <!-- intrusion watch: read-only break-in signs -->
+          <Border x:Name="IntrusionCard" Style="{StaticResource Card}" Padding="18,13" Margin="0,10,0,0">
+            <StackPanel>
+              <Grid Margin="1,0,1,0">
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="INTRUSION WATCH" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border x:Name="IntrusionPill" Background="{DynamicResource SafeSoft}" CornerRadius="7" Padding="7,3"
+                        HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <TextBlock x:Name="IntrusionPillText" Text="ON" FontSize="8.2" FontWeight="SemiBold"
+                             Foreground="{DynamicResource SafeBrush}" />
+                </Border>
+              </Grid>
+              <TextBlock x:Name="IntrusionHeadline" Text="Watching for break-in attempts" FontSize="12.2"
+                         FontWeight="SemiBold" Margin="1,8,0,0" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="IntrusionSummary" Text="" Style="{StaticResource Muted}" FontSize="10.4"
+                         TextWrapping="Wrap" Margin="1,2,0,0" LineHeight="14.5" />
+              <TextBlock x:Name="IntrusionMeta" Text="" Style="{StaticResource Muted}" FontSize="9.6"
+                         Margin="1,4,0,0" TextTrimming="CharacterEllipsis" />
+
+              <ItemsControl x:Name="IntrusionList" Margin="-4,8,-4,-5">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
+                            BorderThickness="1" CornerRadius="11" Padding="9,6" Margin="4,0,4,5">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="26" Height="26" VerticalAlignment="Top" Margin="0,1,8,0">
+                          <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
+                          <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                     FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel Grid.Column="1">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Title}" FontSize="11.1" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" Margin="0,0,6,0" ToolTip="{Binding Title}" />
+                            <Border x:Name="badge" Grid.Column="1" Background="{DynamicResource SafeSoft}" CornerRadius="6"
+                                    Padding="5,2" VerticalAlignment="Center">
+                              <TextBlock x:Name="badgeText" Text="{Binding Badge}" FontSize="7.8" FontWeight="SemiBold"
+                                         Foreground="{DynamicResource SafeBrush}" />
+                            </Border>
+                          </Grid>
+                          <TextBlock Text="{Binding Value}" FontSize="10.6" FontWeight="SemiBold"
+                                     Margin="0,1,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                          <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.6"
+                                     TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.4" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding State}" Value="notice">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource AccentText}" />
+                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource AccentSoft}" />
+                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource AccentText}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding State}" Value="review">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource WarnSoft}" />
+                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding State}" Value="limited">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding State}" Value="unknown">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                        <Setter TargetName="badge" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="badgeText" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
 
         <StackPanel Grid.Column="2">
           <!-- Defender detection history -->

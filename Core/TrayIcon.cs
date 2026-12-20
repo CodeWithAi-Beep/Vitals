@@ -140,9 +140,17 @@ public sealed class TrayIcon : IDisposable
         };
         try { status.Text = InstallWatcher.StatusShort; } catch { }
 
+        var intrusion = new Forms.ToolStripMenuItem("Intrusion watch: on")
+        {
+            Enabled = false,
+            Padding = new Forms.Padding(8, 3, 8, 3)
+        };
+        try { intrusion.Text = IntrusionWatcher.StatusShort; } catch { }
+
         menu.Opening += (_, _) =>
         {
             try { status.Text = InstallWatcher.StatusShort; } catch { }
+            try { intrusion.Text = IntrusionWatcher.StatusShort; } catch { }
         };
 
         var exit = new Forms.ToolStripMenuItem("Exit Vitals")
@@ -154,6 +162,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(open);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(status);
+        menu.Items.Add(intrusion);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exit);
 

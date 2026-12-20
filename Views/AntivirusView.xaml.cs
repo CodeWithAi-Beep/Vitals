@@ -32,14 +32,19 @@ public partial class AntivirusView : UserControl, IPage
             AntivirusScanner.Changed += OnScannerChanged;
             InstallWatcher.Changed -= OnWatchChanged;
             InstallWatcher.Changed += OnWatchChanged;
+            IntrusionWatcher.Changed -= OnIntrusionChanged;
+            IntrusionWatcher.Changed += OnIntrusionChanged;
             _wasScanning = AntivirusScanner.IsScanning;
             SyncScanUI();
             SyncGuardUI();
+            SyncIntrusionUI();
+            if (!IntrusionWatcher.IsStarted) IntrusionWatcher.RefreshNow();
         };
         Unloaded += (_, _) =>
         {
             AntivirusScanner.Changed -= OnScannerChanged;
             InstallWatcher.Changed -= OnWatchChanged;
+            IntrusionWatcher.Changed -= OnIntrusionChanged;
             _scanTimer?.Stop();
         };
     }
@@ -59,12 +64,17 @@ public partial class AntivirusView : UserControl, IPage
     public string ReportBadge => AntivirusScanner.LastReport?.Badge ?? "";
     public string GuardStatus => GuardText.Text;
     public string GuardDetail => GuardSub.Text;
+    public string IntrusionStatus => IntrusionHeadline.Text;
+    public string IntrusionDetail => IntrusionSummary.Text;
+    public int IntrusionCount => IntrusionList.Items.Count;
+    public string IntrusionBadge => IntrusionPillText.Text;
 
     public void OnActivated()
     {
         PlayEntrance();
         SyncScanUI();
         SyncGuardUI();
+        SyncIntrusionUI();
         if (_busy) return;
         if (AntivirusScanner.IsScanning || _lastRead == DateTime.MinValue ||
             DateTime.Now - _lastRead > TimeSpan.FromSeconds(20))
@@ -80,7 +90,7 @@ public partial class AntivirusView : UserControl, IPage
     {
         if (!IsVisible) return;
         Motion.PlayEntrance(45, 140, 300, 12, AntivirusHero, ScanCard, TilesHost, ChecklistCard, ActivityCard);
-        Motion.PlayEntrance(60, 160, 280, 10, SecurityCard, NoteCard);
+        Motion.PlayEntrance(60, 160, 280, 10, IntrusionCard, SecurityCard, NoteCard);
     }
 
     async Task RefreshAsync()
@@ -513,6 +523,59 @@ public partial class AntivirusView : UserControl, IPage
         GuardSub.ToolTip = sub;
         GuardPlaque.SetResourceReference(Border.BackgroundProperty, soft);
         GuardGlyph.SetResourceReference(TextBlock.ForegroundProperty, ink);
+    }
+
+    // --------------------------------------------------------- intrusion watch
+
+    void OnIntrusionChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnIntrusionChanged));
+            return;
+        }
+        SyncIntrusionUI();
+    }
+
+    void SyncIntrusionUI()
+    {
+        IntrusionSnapshot snap;
+        try { snap = IntrusionWatcher.Snapshot; }
+        catch { return; }
+        if (snap == null) return;
+
+        IntrusionHeadline.Text = snap.Headline ?? "Intrusion watch";
+        IntrusionSummary.Text = snap.Summary ?? "";
+        IntrusionMeta.Text = snap.MetaText ?? "";
+        IntrusionPillText.Text = snap.StatusText ?? "ON";
+        IntrusionHeadline.ToolTip = IntrusionHeadline.Text;
+        IntrusionSummary.ToolTip = IntrusionSummary.Text;
+        IntrusionPillText.ToolTip = IntrusionPillText.Text;
+
+        string soft, ink;
+        switch (snap.Tone)
+        {
+            case "warn":
+                soft = "WarnSoft";
+                ink = "WarnBrush";
+                break;
+            case "safe":
+                soft = "SafeSoft";
+                ink = "SafeBrush";
+                break;
+            case "info" when snap.Enabled && !snap.Paused:
+                soft = "AccentSoft";
+                ink = "AccentText";
+                break;
+            default:
+                soft = "NeutralSoft";
+                ink = "TextMuted";
+                break;
+        }
+        IntrusionPill.SetResourceReference(Border.BackgroundProperty, soft);
+        IntrusionPillText.SetResourceReference(TextBlock.ForegroundProperty, ink);
+        IntrusionList.ItemsSource = null;
+        IntrusionList.ItemsSource = snap.Items;
     }
 
     void Settings_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(7);
