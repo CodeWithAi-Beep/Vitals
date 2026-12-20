@@ -28,7 +28,7 @@ public sealed class AntivirusCheck
     public string State { get; set; } = "unknown"; // good / warn / info / limited / unknown
 }
 
-/// <summary>A Defender detection record, shown in the activity card.</summary>
+/// <summary>A Protection detection record, shown in the activity card.</summary>
 public sealed class AntivirusActivity
 {
     public string Title { get; set; }
@@ -37,8 +37,8 @@ public sealed class AntivirusActivity
 }
 
 /// <summary>
-/// A Defender detection row returned for a scan report. Badge and state are
-/// derived from Defender's own status and cleaning action, never invented.
+/// A Protection detection row returned for a scan report. Badge and state are
+/// derived from protection's own status and cleaning action, never invented.
 /// </summary>
 public sealed class AntivirusDetection
 {
@@ -89,8 +89,8 @@ public sealed class AntivirusSnapshot
 }
 
 /// <summary>
-/// Read-only audit of Windows Defender, Windows Firewall and basic protection
-/// posture. Everything here uses documented read paths (Defender WMI provider,
+/// Read-only audit of Protection, Windows Firewall and basic protection
+/// posture. Everything here uses documented read paths (Protection WMI provider,
 /// firewall COM automation, registry) and never changes a setting. Anything
 /// Windows hides from standard accounts is reported as needing administrator
 /// rather than guessed.
@@ -148,7 +148,7 @@ public static class AntivirusProbe
         snap.DefenderError = statusError;
         snap.EngineText = status.Available
             ? $"Engine {ShortVersion(status.EngineVersion)} · {ModeText(status.RunningMode)}"
-            : "Windows Defender status could not be read";
+            : "Protection status could not be read";
 
         BuildTiles(snap, status, prefs);
         BuildChecks(snap, status, prefs);
@@ -157,7 +157,7 @@ public static class AntivirusProbe
         return snap;
     }
 
-    // ------------------------------------------------------------------ Defender WMI
+    // ------------------------------------------------------------------ Protection WMI
 
     static DefenderStatus ReadDefenderStatus(out string error)
     {
@@ -169,14 +169,14 @@ public static class AntivirusProbe
             object svc = Connect(out bool connected);
             if (!connected)
             {
-                error = "Defender WMI provider unavailable";
+                error = "Protection WMI provider unavailable";
                 return status;
             }
 
             var rows = Query(svc, "SELECT * FROM MSFT_MpComputerStatus");
             if (rows.Count == 0)
             {
-                error = "Defender returned no status";
+                error = "Protection returned no status";
                 return status;
             }
 
@@ -423,7 +423,7 @@ public static class AntivirusProbe
             {
                 Key = "realtime", Glyph = "\uEA18", Label = "REAL-TIME PROTECTION",
                 Value = "Unknown", Badge = "UNKNOWN",
-                Detail = "Could not read Defender status on this PC.",
+                Detail = "Could not read protection status on this PC.",
                 State = "unknown"
             };
 
@@ -445,8 +445,8 @@ public static class AntivirusProbe
             Value = passive ? "Passive" : "Off",
             Badge = passive ? "PASSIVE" : "OFF",
             Detail = passive
-                ? "Defender is sharing the job with another antivirus."
-                : "Windows Security can turn real-time protection back on.",
+                ? "Protection is sharing the job with another security app."
+                : "Use Protection controls to turn real-time protection back on.",
             State = passive ? "info" : "warn"
         };
     }
@@ -458,7 +458,7 @@ public static class AntivirusProbe
             {
                 Key = "definitions", Glyph = "\uE895", Label = "VIRUS DEFINITIONS",
                 Value = "Unknown", Badge = "UNKNOWN",
-                Detail = "Defender did not report its definition version.",
+                Detail = "Protection did not report its definition version.",
                 State = "unknown"
             };
 
@@ -473,7 +473,7 @@ public static class AntivirusProbe
             return new AntivirusTile
             {
                 Key = "definitions", Glyph = "\uE895", Label = "VIRUS DEFINITIONS",
-                Value = value, Badge = "UPDATE", Detail = $"{detail}. Windows Update can refresh them.",
+                Value = value, Badge = "UPDATE", Detail = $"{detail}. Use Update in Protection controls to refresh them.",
                 State = "warn"
             };
         }
@@ -522,7 +522,7 @@ public static class AntivirusProbe
         {
             Key = "firewall", Glyph = "\uE83D", Label = "WINDOWS FIREWALL",
             Value = $"{on} of 3 on", Badge = "CHECK",
-            Detail = $"Off for {string.Join(" and ", off)} networks. Windows Security can turn it on.",
+            Detail = $"Off for {string.Join(" and ", off)} networks. Turn it on in Windows settings.",
             State = "warn"
         };
     }
@@ -534,7 +534,7 @@ public static class AntivirusProbe
             {
                 Key = "tamper", Glyph = "\uE72E", Label = "TAMPER PROTECTION",
                 Value = "Unknown", Badge = "UNKNOWN",
-                Detail = "Could not read Defender's tamper protection state.",
+                Detail = "Could not read the tamper protection state.",
                 State = "unknown"
             };
 
@@ -550,7 +550,7 @@ public static class AntivirusProbe
             {
                 Key = "tamper", Glyph = "\uE72E", Label = "TAMPER PROTECTION",
                 Value = "Off", Badge = "OFF",
-                Detail = "Windows Security can switch tamper protection back on.",
+                Detail = "Tamper protection is managed by Windows and can be switched on in system protection settings.",
                 State = "warn"
             };
     }
@@ -562,7 +562,7 @@ public static class AntivirusProbe
             {
                 Key = "scan", Glyph = "\uE721", Label = "LAST QUICK SCAN",
                 Value = "Unknown", Badge = "UNKNOWN",
-                Detail = "Defender did not report its scan history.",
+                Detail = "Protection did not report its scan history.",
                 State = "unknown"
             };
 
@@ -575,7 +575,7 @@ public static class AntivirusProbe
             {
                 Key = "scan", Glyph = "\uE721", Label = "LAST QUICK SCAN",
                 Value = "Not recorded", Badge = "NOTE",
-                Detail = full + ". You can run a scan from Windows Security.",
+                Detail = full + ". You can run a scan here.",
                 State = "info"
             };
 
@@ -588,7 +588,7 @@ public static class AntivirusProbe
             {
                 Key = "scan", Glyph = "\uE721", Label = "LAST QUICK SCAN",
                 Value = value, Badge = "DUE",
-                Detail = $"{full}. A quick scan from Windows Security takes a few minutes.",
+                Detail = $"{full}. A quick scan here takes a few minutes.",
                 State = "warn"
             };
 
@@ -611,28 +611,28 @@ public static class AntivirusProbe
         {
             checks.Add(Check("realtime", "\uEA18",
                 "Real-time protection status unavailable",
-                "Vitals could not read Windows Defender on this PC. Open Windows Security to see protection, or try Refresh.",
+                "Vitals could not read protection status on this PC. Try Check status again in a moment.",
                 "unknown", "UNKNOWN"));
         }
         else if (status.Realtime)
         {
             checks.Add(Check("realtime", "\uEA18",
                 "Real-time protection is on",
-                "Defender is watching files, downloads and app behavior as they happen.",
+                "Protection is watching files, downloads and app behavior as they happen.",
                 "good", "ON"));
         }
         else if (IsPassive(status.RunningMode))
         {
             checks.Add(Check("realtime", "\uEA18",
-                "Defender is in passive mode",
-                "Another antivirus has registered with Windows Security and Defender is sharing the job. This is normal when you choose a second security product.",
+                "Protection is in passive mode",
+                "Another security app has registered with Windows and protection is sharing the job. This is normal when you choose a second security product.",
                 "info", "PASSIVE"));
         }
         else
         {
             checks.Add(Check("realtime", "\uEA18",
                 "Real-time protection is off",
-                "Defender reports it is not watching this PC. Turn it on in Windows Security unless another antivirus is protecting the PC.",
+                "Protection is not watching this PC. Turn it on in Protection controls unless another security app is protecting the PC.",
                 "warn", "CHECK"));
         }
 
@@ -641,7 +641,7 @@ public static class AntivirusProbe
         {
             checks.Add(Check("engines", "\uE721",
                 "Scanning engines could not be checked",
-                "This needs Defender's status, which Windows did not return just now.",
+                "This needs the protection status, which Windows did not return just now.",
                 "unknown", "UNKNOWN"));
         }
         else
@@ -663,8 +663,8 @@ public static class AntivirusProbe
             else
             {
                 checks.Add(Check("engines", "\uE721",
-                    "Some Defender checks are switched off",
-                    $"Off: {string.Join(", ", reduced)}. Windows Security can turn them back on whenever you want.",
+                    "Some protection checks are switched off",
+                    $"Off: {string.Join(", ", reduced)}. Review these in system protection settings if you did not change them.",
                     "warn", "CHECK"));
             }
         }
@@ -674,21 +674,21 @@ public static class AntivirusProbe
         {
             checks.Add(Check("tamper", "\uE72E",
                 "Tamper protection could not be checked",
-                "Windows did not return Defender's tamper state just now.",
+                "Windows did not return the tamper state just now.",
                 "unknown", "UNKNOWN"));
         }
         else if (status.Tamper)
         {
             checks.Add(Check("tamper", "\uE72E",
                 "Tamper protection is on",
-                "Apps and scripts cannot quietly switch off Defender's protection.",
+                "Apps and scripts cannot quietly switch off real-time protection.",
                 "good", "ON"));
         }
         else
         {
             checks.Add(Check("tamper", "\uE72E",
                 "Tamper protection is off",
-                "Without it, an app could try to change Defender settings. Windows Security can switch it back on.",
+                "Without it, an app could try to change protection settings. Tamper protection is managed by Windows in system protection settings.",
                 "warn", "CHECK"));
         }
 
@@ -697,7 +697,7 @@ public static class AntivirusProbe
         {
             checks.Add(Check("definitions", "\uE895",
                 "Virus definitions could not be checked",
-                "Windows did not return Defender's definition details just now.",
+                "Windows did not return the definition details just now.",
                 "unknown", "UNKNOWN"));
         }
         else
@@ -709,7 +709,7 @@ public static class AntivirusProbe
             {
                 checks.Add(Check("definitions", "\uE895",
                     "Virus definitions are out of date",
-                    $"{version}, last updated {updated}{(age.HasValue ? $" ({age.Value} days ago)" : "")}. Windows Update can refresh them.",
+                    $"{version}, last updated {updated}{(age.HasValue ? $" ({age.Value} days ago)" : "")}. Use Update in Protection controls to refresh them.",
                     "warn", "UPDATE"));
             }
             else
@@ -745,7 +745,7 @@ public static class AntivirusProbe
             if (!fw.pub) off.Add("public");
             checks.Add(Check("firewall", "\uE83D",
                 "A Windows Firewall profile is off",
-                $"Off for {string.Join(" and ", off)} networks. Turn it on in Windows Security unless another firewall handles those networks.",
+                $"Off for {string.Join(" and ", off)} networks. Turn it on in Windows settings unless another firewall handles those networks.",
                 "warn", "CHECK"));
         }
 
@@ -754,7 +754,7 @@ public static class AntivirusProbe
         {
             checks.Add(Check("scans", "\uE721",
                 "Scan history could not be checked",
-                "Windows did not return Defender's scan history just now.",
+                "Windows did not return the scan history just now.",
                 "unknown", "UNKNOWN"));
         }
         else
@@ -772,14 +772,14 @@ public static class AntivirusProbe
             {
                 checks.Add(Check("scans", "\uE721",
                     "A quick scan is due",
-                    $"Last quick scan: {quick}. Last full scan: {full}. A quick scan in Windows Security takes a few minutes.",
+                    $"Last quick scan: {quick}. Last full scan: {full}. A quick scan here takes a few minutes.",
                     "warn", "CHECK"));
             }
             else if (fullOld || !status.FullScanEnd.HasValue)
             {
                 checks.Add(Check("scans", "\uE721",
                     "A full scan has not run recently",
-                    $"Last quick scan: {quick}. Last full scan: {full}. A full scan is optional and can run whenever it suits you, from Windows Security.",
+                    $"Last quick scan: {quick}. Last full scan: {full}. A full scan is optional and can run whenever it suits you, from the Antivirus page.",
                     "info", "NOTE"));
             }
             else
@@ -795,8 +795,8 @@ public static class AntivirusProbe
         if (prefs.ExclusionsHidden || (!snap.Elevated && !prefs.ExclusionsKnown))
         {
             checks.Add(Check("exclusions", "\uE72E",
-                "Defender exclusions need administrator access",
-                "Windows hides the Defender exclusion list from standard accounts. Run Vitals as administrator to include it — Vitals won't guess.",
+                "Exclusions need administrator access",
+                "Windows hides the exclusion list from standard accounts. Run Vitals as administrator to include it — Vitals won't guess.",
                 "limited", "ADMIN"));
         }
         else if (prefs.ExclusionsKnown)
@@ -804,8 +804,8 @@ public static class AntivirusProbe
             if (prefs.ExclusionCount == 0)
             {
                 checks.Add(Check("exclusions", "\uE72E",
-                    "No Defender exclusions are set",
-                    "Nothing on this PC is exempt from Defender scanning.",
+                    "No exclusions are set",
+                    "Nothing on this PC is exempt from scanning.",
                     "good", "CLEAR"));
             }
             else
@@ -815,15 +815,15 @@ public static class AntivirusProbe
                 if (prefs.ExtensionCount > 0) parts.Add($"{prefs.ExtensionCount} extension{(prefs.ExtensionCount == 1 ? "" : "s")}");
                 if (prefs.ProcessCount > 0) parts.Add($"{prefs.ProcessCount} process{(prefs.ProcessCount == 1 ? "" : "es")}");
                 checks.Add(Check("exclusions", "\uE72E",
-                    "Defender exclusions are set",
-                    $"{string.Join(", ", parts)} left out of scanning. Review them in Windows Security to make sure they are intentional.",
+                    "Exclusions are set",
+                    $"{string.Join(", ", parts)} left out of scanning. Review them in system protection settings to make sure they are intentional.",
                     "info", "NOTE"));
             }
         }
         else
         {
             checks.Add(Check("exclusions", "\uE72E",
-                "Defender exclusions could not be read",
+                "Exclusions could not be read",
                 "Windows did not return the exclusion list. Vitals won't guess whether any are set.",
                 "unknown", "UNKNOWN"));
         }
@@ -894,22 +894,22 @@ public static class AntivirusProbe
             snap.Activity = items.OrderByDescending(i => i.at).Take(5).Select(i => i.activity).ToList();
 
             if (items.Count == 0)
-                snap.ActivitySummary = "Defender history is quiet right now.";
+                snap.ActivitySummary = "Protection history is quiet right now.";
             else if (active > 0)
-                snap.ActivitySummary = $"{active} active item{(active == 1 ? "" : "s")} reported by Defender. Open Windows Security to review.";
+                snap.ActivitySummary = $"{active} active item{(active == 1 ? "" : "s")} reported. Review in system protection settings.";
             else
-                snap.ActivitySummary = $"{items.Count} earlier detection{(items.Count == 1 ? "" : "s")} in Defender history. Nothing is active now.";
+                snap.ActivitySummary = $"{items.Count} earlier detection{(items.Count == 1 ? "" : "s")} in protection history. Nothing is active now.";
         }
         catch
         {
             snap.ActivityKnown = false;
-            snap.ActivitySummary = "Defender detection history could not be read.";
+            snap.ActivitySummary = "Protection history could not be read.";
         }
     }
 
     /// <summary>
-    /// Reads Defender detection rows recorded at or after the given local time.
-    /// Returns null when Defender's history could not be read, so a scan report
+    /// Reads protection detection rows recorded at or after the given local time.
+    /// Returns null when the protection history could not be read, so a scan report
     /// can say the details are unavailable instead of assuming nothing was found.
     /// </summary>
     public static List<AntivirusDetection> ReadDetectionsSince(DateTime sinceLocal)
@@ -975,7 +975,7 @@ public static class AntivirusProbe
             case 6: return ("BLOCKED", success ? "handled" : "review");
         }
 
-        // Status may still read "detected" while Defender finishes the action,
+        // Status may still read "detected" while protection finishes the action,
         // so when the action reports success, trust what it actually did.
         // CleaningActionID: 0 clean, 1 quarantine, 2 remove, 3 allow, 5 no action, 6 block.
         if (!success) return ("DETECTED", "review");
@@ -1036,8 +1036,8 @@ public static class AntivirusProbe
         {
             snap.StatusTone = "warn";
             snap.StatusText = "Review suggested";
-            snap.Headline = "Defender has something for you to review";
-            snap.Summary = "Windows Defender reported an active item. Open Windows Security to see what it found and what it did. Vitals has not changed anything.";
+            snap.Headline = "Protection has something for you to review";
+            snap.Summary = "Protection reported an active item. Review it in system protection settings to see what it found and what it did. Vitals has not changed anything.";
             return;
         }
 
@@ -1045,8 +1045,8 @@ public static class AntivirusProbe
         {
             snap.StatusTone = "info";
             snap.StatusText = "Limited view";
-            snap.Headline = "Could not read Windows Defender";
-            snap.Summary = "Vitals couldn't read Defender's status on this PC. Open Windows Security to check protection, or try Refresh in a moment.";
+            snap.Headline = "Could not read protection status";
+            snap.Summary = "Vitals couldn't read protection status on this PC. Try Check status again in a moment.";
             return;
         }
 
@@ -1074,19 +1074,19 @@ public static class AntivirusProbe
             snap.StatusText = warnings.Count == 1 ? "1 thing to check" : $"{warnings.Count} things to check";
             snap.Headline = "Protection mostly looks good";
             string next = hasUpdates
-                ? "Open Windows Security for protection items, and restart when it suits you to finish the update."
-                : "Open Windows Security to adjust it — Vitals only reads the status.";
+                ? "Review protection items in system protection settings, and restart when it suits you to finish the update."
+                : "Adjust it in Protection controls above.";
             snap.Summary = $"{snap.GoodCount} of {snap.GoodCount + warnings.Count} checks look good. To check: {titles}. {next}";
             return;
         }
 
         snap.StatusTone = "safe";
         snap.StatusText = "Protected";
-        snap.Headline = "Windows Defender is watching this PC";
+        snap.Headline = "Vitals Shield is watching this PC";
 
         if (unknown > 0 && snap.GoodCount == 0)
         {
-            snap.Summary = "Defender's status could not be confirmed right now. Open Windows Security to see protection.";
+            snap.Summary = "Protection status could not be confirmed right now. Try Check status again.";
             return;
         }
 
@@ -1094,9 +1094,9 @@ public static class AntivirusProbe
         if (status.Realtime)
             root = "Real-time protection is on and virus definitions are current.";
         else if (IsPassive(status.RunningMode))
-            root = "Defender is in passive mode alongside another antivirus.";
+            root = "Protection is in passive mode alongside another security app.";
         else
-            root = "Defender is installed, but real-time protection is off. Windows Security can turn it on.";
+            root = "Protection is installed, but real-time protection is off. Turn it on in Protection controls.";
 
         if (notes > 0 && limited > 0)
             root += " Notes below are optional or need administrator access.";

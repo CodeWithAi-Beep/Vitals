@@ -207,6 +207,12 @@ public static class SelfTest
                 Line($"  [{check.State}] {check.Title} - {check.Detail}");
             Line($"  {antivirus.ActivitySummary}");
 
+            var controls = ProtectionCenter.Read();
+            Line($"PROTECTION CONTROLS: available={controls.Available} on={controls.OnCount}/{controls.KnownCount} " +
+                 $"elevated={controls.Elevated} tamper={controls.Tamper} status='{controls.Summary}'");
+            foreach (var control in controls.Controls)
+                Line($"  CONTROL {control.Key,-8} on={control.On} known={control.Known} state={control.State} {control.Title}");
+
             var audit = AntivirusAudit.Run();
             Line($"ANTIVIRUS DEEP CHECKS: {audit.Count} rules, {audit.Count(a => a.State == "good")} clear, " +
                  $"{audit.Count(a => a.State == "review")} review, {audit.Count(a => a.State == "notice")} notes, " +

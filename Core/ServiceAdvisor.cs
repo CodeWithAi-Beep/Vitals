@@ -95,7 +95,7 @@ public static class ServiceAdvisor
             ["netprofm"] = (Verdict.Keep, "Network profiles - required"),
             ["mpsSvc".ToLowerInvariant()] = (Verdict.Keep, "Windows Firewall - required for security"),
             ["bfe"] = (Verdict.Keep, "Base filtering engine - required for firewall"),
-            ["windefend"] = (Verdict.Keep, "Microsoft Defender - required for security"),
+            ["windefend"] = (Verdict.Keep, "Windows protection service - required for security"),
             ["wdiservicehost"] = (Verdict.Keep, "Diagnostics - keep"),
             ["securityhealthservice"] = (Verdict.Keep, "Security Center - required"),
             ["wuauserv"] = (Verdict.Keep, "Windows Update - keep"),

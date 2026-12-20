@@ -41,7 +41,7 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
               <StackPanel Orientation="Horizontal">
                 <Border Style="{StaticResource SectionTick}" />
-                <TextBlock Text="WINDOWS DEFENDER · LIVE STATUS" Style="{StaticResource SectionLabel}"
+                <TextBlock Text="VITALS SHIELD · LIVE STATUS" Style="{StaticResource SectionLabel}"
                            VerticalAlignment="Center" />
                 <Border x:Name="StatusChip" Background="{DynamicResource SafeSoft}" CornerRadius="7"
                         Padding="8,3" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -54,10 +54,10 @@
                 </Border>
               </StackPanel>
 
-              <TextBlock x:Name="HeroHeadline" Text="Reading Windows Defender status..."
+              <TextBlock x:Name="HeroHeadline" Text="Reading protection status..."
                          FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold"
                          Margin="0,7,0,0" TextTrimming="CharacterEllipsis" />
-              <TextBlock x:Name="HeroSummary" Text="Vitals is asking Windows Defender how this PC is protected. Read-only, nothing is changed."
+              <TextBlock x:Name="HeroSummary" Text="Vitals is checking how this PC is protected. Status stays read-only until you choose a change."
                          Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxWidth="760"
                          HorizontalAlignment="Left" Margin="0,4,0,0" LineHeight="17" />
 
@@ -72,7 +72,7 @@
 
             <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="128">
               <Button x:Name="RefreshNowBtn" Style="{StaticResource PrimaryBtn}" Padding="15,9" FontSize="12"
-                      Click="RefreshNow_Click" ToolTip="Read Defender's status again (reads only)">
+                      Click="RefreshNow_Click" ToolTip="Read protection status again">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="{StaticResource IconFont}"
                              FontSize="12" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
@@ -104,13 +104,13 @@
                            Foreground="{DynamicResource TextMuted}" />
               </Border>
             </StackPanel>
-            <TextBlock Text="Windows Defender engine · on request or for new installs" Style="{StaticResource Muted}" FontSize="10.2"
+            <TextBlock Text="Vitals Shield · on request or for new installs" Style="{StaticResource Muted}" FontSize="10.2"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
 
           <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
             <Button x:Name="QuickScanBtn" Style="{StaticResource PrimaryBtn}" Padding="14,8" FontSize="11.8"
-                    Click="QuickScan_Click" ToolTip="Ask Windows Defender to check the places malware usually hides">
+                    Click="QuickScan_Click" ToolTip="Check the places malware usually hides">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
                 <TextBlock Text="Quick scan" Margin="7,0,0,0" VerticalAlignment="Center" />
@@ -118,7 +118,7 @@
             </Button>
             <Button x:Name="FullScanBtn" Style="{StaticResource GhostBtn}" Padding="13,8" FontSize="11.8"
                     Margin="8,0,0,0" Click="FullScan_Click"
-                    ToolTip="Ask Windows Defender to check every file on this PC (can take an hour or more)">
+                    ToolTip="Check every file on this PC (can take an hour or more)">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
                 <TextBlock Text="Full scan" Margin="7,0,0,0" VerticalAlignment="Center" />
@@ -126,7 +126,7 @@
             </Button>
             <Button x:Name="FolderScanBtn" Style="{StaticResource GhostBtn}" Padding="13,8" FontSize="11.8"
                     Margin="8,0,0,0" Click="FolderScan_Click"
-                    ToolTip="Choose one folder for Windows Defender to check">
+                    ToolTip="Choose one folder to check">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12.5" VerticalAlignment="Center" />
                 <TextBlock Text="Scan a folder…" Margin="7,0,0,0" VerticalAlignment="Center" />
@@ -136,7 +136,7 @@
 
           <TextBlock x:Name="ScanHint" Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap"
                      Margin="0,8,0,0" LineHeight="14"
-                     Text="Quick scan checks where malware usually hides. Full scan checks every file and can take an hour or more. Windows Defender does the scanning and handles anything it finds the way Windows Security normally does — Vitals never deletes files itself." />
+                     Text="Quick scan checks where malware usually hides. Full scan checks every file and can take an hour or more. Anything found is handled the way Windows protection normally handles it — Vitals never deletes files itself." />
 
           <!-- background install watch: on by default while Vitals is running -->
           <Border x:Name="GuardStrip" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
@@ -155,7 +155,7 @@
               <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
                 <TextBlock x:Name="GuardText" Text="Install watch is on" FontSize="10.6" FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="GuardSub" Text="While Vitals is running, new installs are checked quietly by Windows Defender."
+                <TextBlock x:Name="GuardSub" Text="While Vitals is running, new installs are checked quietly by Vitals Shield."
                            Style="{StaticResource Muted}" FontSize="9.8" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <Button x:Name="GuardSettingsBtn" Grid.Column="2" Content="Settings" Style="{StaticResource GhostBtn}"
@@ -177,7 +177,7 @@
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                   <TextBlock x:Name="ScanRunningTitle" Text="Scan in progress" FontSize="12.2" FontWeight="SemiBold"
                              TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ScanPhaseText" Text="Starting Windows Defender..." Style="{StaticResource Muted}"
+                  <TextBlock x:Name="ScanPhaseText" Text="Starting protection..." Style="{StaticResource Muted}"
                              FontSize="10.6" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -185,7 +185,7 @@
                              VerticalAlignment="Center" Margin="0,0,10,0" />
                   <Button x:Name="CancelScanBtn" Style="{StaticResource GhostBtn}" Padding="11,6" FontSize="11"
                           Click="CancelScan_Click"
-                          ToolTip="Stop the scan — Windows Defender stops too, and nothing else is changed">
+                          ToolTip="Stop the scan — protection stops too, and nothing else is changed">
                     <TextBlock x:Name="CancelScanText" Text="Cancel scan" VerticalAlignment="Center" />
                   </Button>
                 </StackPanel>
@@ -245,12 +245,12 @@
               <Grid Margin="1,0,1,0">
                 <StackPanel Orientation="Horizontal">
                   <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="DEFENDER DETECTIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                  <TextBlock Text="THREAT DETECTIONS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock x:Name="ScanDetectionsSummary" Text="" Style="{StaticResource Muted}" FontSize="10.2"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
               </Grid>
-              <TextBlock Text="What Windows Defender found and what it did, from Defender's own records. Finish or review anything it asks for in Windows Security."
+              <TextBlock Text="What protection found and what it did, from its own records. Anything that still needs a decision stays available in system protection settings."
                          Style="{StaticResource Muted}" FontSize="10.1" TextWrapping="Wrap" Margin="1,5,0,0" />
               <ItemsControl x:Name="ScanDetectionsList" Margin="0,7,0,-5">
                 <ItemsControl.ItemTemplate>
@@ -691,11 +691,11 @@
               <Grid>
                 <StackPanel Orientation="Horizontal">
                   <Border Style="{StaticResource SectionTick}" />
-                  <TextBlock Text="DEFENDER ACTIVITY" Style="{StaticResource SectionLabel}"
+                  <TextBlock Text="PROTECTION ACTIVITY" Style="{StaticResource SectionLabel}"
                              VerticalAlignment="Center" />
                 </StackPanel>
               </Grid>
-              <TextBlock x:Name="ActivitySummary" Text="Reading Defender history..."
+              <TextBlock x:Name="ActivitySummary" Text="Reading protection history..."
                          Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
                          Margin="0,8,0,0" LineHeight="15" />
 
@@ -735,7 +735,7 @@
                   <StackPanel Margin="9,0,0,0">
                     <TextBlock x:Name="ActivityEmptyTitle" Text="No detections recorded"
                                FontSize="11.3" FontWeight="SemiBold" />
-                    <TextBlock x:Name="ActivityEmptyText" Text="Defender history is quiet right now."
+                    <TextBlock x:Name="ActivityEmptyText" Text="Protection history is quiet right now."
                                Style="{StaticResource Muted}" FontSize="10.2" TextWrapping="Wrap"
                                Margin="0,1,0,0" />
                   </StackPanel>
@@ -744,28 +744,90 @@
             </StackPanel>
           </Border>
 
-          <!-- open Windows Security: changes belong there, not here -->
-          <Border x:Name="SecurityCard" Style="{StaticResource Card}" Padding="18,15" Margin="0,0,0,10">
+          <!-- interactive protection controls: changes happen here, with confirmation -->
+          <Border x:Name="ProtectionCard" Style="{StaticResource Card}" Padding="18,15" Margin="0,0,0,10">
             <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <Border Style="{StaticResource SectionTick}" />
-                <TextBlock Text="WINDOWS SECURITY" Style="{StaticResource SectionLabel}"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock Text="To turn a protection on or off, Windows Security is the place. Vitals only reads the status and won't change protection for you."
-                         Style="{StaticResource Muted}" FontSize="10.9" TextWrapping="Wrap"
-                         Margin="0,8,0,0" LineHeight="15" />
-              <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                <Button x:Name="OpenSecurityBtn" Style="{StaticResource GhostBtn}" Padding="11,6" FontSize="11"
-                        Click="OpenSecurity_Click" ToolTip="Open Windows Security settings">
+              <Grid>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource SectionTick}" />
+                  <TextBlock Text="PROTECTION CONTROLS" Style="{StaticResource SectionLabel}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+                <Border x:Name="ProtectionAdminChip" Background="{DynamicResource NeutralSoft}"
+                        CornerRadius="7" Padding="7,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <TextBlock x:Name="ProtectionAdminText" Text="ADMIN" FontSize="8" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextMuted}" />
+                </Border>
+              </Grid>
+
+              <TextBlock x:Name="ProtectionSummary" Text="Reading protection controls..."
+                         Style="{StaticResource Muted}" FontSize="10.6" TextWrapping="Wrap"
+                         Margin="1,8,0,0" LineHeight="14.5" />
+
+              <ItemsControl x:Name="ProtectionList" Margin="0,9,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,0,0,7">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+
+                      <Grid Width="26" Height="26" VerticalAlignment="Center">
+                        <Border x:Name="iconBg" CornerRadius="8" Background="{DynamicResource SafeSoft}" />
+                        <TextBlock x:Name="icon" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                   FontSize="11.5" Foreground="{DynamicResource SafeBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Grid>
+
+                      <StackPanel Grid.Column="1" Margin="9,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontSize="11.2" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="9.5"
+                                   TextWrapping="Wrap" Margin="0,1,0,0" LineHeight="13.2" />
+                      </StackPanel>
+
+                      <ToggleButton Grid.Column="2" Style="{StaticResource Switch}"
+                                    IsChecked="{Binding On, Mode=OneWay}" Tag="{Binding Key}"
+                                    Click="ProtectionToggle_Click" VerticalAlignment="Center"
+                                    IsEnabled="{Binding CanChange}" ToolTip="{Binding ActionHint}" />
+                    </Grid>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding State}" Value="off">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource WarnSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding State}" Value="unknown">
+                        <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource NeutralSoft}" />
+                        <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource TextMuted}" />
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,2,0,8" />
+
+              <TextBlock x:Name="ProtectionFoot" Text="" Style="{StaticResource Muted}" FontSize="9.4"
+                         TextWrapping="Wrap" LineHeight="13" />
+
+              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button x:Name="UpdateDefsBtn" Style="{StaticResource GhostBtn}" Padding="9,5" FontSize="10"
+                        Click="UpdateDefs_Click" ToolTip="Refresh the threat definitions used by the shields">
                   <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                    <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="11"
                                VerticalAlignment="Center" />
-                    <TextBlock Text="Open Windows Security" Margin="7,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="UpdateDefsText" Text="Update" Margin="5,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
+                <Button x:Name="OpenSecurityBtn" Style="{StaticResource GhostBtn}" Padding="9,5" FontSize="10"
+                        Margin="6,0,0,0" Click="OpenSecurity_Click"
+                        ToolTip="Open the system's own protection settings for tamper protection and exclusions">
+                  <TextBlock Text="System settings" VerticalAlignment="Center" />
+                </Button>
                 <Button x:Name="HistoryBtn" Content="History" Style="{StaticResource GhostBtn}"
-                        Padding="11,6" FontSize="11" Margin="7,0,0,0" Click="History_Click"
+                        Padding="9,5" FontSize="10" Margin="6,0,0,0" Click="History_Click"
                         ToolTip="Open the change timeline" />
               </StackPanel>
             </StackPanel>

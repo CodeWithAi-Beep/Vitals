@@ -730,7 +730,7 @@ public static class IntrusionWatcher
                 fire = true;
                 AddFindingLocked(findings, histories, "rdp:nlaoff", TimeSpan.FromHours(NotifyTtlHours), true,
                     "Remote Desktop can connect without Network Level Authentication",
-                    "Network Level Authentication was turned off for Remote Desktop. It helps block connections from devices that cannot prove who they are. If you did not change it, turn it back on in Windows Security or ask for help. Vitals has not changed anything.",
+                    "Network Level Authentication was turned off for Remote Desktop. It helps block connections from devices that cannot prove who they are. If you did not change it, review it in Windows settings or ask for help. Vitals has not changed anything.",
                     "Remote Desktop authentication was weakened — see Antivirus",
                     "Remote Desktop Network Level Authentication turned off",
                     "Remote Desktop is on without Network Level Authentication.");
@@ -1103,7 +1103,7 @@ public static class IntrusionWatcher
                 AddFindingLocked(findings, histories,
                     $"service:{ev.At.Ticks}:{ev.Name}", TimeSpan.FromHours(NotifyTtlHours), true,
                     "A new background service was installed",
-                    $"{ev.Name} was added as a service from {DisplayPath(ev.ImagePath)}. That folder is outside the usual program folders. If you did not install it, open Windows Security or ask for help. Vitals has not changed anything.",
+                    $"{ev.Name} was added as a service from {DisplayPath(ev.ImagePath)}. That folder is outside the usual program folders. If you did not install it, review it in Windows settings or ask for help. Vitals has not changed anything.",
                     "New service from an unusual location — see Antivirus",
                     null, null);
             }
@@ -1125,7 +1125,7 @@ public static class IntrusionWatcher
                 AddFindingLocked(findings, histories,
                     $"remote:{ev.Key}", TimeSpan.FromHours(NotifyTtlHours), true,
                     "A remote sign-in was recorded while Remote Desktop is off",
-                    $"Windows recorded a remote session for {ev.User} from {ev.Address} at {ev.At:HH:mm}. Remote Desktop is off, so this is unusual. If you did not expect it, open Windows Security or ask for help. Vitals has not changed anything.",
+                    $"Windows recorded a remote session for {ev.User} from {ev.Address} at {ev.At:HH:mm}. Remote Desktop is off, so this is unusual. If you did not expect it, review it in Windows settings or ask for help. Vitals has not changed anything.",
                     "Unexpected remote sign-in — see Antivirus",
                     $"Remote sign-in while Remote Desktop is off: {ev.User}",
                     $"From {ev.Address} at {ev.At:d MMM HH:mm}.");

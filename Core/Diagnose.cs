@@ -400,9 +400,9 @@ public static class Diagnose
                 $"{pressure}." + (topIo != null ? $" {topIo.DisplayName} is doing the most I/O." : ""),
                 "Storage is slower than the rest of the PC. Windows and apps are waiting for reads and writes, which shows up as freezing or late clicks.",
                 topIo != null
-                    ? $"Let {topIo.DisplayName} finish, or close apps doing heavy file work. If Windows Update or Defender is busy, let it complete."
+                    ? $"Let {topIo.DisplayName} finish, or close apps doing heavy file work. If Windows Update or protection is busy, let it complete."
                     : "Let background maintenance finish. Close apps that are copying, syncing or indexing large folders.",
-                "Do not disable Defender, Windows Search or the page file to “fix” disk load. That trades a temporary slowdown for a real problem.",
+                "Do not disable protection, Windows Search or the page file to “fix” disk load. That trades a temporary slowdown for a real problem.",
                 "Medium confidence · PDH disk counters", 4, "Review storage");
         }
         else if (r.DiskBusy.HasValue || r.DiskQueue.HasValue)
@@ -531,7 +531,7 @@ public static class Diagnose
             Add("security", "security", "notice", "Protection needs a quick look",
                 titles + ".",
                 "These are read-only checks. They do not affect speed directly, but they matter for the health of the PC.",
-                "Open Windows Security and review the flagged items. If you use a third-party security product, its own dashboard is authoritative.",
+                "Open Protection controls and review the flagged items. If you use a third-party security product, its own dashboard is authoritative.",
                 "Do not turn off security features to make the PC feel faster.",
                 "High confidence · local settings only");
         }

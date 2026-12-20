@@ -379,7 +379,7 @@ public static class AntivirusAudit
         if (issues.Count > 0)
         {
             return Item("winlogon", "\uE72E", "review", "REVIEW", "The Windows sign-in shell was changed",
-                $"Windows is set to {string.Join(" and ", issues)} instead of the usual explorer.exe. Some malware uses this to keep running. If you did not set it on purpose, open Windows Security or ask for help restoring the default.");
+                $"Windows is set to {string.Join(" and ", issues)} instead of the usual explorer.exe. Some malware uses this to keep running. If you did not set it on purpose, open system settings or ask for help restoring the default.");
         }
 
         return Item("winlogon", "\uE72E", "good", "CLEAR", "The Windows sign-in shell is standard",
@@ -473,7 +473,7 @@ public static class AntivirusAudit
             {
                 return Item("wmi", "\uE9F5", "review", "REVIEW",
                     names.Count == 1 ? "A WMI event script is registered" : $"{names.Count} WMI event scripts are registered",
-                    $"{JoinNames(names, 3)}. WMI event consumers can run commands or scripts in the background. Windows apps rarely register them — open Windows Security or ask for help if you don't recognise them.");
+                    $"{JoinNames(names, 3)}. WMI event consumers can run commands or scripts in the background. Windows apps rarely register them — open system settings or ask for help if you don't recognise them.");
             }
 
             return Item("wmi", "\uE9F5", "good", "CLEAR", "No WMI event scripts are registered",

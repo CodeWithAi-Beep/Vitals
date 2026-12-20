@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
@@ -8,17 +9,20 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Vitals.Controls;
 using Vitals.Core;
+using Vitals.Dialogs;
 
 namespace Vitals.Views;
 
 public partial class AntivirusView : UserControl, IPage
 {
     AntivirusSnapshot _snapshot;
+    ProtectionState _protection;
     bool _busy;
     bool _spinning;
     bool _wasScanning;
     bool _barRunning;
     bool _refreshQueued;
+    bool _protectionBusy;
     DateTime _lastRead = DateTime.MinValue;
     DispatcherTimer _scanTimer;
 
@@ -38,6 +42,7 @@ public partial class AntivirusView : UserControl, IPage
             SyncScanUI();
             SyncGuardUI();
             SyncIntrusionUI();
+            SyncProtectionUI();
             if (!IntrusionWatcher.IsStarted) IntrusionWatcher.RefreshNow();
         };
         Unloaded += (_, _) =>
@@ -68,6 +73,10 @@ public partial class AntivirusView : UserControl, IPage
     public string IntrusionDetail => IntrusionSummary.Text;
     public int IntrusionCount => IntrusionList.Items.Count;
     public string IntrusionBadge => IntrusionPillText.Text;
+    public int ProtectionCount => ProtectionList.Items.Count;
+    public int ProtectionOnCount => _protection?.OnCount ?? 0;
+    public string ProtectionStatus => ProtectionSummary.Text;
+    public bool ProtectionBusy => _protectionBusy;
 
     public void OnActivated()
     {
@@ -75,6 +84,7 @@ public partial class AntivirusView : UserControl, IPage
         SyncScanUI();
         SyncGuardUI();
         SyncIntrusionUI();
+        SyncProtectionUI();
         if (_busy) return;
         if (AntivirusScanner.IsScanning || _lastRead == DateTime.MinValue ||
             DateTime.Now - _lastRead > TimeSpan.FromSeconds(20))
@@ -90,7 +100,7 @@ public partial class AntivirusView : UserControl, IPage
     {
         if (!IsVisible) return;
         Motion.PlayEntrance(45, 140, 300, 12, AntivirusHero, ScanCard, TilesHost, ChecklistCard, ActivityCard);
-        Motion.PlayEntrance(60, 160, 280, 10, IntrusionCard, SecurityCard, NoteCard);
+        Motion.PlayEntrance(60, 160, 280, 10, IntrusionCard, ProtectionCard, NoteCard);
     }
 
     async Task RefreshAsync()
@@ -100,6 +110,7 @@ public partial class AntivirusView : UserControl, IPage
         RefreshNowBtn.IsEnabled = false;
         RefreshBtnText.Text = "Checking...";
         StartSpin();
+        var protectionTask = Task.Run(ProtectionCenter.Read);
 
         try
         {
@@ -115,6 +126,13 @@ public partial class AntivirusView : UserControl, IPage
         }
         finally
         {
+            try
+            {
+                _protection = await protectionTask;
+                BindProtection(_protection);
+            }
+            catch { }
+
             StopSpin();
             _busy = false;
             RefreshNowBtn.IsEnabled = true;
@@ -131,17 +149,17 @@ public partial class AntivirusView : UserControl, IPage
     void BindFailure()
     {
         HeroHeadline.Text = "Could not check protection status";
-        HeroSummary.Text = "Windows did not answer the status check just now. Windows Security still shows the full picture, or try Check status again.";
+        HeroSummary.Text = "Windows did not answer the status check just now. Try Check status again in a moment.";
         StatusText.Text = "Limited view";
         ApplyStatusTone("info");
         LastCheckedText.Text = $"Attempted {DateTime.Now:HH:mm:ss}";
-        EngineText.Text = "Windows Defender status unavailable";
+        EngineText.Text = "Protection status unavailable";
         ChecksSummary.Text = "status unavailable";
-        ActivitySummary.Text = "Defender history could not be read.";
+        ActivitySummary.Text = "Protection history could not be read.";
         ActivityList.Visibility = Visibility.Collapsed;
         ActivityEmpty.Visibility = Visibility.Visible;
         ActivityEmptyTitle.Text = "Status unavailable";
-        ActivityEmptyText.Text = "Vitals could not read Defender's records just now.";
+        ActivityEmptyText.Text = "Vitals could not read protection records just now.";
     }
 
     void Bind(AntivirusSnapshot snap)
@@ -169,21 +187,21 @@ public partial class AntivirusView : UserControl, IPage
         {
             ActivityEmptyTitle.Text = snap.ActivityKnown ? "No detections recorded" : "Detection history unavailable";
             ActivityEmptyText.Text = snap.ActivityKnown
-                ? "Windows Defender has not flagged anything on this PC."
-                : "Vitals could not read Defender's detection history just now.";
+                ? "Protection has not flagged anything on this PC."
+                : "Vitals could not read protection history just now.";
         }
 
-        LimitNote.Text = "Vitals never deletes files, changes protection or uploads anything. Windows Defender does the scanning — when you ask, or quietly for a new install while Install watch is on — and your last report is stored on this PC.";
+        LimitNote.Text = "Vitals never deletes files or uploads anything. Protection runs on this PC when you ask, or quietly for a new install while Install watch is on, and your last report stays on this PC.";
 
         if (snap.Elevated)
         {
             AdminNoteTitle.Text = "ADMINISTRATOR VIEW";
-            AdminNoteText.Text = "Running as administrator, so the Defender exclusion list and the deep-check sources that need it are included.";
+            AdminNoteText.Text = "Running as administrator, so the exclusion list and the deep-check sources that need it are included.";
         }
         else
         {
             AdminNoteTitle.Text = "NEEDS ADMINISTRATOR";
-            AdminNoteText.Text = "Windows hides some details from standard accounts, such as the Defender exclusion list and a few deep-check sources. Vitals leaves them marked as needing administrator rather than guessing — run Vitals as administrator to include them.";
+            AdminNoteText.Text = "Windows hides some details from standard accounts, such as the exclusion list and a few deep-check sources. Vitals leaves them marked as needing administrator rather than guessing. Run Vitals as administrator to include them.";
         }
     }
 
@@ -278,7 +296,7 @@ public partial class AntivirusView : UserControl, IPage
                 : (status.Kind == "folder" ? status.Target : null);
             ScanPhaseText.Text = stopping
                 ? "Stopping the scan..."
-                : (string.IsNullOrWhiteSpace(status.Phase) ? "Windows Defender is scanning..." : status.Phase);
+                : (string.IsNullOrWhiteSpace(status.Phase) ? "Protection is scanning..." : status.Phase);
             CancelScanBtn.IsEnabled = !stopping;
             CancelScanText.Text = stopping ? "Stopping..." : "Cancel scan";
             UpdateElapsed(status);
@@ -356,7 +374,7 @@ public partial class AntivirusView : UserControl, IPage
             ? (label.Length > 0 ? $"New install check · {label}" : "New install check")
             : r.KindLabel;
         string meta = $"{lead} · started {r.StartedAt:d MMM yyyy · HH:mm} · took {r.DurationText}";
-        if (!string.IsNullOrWhiteSpace(r.EngineVersion)) meta += $" · Defender {r.EngineVersion}";
+        if (!string.IsNullOrWhiteSpace(r.EngineVersion)) meta += $" · Engine {r.EngineVersion}";
         ScanResultMetaText.Text = meta;
         ScanResultMetaText.ToolTip = r.Auto && !string.IsNullOrWhiteSpace(r.Target) ? $"{meta}\n{r.Target}" : meta;
         ScanResultNoteText.Text = r.Note ?? "";
@@ -367,7 +385,7 @@ public partial class AntivirusView : UserControl, IPage
         ScanDetectionsPanel.Visibility = detections.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ScanDetectionsSummary.Text = detections.Count == 0
             ? ""
-            : $"{detections.Count} item{(detections.Count == 1 ? "" : "s")} in Defender's records";
+            : $"{detections.Count} item{(detections.Count == 1 ? "" : "s")} in protection records";
 
         var audit = (r.Audit ?? new List<AntivirusAuditItem>())
             .OrderBy(a => AuditRank(a.State))
@@ -496,7 +514,7 @@ public partial class AntivirusView : UserControl, IPage
         else if (running && !string.IsNullOrWhiteSpace(active))
         {
             title = $"Checking new install · {ShortenPath(active, 44)}";
-            sub = "Windows Defender is scanning it quietly in the background."
+            sub = "Vitals Shield is scanning it quietly in the background."
                   + (pending > 0 ? $" {pending} more waiting." : "");
             soft = "AccentSoft";
             ink = "AccentText";
@@ -504,7 +522,7 @@ public partial class AntivirusView : UserControl, IPage
         else if (!running)
         {
             title = "Install watch is on";
-            sub = "While Vitals is running, new installs are checked quietly by Windows Defender.";
+            sub = "While Vitals is running, new installs are checked quietly by Vitals Shield.";
             soft = "SafeSoft";
             ink = "SafeBrush";
         }
@@ -576,6 +594,147 @@ public partial class AntivirusView : UserControl, IPage
         IntrusionPillText.SetResourceReference(TextBlock.ForegroundProperty, ink);
         IntrusionList.ItemsSource = null;
         IntrusionList.ItemsSource = snap.Items;
+    }
+
+    // -------------------------------------------------------- protection controls
+
+    void SyncProtectionUI()
+    {
+        if (_protection != null) BindProtection(_protection);
+    }
+
+    void BindProtection(ProtectionState state)
+    {
+        if (state == null) return;
+        _protection = state;
+
+        ProtectionSummary.Text = state.Summary ?? "";
+        ProtectionSummary.ToolTip = ProtectionSummary.Text;
+        ProtectionFoot.Text = state.Foot ?? "";
+
+        ProtectionAdminText.Text = state.Elevated ? "ADMIN" : "NEEDS ADMIN";
+        ProtectionAdminChip.SetResourceReference(Border.BackgroundProperty,
+            state.Elevated ? "AccentSoft" : "NeutralSoft");
+        ProtectionAdminText.SetResourceReference(TextBlock.ForegroundProperty,
+            state.Elevated ? "AccentText" : "TextMuted");
+
+        ProtectionList.ItemsSource = null;
+        ProtectionList.ItemsSource = state.Controls;
+        SetProtectionEnabled(!_protectionBusy);
+    }
+
+    void SetProtectionEnabled(bool enabled)
+    {
+        ProtectionList.IsEnabled = enabled;
+        UpdateDefsBtn.IsEnabled = enabled;
+    }
+
+    async void ProtectionToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle || toggle.Tag is not string key) return;
+        if (_protectionBusy)
+        {
+            SyncProtectionUI();
+            return;
+        }
+
+        var control = _protection?.Controls.FirstOrDefault(c => c.Key == key);
+        if (control == null || !control.CanChange)
+        {
+            SyncProtectionUI();
+            return;
+        }
+
+        bool want = toggle.IsChecked == true;
+        if (want == control.On)
+        {
+            SyncProtectionUI();
+            return;
+        }
+
+        string name = control.Title.ToLowerInvariant();
+        string title = want ? $"Turn on {name}?" : $"Turn off {name}?";
+        string message = want
+            ? $"{control.Detail} This changes protection on this PC, and you can switch it back at any time."
+            : $"This lowers protection on this PC. {control.Detail} You can switch it back on at any time.";
+        var details = new List<string> { "Nothing is deleted, and no other setting changes." };
+        if (!Admin.IsElevated) details.Add("Windows will ask for administrator approval.");
+
+        bool ok = ConfirmWindow.Ask(Window.GetWindow(this), title, message, details,
+            want ? "Turn on" : "Turn off", "Keep as is", danger: !want);
+        if (!ok)
+        {
+            SyncProtectionUI();
+            return;
+        }
+
+        if (_protectionBusy) return;
+        _protectionBusy = true;
+        SetProtectionEnabled(false);
+        ProtectionSummary.Text = want ? "Turning it on..." : "Turning it off...";
+
+        try
+        {
+            var result = await ProtectionCenter.ApplyAsync(key, want);
+            _protectionBusy = false;
+            if (result.State != null) BindProtection(result.State);
+            App.Shell?.Toast(result.Message ?? "Protection updated", result.Ok);
+            if (result.Ok)
+            {
+                _lastRead = DateTime.MinValue;
+                if (!_busy) _ = RefreshAsync();
+            }
+        }
+        catch
+        {
+            _protectionBusy = false;
+            App.Shell?.Toast("The change could not be completed", false);
+            SyncProtectionUI();
+        }
+        finally
+        {
+            _protectionBusy = false;
+            SetProtectionEnabled(true);
+        }
+    }
+
+    async void UpdateDefs_Click(object sender, RoutedEventArgs e)
+    {
+        if (_protectionBusy) return;
+
+        var details = new List<string> { "This can take a moment and uses an internet connection." };
+        if (!Admin.IsElevated) details.Add("Windows will ask for administrator approval.");
+        bool ok = ConfirmWindow.Ask(Window.GetWindow(this), "Update threat definitions?",
+            "Vitals will fetch the newest threat definitions for the shields on this PC. Nothing else changes.",
+            details, "Update now", "Not now", danger: false);
+        if (!ok) return;
+
+        _protectionBusy = true;
+        SetProtectionEnabled(false);
+        UpdateDefsText.Text = "Updating...";
+        ProtectionSummary.Text = "Fetching the newest definitions...";
+
+        try
+        {
+            var result = await ProtectionCenter.UpdateDefinitionsAsync();
+            _protectionBusy = false;
+            if (result.State != null) BindProtection(result.State);
+            App.Shell?.Toast(result.Message ?? "Definitions updated", result.Ok);
+            _lastRead = DateTime.MinValue;
+            if (!_busy) _ = RefreshAsync();
+        }
+        catch
+        {
+            _protectionBusy = false;
+            App.Shell?.Toast("Definitions could not be updated just now", false);
+            SyncProtectionUI();
+        }
+        finally
+        {
+            _protectionBusy = false;
+            UpdateDefsText.Text = "Update";
+            SetProtectionEnabled(true);
+        }
     }
 
     void Settings_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(7);
@@ -665,7 +824,7 @@ public partial class AntivirusView : UserControl, IPage
 
         var dialog = new OpenFolderDialog
         {
-            Title = "Choose a folder for Windows Defender to scan",
+            Title = "Choose a folder to check",
             Multiselect = false
         };
         if (!string.IsNullOrWhiteSpace(initial)) dialog.InitialDirectory = initial;
@@ -705,7 +864,7 @@ public partial class AntivirusView : UserControl, IPage
     {
         try
         {
-            Process.Start(new ProcessStartInfo("windowsdefender://threat") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("windowsdefender://threatsettings") { UseShellExecute = true });
         }
         catch
         {
@@ -715,7 +874,7 @@ public partial class AntivirusView : UserControl, IPage
             }
             catch
             {
-                App.Shell?.Toast("Could not open Windows Security", false);
+                App.Shell?.Toast("Could not open system protection settings", false);
             }
         }
     }

@@ -31,7 +31,7 @@ public sealed class AntivirusScanStatus
 }
 
 /// <summary>
-/// The unified result of one scan: what Windows Defender found, what it did,
+/// The unified result of one scan: what Vitals Shield found, what it did,
 /// and the read-only deep checks Vitals ran alongside it. Stored locally so
 /// the Antivirus page can show the last result after a restart.
 /// </summary>
@@ -112,12 +112,12 @@ public sealed class AntivirusScanReport
 }
 
 /// <summary>
-/// Runs on-demand scans with Windows Defender's own MpCmdRun.exe. Vitals never
+/// Runs on-demand scans with Vitals Shield's own MpCmdRun.exe. Vitals never
 /// installs a second antivirus engine and never decides what to delete itself:
-/// Defender scans and, when it finds something, handles it the way Windows
+/// Protection scans and, when it finds something, handles it the way Windows
 /// Security normally does. Cancelling closes our MpCmdRun process, which stops
-/// the scan (confirmed by Defender's own "scan stopped" event) or uses
-/// Defender's documented cancel command when Vitals is elevated.
+/// the scan (confirmed by protection's own "scan stopped" event) or uses
+/// protection's documented cancel command when Vitals is elevated.
 /// </summary>
 public static class AntivirusScanner
 {
@@ -167,7 +167,7 @@ public static class AntivirusScanner
         StartCore(kind, folder, null, false, out error);
 
     /// <summary>
-    /// Asks Defender to check one folder that appeared on its own (a new
+    /// Asks Protection to check one folder that appeared on its own (a new
     /// program installed while Vitals was running). Same engine and same calm
     /// report as a manual folder scan; the report is marked as automatic.
     /// </summary>
@@ -225,7 +225,7 @@ public static class AntivirusScanner
                 Kind = KindKey(kind),
                 KindLabel = KindLabel(kind),
                 Target = kind == AntivirusScanKind.Folder ? folder : null,
-                Phase = "Starting Windows Defender...",
+                Phase = "Starting protection...",
                 StartedAt = DateTime.Now,
                 Elevated = Admin.IsElevated,
                 Auto = auto,
@@ -279,7 +279,7 @@ public static class AntivirusScanner
         report.Tone = "info";
         report.Badge = "NOT FINISHED";
         report.Headline = report.Auto ? "The new install check could not finish" : "The scan could not finish";
-        report.Summary = "Something unexpected interrupted the scan. Nothing was changed. You can try again, or run a scan from Windows Security.";
+        report.Summary = "Something unexpected interrupted the scan. Nothing was changed. You can try again, or run a scan here.";
         report.Note = $"{ex.GetType().Name}: {ex.Message}";
 
         lock (Gate)
@@ -400,7 +400,7 @@ public static class AntivirusScanner
         report.EngineVersion = engineVersion;
 
         // Deep checks are read-only and independent of Defender, so they run
-        // while Defender is scanning instead of adding a separate wait.
+        // while Protection is scanning instead of adding a separate wait.
         Task<List<AntivirusAuditItem>> auditTask = Task.Run(() => AntivirusAudit.Run());
 
         bool canceled = false;
@@ -410,7 +410,7 @@ public static class AntivirusScanner
 
         if (engineMissing)
         {
-            report.Note = "MpCmdRun.exe was not found under the Defender Platform folder.";
+            report.Note = "The protection scan tool was not found on this PC.";
         }
         else
         {
@@ -431,7 +431,7 @@ public static class AntivirusScanner
                 psi.ArgumentList.Add("-File");
                 psi.ArgumentList.Add(folder);
             }
-            // Defender documents CPU throttling for custom folder scans, so
+            // Protection documents CPU throttling for custom folder scans, so
             // only pass it there. Quick and full scans already follow Windows
             // Security's own scan policies.
             if (kind == AntivirusScanKind.Folder)
@@ -468,7 +468,7 @@ public static class AntivirusScanner
                 report.Tone = "info";
                 report.Badge = "NOT FINISHED";
                 report.Headline = "The scan could not start";
-                report.Summary = "Windows Defender's scan tool did not start on this PC. Nothing was changed. You can try again, or run a scan from Windows Security.";
+                report.Summary = "The protection scan tool did not start on this PC. Nothing was changed. You can try again, or run a scan here.";
             }
             else
             {
@@ -478,7 +478,7 @@ public static class AntivirusScanner
 
                 if (!_cancelRequested)
                 {
-                    SetPhase("Windows Defender is scanning...");
+                    SetPhase("Protection is scanning...");
                     while (!process.WaitForExit(200))
                     {
                         if (_cancelRequested) break;
@@ -612,7 +612,7 @@ public static class AntivirusScanner
             if (exited) return;
         }
 
-        // Closing the MpCmdRun client stops the scan; Defender records its own
+        // Closing the MpCmdRun client stops the scan; Protection records its own
         // "scan stopped" event.
         try { process.Kill(true); } catch { }
         try { await Task.Run(() => process.WaitForExit(6000)).ConfigureAwait(false); } catch { }
@@ -640,16 +640,16 @@ public static class AntivirusScanner
                 if (auto)
                 {
                     r.Headline = count == 1
-                        ? "Defender found 1 item to review from a new install"
-                        : $"Defender found {count} items to review from a new install";
-                    r.Summary = $"Windows Defender flagged {count} item{(count == 1 ? "" : "s")} while checking {scope}. " +
-                                "Open Windows Security to see what it found and finish any action it asks for. Vitals has not changed anything.";
+                        ? "Protection found 1 item to review from a new install"
+                        : $"Protection found {count} items to review from a new install";
+                    r.Summary = $"Vitals Shield flagged {count} item{(count == 1 ? "" : "s")} while checking {scope}. " +
+                                "Review the details below or in system protection settings to finish any action it asks for. Vitals has not changed anything.";
                 }
                 else
                 {
-                    r.Headline = count == 1 ? "Defender found 1 item to review" : $"Defender found {count} items to review";
-                    r.Summary = $"Windows Defender flagged {count} item{(count == 1 ? "" : "s")} during the {r.KindLabel.ToLowerInvariant()}. " +
-                                "Open Windows Security to see what it found and finish any action it asks for. Vitals has not changed anything.";
+                    r.Headline = count == 1 ? "Protection found 1 item to review" : $"Protection found {count} items to review";
+                    r.Summary = $"Vitals Shield flagged {count} item{(count == 1 ? "" : "s")} during the {r.KindLabel.ToLowerInvariant()}. " +
+                                "Review the details below or in system protection settings to finish any action it asks for. Vitals has not changed anything.";
                 }
             }
             else if (unknown && !handled)
@@ -658,11 +658,11 @@ public static class AntivirusScanner
                 r.Tone = "warn";
                 r.Badge = "REVIEW";
                 r.Headline = auto
-                    ? (count == 1 ? "Defender reported 1 item from a new install" : $"Defender reported {count} items from a new install")
-                    : (count == 1 ? "Defender reported 1 item" : $"Defender reported {count} items");
+                    ? (count == 1 ? "Protection reported 1 item from a new install" : $"Protection reported {count} items from a new install")
+                    : (count == 1 ? "Protection reported 1 item" : $"Protection reported {count} items");
                 r.Summary = auto
-                    ? $"Windows Defender recorded a detection in {scope} but did not say what it did next. Open Windows Security to check it."
-                    : "Windows Defender recorded a detection but did not say what it did next. Open Windows Security to check it.";
+                    ? $"Vitals Shield recorded a detection in {scope} but did not say what it did next. Review it in system protection settings."
+                    : "Vitals Shield recorded a detection but did not say what it did next. Review it in system protection settings.";
             }
             else
             {
@@ -671,15 +671,15 @@ public static class AntivirusScanner
                 r.Badge = "HANDLED";
                 if (auto)
                 {
-                    r.Headline = count == 1 ? "Defender handled 1 item from a new install" : $"Defender handled {count} items from a new install";
-                    r.Summary = $"Windows Defender found {count} item{(count == 1 ? "" : "s")} while checking {scope} and took care of {(count == 1 ? "it" : "them")}. " +
-                                "Details are below; Windows Security has the full record.";
+                    r.Headline = count == 1 ? "Protection handled 1 item from a new install" : $"Protection handled {count} items from a new install";
+                    r.Summary = $"Vitals Shield found {count} item{(count == 1 ? "" : "s")} while checking {scope} and took care of {(count == 1 ? "it" : "them")}. " +
+                                "Details are below; the full record stays on this PC.";
                 }
                 else
                 {
-                    r.Headline = count == 1 ? "Defender handled 1 item" : $"Defender handled {count} items";
-                    r.Summary = $"Windows Defender found {count} item{(count == 1 ? "" : "s")} during the {r.KindLabel.ToLowerInvariant()} and took care of {(count == 1 ? "it" : "them")}. " +
-                                "Details are below; Windows Security has the full record.";
+                    r.Headline = count == 1 ? "Protection handled 1 item" : $"Protection handled {count} items";
+                    r.Summary = $"Vitals Shield found {count} item{(count == 1 ? "" : "s")} during the {r.KindLabel.ToLowerInvariant()} and took care of {(count == 1 ? "it" : "them")}. " +
+                                "Details are below; the full record stays on this PC.";
                 }
             }
             return;
@@ -698,7 +698,7 @@ public static class AntivirusScanner
                 r.Tone = "warn";
                 r.Badge = "REVIEW";
                 r.Headline = auto ? "No threats found in the new install" : "No threats found in the scan";
-                r.Summary = $"Windows Defender found nothing in {scope}. Vitals deep checks flagged " +
+                r.Summary = $"Vitals Shield found nothing in {scope}. Vitals deep checks flagged " +
                             $"{(r.AuditReview == 1 ? "1 item" : $"{r.AuditReview} items")} worth a look below.{limitLine}{unknownLine}";
             }
             else
@@ -712,8 +712,8 @@ public static class AntivirusScanner
                     : "";
                 string readLine = detectionsKnown
                     ? ""
-                    : " Defender's detection history could not be re-read, so this rests on the scanner's own result.";
-                r.Summary = $"Windows Defender checked {scope} and found nothing. {auditLine}{noteLine}{limitLine}{unknownLine}{readLine}";
+                    : " Protection history could not be re-read, so this rests on the scanner's own result.";
+                r.Summary = $"Vitals Shield checked {scope} and found nothing. {auditLine}{noteLine}{limitLine}{unknownLine}{readLine}";
             }
             return;
         }
@@ -723,10 +723,10 @@ public static class AntivirusScanner
             r.Outcome = "review";
             r.Tone = "warn";
             r.Badge = "CHECK";
-            r.Headline = auto ? "A new install needs a check in Windows Security" : "Windows Security has a result to check";
-            r.Summary = (auto ? $"Windows Defender finished checking {scope}" : "Windows Defender finished the scan") +
+            r.Headline = auto ? "A new install has something to review" : "Protection has a result to check";
+            r.Summary = (auto ? $"Vitals Shield finished checking {scope}" : "Vitals Shield finished the scan") +
                         " but reported something Vitals could not read in detail. " +
-                        "Open Windows Security to see what it found or what it needs. Vitals has not changed anything.";
+                        "Review it in system protection settings to see what it found or what it needs. Vitals has not changed anything.";
             return;
         }
 
@@ -735,9 +735,9 @@ public static class AntivirusScanner
             r.Outcome = "failed";
             r.Tone = "info";
             r.Badge = "CHECK";
-            r.Headline = "Windows Security has a result to check";
-            r.Summary = "Windows Defender finished the scan but reported that something needs attention or that it could not finish. " +
-                        "Open Windows Security to see the details. Vitals has not changed anything.";
+            r.Headline = "Protection has a result to check";
+            r.Summary = "Vitals Shield finished the scan but reported that something needs attention or that it could not finish. " +
+                        "Review the details in system protection settings. Vitals has not changed anything.";
         }
         else
         {
@@ -746,10 +746,10 @@ public static class AntivirusScanner
             r.Badge = "NOT FINISHED";
             r.Headline = auto ? "The new install check could not finish" : "The scan could not finish";
             r.Summary = auto
-                ? $"Windows Defender did not finish checking {scope}. Nothing was changed. " +
-                  "You can try again, or run a scan from Windows Security."
-                : $"Windows Defender did not complete the {r.KindLabel.ToLowerInvariant()}. Nothing was changed. " +
-                  "You can try again, or run a scan from Windows Security.";
+                ? $"The check did not finish on {scope}. Nothing was changed. " +
+                  "You can try again, or run a scan here."
+                : $"The scan did not finish during the {r.KindLabel.ToLowerInvariant()}. Nothing was changed. " +
+                  "You can try again, or run a scan here.";
         }
 
         string last = LastLine(output);
@@ -770,10 +770,10 @@ public static class AntivirusScanner
         r.Badge = "NOT FINISHED";
         r.Headline = r.Auto ? "The new install check could not start" : "The scan could not start";
         r.Summary = r.Auto
-            ? $"Windows Defender's scan tool was not found or did not start on this PC, so the new installation {NewInstallSubject(r.Label)} was not checked. Nothing was changed. " +
-              "Windows Security can still run a scan if Defender is installed."
-            : "Windows Defender's scan tool was not found or did not start on this PC. Nothing was changed. " +
-              "Windows Security can still run a scan if Defender is installed.";
+            ? $"The protection scan tool was not found or did not start on this PC, so the new installation {NewInstallSubject(r.Label)} was not checked. Nothing was changed. " +
+              "You can still start a scan from the Antivirus page."
+            : "The protection scan tool was not found or did not start on this PC. Nothing was changed. " +
+              "You can still start a scan from the Antivirus page.";
     }
 
     static void ComposeStopped(AntivirusScanReport r)
@@ -782,8 +782,8 @@ public static class AntivirusScanner
         r.Tone = "info";
         r.Badge = "STOPPED";
         r.Headline = "Scan stopped";
-        r.Summary = $"You stopped the {r.KindLabel.ToLowerInvariant()} before it finished, and Windows Defender stopped scanning too. " +
-                    "Anything it already flagged is listed in Windows Security." +
+        r.Summary = $"You stopped the {r.KindLabel.ToLowerInvariant()} before it finished, and protection stopped scanning too. " +
+                    "Anything it already flagged is listed below." +
                     (r.AuditTotal > 0 ? " Vitals deep checks still ran and are shown below." : "") +
                     " Nothing else was changed.";
     }
@@ -901,8 +901,8 @@ public static class AntivirusScanner
                 break;
             case "handled":
                 title = r.Detections.Count == 1
-                    ? $"{kind}: Defender handled 1 item"
-                    : $"{kind}: Defender handled {r.Detections.Count} items";
+                    ? $"{kind}: Protection handled 1 item"
+                    : $"{kind}: Protection handled {r.Detections.Count} items";
                 detail = string.Join(" · ", r.Detections.Take(2).Select(d => $"{d.Title} ({d.Badge.ToLowerInvariant()})"));
                 if (r.Auto) detail = $"{label} · {detail}";
                 break;
@@ -912,7 +912,7 @@ public static class AntivirusScanner
                     : $"{kind} has a result to review";
                 detail = r.Detections.Count > 0
                     ? string.Join(" · ", r.Detections.Take(2).Select(d => $"{d.Title} ({d.Badge.ToLowerInvariant()})"))
-                    : "Open Windows Security to see the details.";
+                    : "Review the details in system protection settings.";
                 if (r.Auto) detail = $"{label} · {detail}";
                 break;
             case "stopped":
@@ -921,7 +921,7 @@ public static class AntivirusScanner
                 break;
             default:
                 title = $"{kind} could not finish";
-                detail = "Windows Defender did not complete the scan." + (r.Auto ? $" · {label}" : "");
+                detail = "The scan did not complete." + (r.Auto ? $" · {label}" : "");
                 break;
         }
 

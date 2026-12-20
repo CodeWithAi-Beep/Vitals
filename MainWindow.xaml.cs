@@ -36,7 +36,7 @@ public partial class MainWindow : Window
         "Appearance, accent and administrator access",
         "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it",
-        "Defender status, scans, deep checks and install watch"
+        "Protection status, scans, controls and install watch"
     };
 
     int _pageIndex;

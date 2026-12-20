@@ -666,7 +666,7 @@ public static class InstallWatcher
                 try
                 {
                     HistoryStore.Record("install", $"New program folder: {CleanLabel(label, 60)}",
-                        $"{folder} · checking it with Windows Defender.", "Install watch");
+                        $"{folder} · checking it with Vitals Shield.", "Install watch");
                 }
                 catch { }
             }
@@ -745,13 +745,13 @@ public static class InstallWatcher
                     if (outcome == QueueOutcome.Queued)
                     {
                         records.Add(($"New program installed: {CleanLabel(name, 60)}",
-                            $"{detailLead}Checking its folder with Windows Defender."));
+                            $"{detailLead}Checking its folder with Vitals Shield."));
                     }
                 }
                 else
                 {
                     records.Add(($"New program installed: {CleanLabel(name, 60)}",
-                        $"{detailLead}No install folder was listed, so there is nothing to folder-scan. Windows Defender real-time protection still watches new files."));
+                        $"{detailLead}No install folder was listed, so there is nothing to folder-scan. Vitals Shield still watches new files."));
                 }
             }
         }
@@ -1026,7 +1026,7 @@ public static class InstallWatcher
             try
             {
                 HistoryStore.Record("install", $"Windows Installer installed: {CleanLabel(item.Name, 60)}",
-                    "Windows Installer reported the installation. Windows Defender real-time protection watches new files; no install folder was matched yet.",
+                    "Windows Installer reported the installation. Vitals Shield watches new files; no install folder was matched yet.",
                     "Install watch");
             }
             catch { }
@@ -1056,7 +1056,7 @@ public static class InstallWatcher
             try
             {
                 HistoryStore.Record("install", $"Windows Installer installed: {CleanLabel(item.Name, 60)}",
-                    "Windows Installer reported the installation. Windows Defender real-time protection watches new files; no install folder was matched yet.",
+                    "Windows Installer reported the installation. Vitals Shield watches new files; no install folder was matched yet.",
                     "Install watch");
             }
             catch { }
@@ -1258,8 +1258,8 @@ public static class InstallWatcher
             return new InstallFinding
             {
                 Title = "New install needs a look",
-                Message = $"Windows Defender flagged {threat} in {label}. Open Vitals to see what it recorded. Vitals has not changed anything.",
-                Toast = $"Defender flagged a threat in {CleanLabel(label, 40)} — see Antivirus",
+                Message = $"Vitals Shield flagged {threat} in {label}. Open Vitals to see what it recorded. Vitals has not changed anything.",
+                Toast = $"Vitals Shield flagged a threat in {CleanLabel(label, 40)} — see Antivirus",
                 Review = true,
                 Label = label,
                 Folder = job.Folder,
@@ -1273,9 +1273,9 @@ public static class InstallWatcher
             string action = ActionWord(handled[0]);
             return new InstallFinding
             {
-                Title = "Defender handled a threat from a new install",
-                Message = $"Windows Defender found {threat} in {label} and {action} it. Open Vitals for the details.",
-                Toast = $"Defender {action} a threat found in {CleanLabel(label, 40)} — see Antivirus",
+                Title = "Vitals Shield handled a threat from a new install",
+                Message = $"Vitals Shield found {threat} in {label} and {action} it. Open Vitals for the details.",
+                Toast = $"Vitals Shield {action} a threat found in {CleanLabel(label, 40)} — see Antivirus",
                 Review = false,
                 Label = label,
                 Folder = job.Folder,

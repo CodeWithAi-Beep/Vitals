@@ -624,6 +624,8 @@ public partial class App : Application
         layout.AppendLine($"  antivirus guard: status='{page.GuardStatus}' detail='{page.GuardDetail}'");
         layout.AppendLine($"  antivirus intrusion: status='{page.IntrusionStatus}' detail='{page.IntrusionDetail}' " +
                           $"items={page.IntrusionCount} badge='{page.IntrusionBadge}'");
+        layout.AppendLine($"  antivirus controls: count={page.ProtectionCount} on={page.ProtectionOnCount} " +
+                          $"busy={page.ProtectionBusy} status='{page.ProtectionStatus}'");
     }
 
     static void DescribeGaming(MainWindow window, StringBuilder layout)

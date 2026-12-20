@@ -65,13 +65,13 @@ public static class Posture
             if (disabled == 1 || policy == 1)
             {
                 list.Add(Check("defender", "Real-time protection is off",
-                    "Windows Defender reports that real-time protection is disabled. If another security product is active, this may be intentional.",
+                    "Real-time protection is reported as disabled. If another security product is active, this may be intentional.",
                     "warn"));
             }
             else if (state == 4)
             {
                 list.Add(Check("defender", "Real-time protection is on",
-                    "Windows Defender is running and monitoring this PC.", "good"));
+                    "Real-time protection is running and monitoring this PC.", "good"));
             }
             else if (state == 0)
             {
@@ -81,7 +81,7 @@ public static class Posture
             else
             {
                 list.Add(Check("defender", "Real-time protection may be off",
-                    "The Windows Defender service is not running.", "warn"));
+                    "The Windows protection service is not running.", "warn"));
             }
         }
         catch
@@ -103,7 +103,7 @@ public static class Posture
             if (standard == 0 || domain == 0 || publicProfile == 0)
             {
                 list.Add(Check("firewall", "A firewall profile is off",
-                    "At least one Windows Firewall profile is disabled. Turn it back on in Windows Security unless your network is protected another way.",
+                    "At least one Windows Firewall profile is disabled. Turn it back on in Windows settings unless your network is protected another way.",
                     "warn"));
             }
             else if (standard == 1 || domain == 1 || publicProfile == 1)

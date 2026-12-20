@@ -311,7 +311,7 @@
           <TextBlock Text="Check new programs quietly after they install" FontSize="12.5" FontWeight="SemiBold"
                      Margin="11,4,0,0" TextTrimming="CharacterEllipsis" />
           <TextBlock Style="{StaticResource Muted}" FontSize="10.5" Margin="11,1,0,0" TextWrapping="Wrap"
-                     Text="When Vitals is running, Windows Defender scans the folders of new installs in the background. Paused during Gaming Mode and on battery. Vitals never deletes or changes anything." />
+                     Text="When Vitals is running, Vitals Shield checks the folders of new installs in the background. Paused during Gaming Mode and on battery. Vitals never deletes or changes anything." />
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -321,7 +321,7 @@
           </StackPanel>
           <ToggleButton x:Name="WatchToggle" Style="{StaticResource Switch}" Margin="12,0,0,0"
                         VerticalAlignment="Center" Click="Watch_Click"
-                        ToolTip="Ask Windows Defender to scan new installs in the background while Vitals is running" />
+                        ToolTip="Check new installs quietly in the background while Vitals is running" />
         </StackPanel>
       </Grid>
     </Border>
