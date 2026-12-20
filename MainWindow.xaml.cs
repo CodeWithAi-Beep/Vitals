@@ -46,6 +46,12 @@ public partial class MainWindow : Window
     bool _paletteOpen;
     HwndSource _hwndSource;
 
+    const double RailCollapsedWidth = 56;
+    const double RailExpandedWidth = 216;
+    readonly List<System.Windows.Controls.TextBlock> _railLabels = new();
+    readonly List<TranslateTransform> _railLabelShifts = new();
+    bool _railExpanded;
+
     sealed class PaletteItem
     {
         public string Title { get; set; }
@@ -380,6 +386,7 @@ public partial class MainWindow : Window
 
     void OnLoaded(object sender, RoutedEventArgs e)
     {
+        CollectRailLabels();
         ShowPage(0);
 
         _metrics.Updated += OnMetrics;
@@ -445,7 +452,6 @@ public partial class MainWindow : Window
 
         PageTitle.Text = _titles[index];
         PageSubtitle.Text = _subtitles[index];
-        BackBtn.Visibility = index == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (_rail != null && index < _rail.Length) _rail[index].IsChecked = true;
 
         if (_pages[index] is IPage page) page.OnActivated();
@@ -491,20 +497,81 @@ public partial class MainWindow : Window
         if (int.TryParse(tag, out int page)) Navigate(page);
     }
 
-    void Settings_Click(object sender, RoutedEventArgs e) => Navigate(7);
+    // ---- floating nav pill: expands on hover to show page names ----
+
+    void CollectRailLabels()
+    {
+        _railLabels.Clear();
+        _railLabelShifts.Clear();
+        if (_rail == null) return;
+
+        foreach (var item in _rail)
+        {
+            if (item == null) continue;
+            item.ApplyTemplate();
+            if (item.Template.FindName("label", item) is System.Windows.Controls.TextBlock label)
+                _railLabels.Add(label);
+            if (item.Template.FindName("labelShift", item) is TranslateTransform shift)
+                _railLabelShifts.Add(shift);
+        }
+    }
+
+    void RailHost_MouseEnter(object sender, MouseEventArgs e) => SetRailExpanded(true, animate: true);
+
+    void RailHost_MouseLeave(object sender, MouseEventArgs e) => SetRailExpanded(false, animate: true);
+
+    /// <summary>Used by the off-screen renderer to photograph the expanded nav pill.</summary>
+    public void SetRailForRender(bool expanded) => SetRailExpanded(expanded, animate: false);
+
+    void SetRailExpanded(bool expanded, bool animate)
+    {
+        if (_railExpanded == expanded) return;
+        _railExpanded = expanded;
+        double width = expanded ? RailExpandedWidth : RailCollapsedWidth;
+        double opacity = expanded ? 1 : 0;
+        double shift = expanded ? 0 : -6;
+        bool motion = animate && Motion.Enabled;
+
+        RailHost.BeginAnimation(WidthProperty, null);
+        RailBrandText.BeginAnimation(OpacityProperty, null);
+        RailBrandShift.BeginAnimation(TranslateTransform.XProperty, null);
+        foreach (var label in _railLabels) label.BeginAnimation(OpacityProperty, null);
+        foreach (var s in _railLabelShifts) s.BeginAnimation(TranslateTransform.XProperty, null);
+
+        if (!motion)
+        {
+            RailHost.Width = width;
+            RailBrandText.Opacity = opacity;
+            RailBrandShift.X = shift;
+            foreach (var label in _railLabels) label.Opacity = opacity;
+            foreach (var s in _railLabelShifts) s.X = shift;
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        RailHost.BeginAnimation(WidthProperty,
+            new DoubleAnimation(width, TimeSpan.FromMilliseconds(expanded ? 260 : 200)) { EasingFunction = ease });
+        RailBrandText.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(expanded ? 180 : 90)));
+        RailBrandShift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(shift, TimeSpan.FromMilliseconds(expanded ? 220 : 100)) { EasingFunction = ease });
+
+        for (int i = 0; i < _railLabels.Count; i++)
+        {
+            var delay = expanded ? TimeSpan.FromMilliseconds(40 + i * 13) : TimeSpan.Zero;
+            var duration = expanded ? TimeSpan.FromMilliseconds(190) : TimeSpan.FromMilliseconds(90);
+            _railLabels[i].BeginAnimation(OpacityProperty,
+                new DoubleAnimation(opacity, duration) { BeginTime = delay, EasingFunction = ease });
+            if (i < _railLabelShifts.Count)
+                _railLabelShifts[i].BeginAnimation(TranslateTransform.XProperty,
+                    new DoubleAnimation(shift, duration) { BeginTime = delay, EasingFunction = ease });
+        }
+    }
 
     void Palette_Click(object sender, RoutedEventArgs e) => OpenPalette();
 
     /// <summary>Used by the off-screen renderer to photograph the palette.</summary>
     public void ShowPaletteForRender() => OpenPalette();
-
-    void Diagnose_Click(object sender, RoutedEventArgs e) => Navigate(8);
-
-    void History_Click(object sender, RoutedEventArgs e) => Navigate(9);
-
-    void Antivirus_Click(object sender, RoutedEventArgs e) => Navigate(10);
-
-    void Refresh_Click(object sender, RoutedEventArgs e) => RefreshCurrent();
 
     void RefreshCurrent()
     {

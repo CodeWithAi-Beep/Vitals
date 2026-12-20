@@ -230,6 +230,129 @@
       </Grid>
     </Border>
 
+    <!-- access and about -->
+    <Grid Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.35*" />
+        <ColumnDefinition Width="14" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <Border x:Name="AccessCard" Style="{StaticResource Card}" Padding="24,20">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid Width="38" Height="38" VerticalAlignment="Top">
+            <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                    Effect="{DynamicResource SoftShadowSmall}"
+                    Background="{DynamicResource NeutralSoft}">
+              <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                         Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+          <StackPanel Grid.Column="1" Margin="14,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="ACCESS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="11,8,0,0">
+              <Ellipse x:Name="AdminDot" Width="8" Height="8" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Center" />
+              <TextBlock x:Name="AdminText" Text="Limited mode" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="Administrator access lets Vitals stop services, change power plans and park apps without limits. Read-only actions still work in limited mode."
+                       Style="{StaticResource Muted}" FontSize="11" Margin="11,7,0,0" TextWrapping="Wrap" />
+
+            <StackPanel Margin="11,11,0,0">
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                <TextBlock Text="Stop services and park background apps" Style="{StaticResource Muted}" FontSize="10.5" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                <TextBlock Text="Apply power plans and system tweaks in one click" Style="{StaticResource Muted}" FontSize="10.5" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                <TextBlock Text="Everything remains reversible from Vitals" Style="{StaticResource Muted}" FontSize="10.5" />
+              </StackPanel>
+            </StackPanel>
+
+            <Button x:Name="ElevateBtn" Content="Run as administrator" Style="{StaticResource PrimaryBtn}"
+                    Margin="11,14,0,0" Padding="13,8" FontSize="11.5" HorizontalAlignment="Left" Click="Elevate_Click" />
+            <Border x:Name="ElevatedChip" Visibility="Collapsed" Background="{DynamicResource SafeSoft}"
+                    CornerRadius="10" Padding="11,7" Margin="11,14,0,0" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="Administrator access is on" FontSize="11.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SafeBrush}" Margin="7,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border x:Name="AboutCard" Grid.Column="2" Style="{StaticResource Card}" Padding="24,20">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid Width="38" Height="38" VerticalAlignment="Top">
+            <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
+                    Effect="{DynamicResource SoftShadowSmall}"
+                    Background="{DynamicResource AccentSoft}">
+              <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                         Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+          <StackPanel Grid.Column="1" Margin="14,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock Text="ABOUT" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="11,8,0,0">
+              <TextBlock Text="Vitals" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" />
+              <Border Style="{StaticResource Chip}" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="VersionText" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="Smart PC care in a lightweight shell. No accounts, no background agents, no telemetry."
+                       Style="{StaticResource Muted}" FontSize="11" Margin="11,6,0,0" TextWrapping="Wrap" />
+
+            <Grid Margin="11,16,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="100%" Style="{StaticResource Metric}" FontSize="14" />
+                <TextBlock Text="LOCAL" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
+              </StackPanel>
+              <Border Grid.Column="1" Background="{DynamicResource Hairline}" Margin="0,2" />
+              <StackPanel Grid.Column="2" Margin="14,0">
+                <TextBlock Text="0" Style="{StaticResource Metric}" FontSize="14" />
+                <TextBlock Text="AGENTS" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
+              </StackPanel>
+              <Border Grid.Column="3" Background="{DynamicResource Hairline}" Margin="0,2" />
+              <StackPanel Grid.Column="4" Margin="14,0,0,0">
+                <TextBlock Text="None" Style="{StaticResource Metric}" FontSize="14" />
+                <TextBlock Text="ACCOUNTS" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
     <!-- startup and tray -->
     <Border x:Name="StartupCard" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
       <Grid>
@@ -369,6 +492,7 @@
 
     <!-- updates -->
     <Border x:Name="UpdatesCard" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">
+      <StackPanel>
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -409,7 +533,7 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="ReleaseNotesBtn" Content="What's new" Style="{StaticResource GhostBtn}"
                   Padding="11,6" FontSize="10.5" Margin="0,0,8,0" Click="ReleaseNotes_Click"
-                  Visibility="Collapsed" />
+                  ToolTip="Read the release notes right here in Vitals" />
           <Button x:Name="CheckUpdateBtn" Content="Check for updates" Style="{StaticResource GhostBtn}"
                   Padding="12,6" FontSize="10.5" Click="CheckUpdate_Click" />
           <Button x:Name="InstallUpdateBtn" Content="Update now" Style="{StaticResource PrimaryBtn}"
@@ -417,121 +541,29 @@
                   Visibility="Collapsed" />
         </StackPanel>
       </Grid>
+
+      <!-- in-app release notes: shown only when What's new is clicked, never opens a browser -->
+      <Border x:Name="WhatsNewPanel" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
+              BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="13"
+              Padding="14,10,12,12" Margin="0,13,0,0">
+        <StackPanel>
+          <Grid Margin="0,0,0,7">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Style="{StaticResource SectionTick}" />
+              <TextBlock x:Name="WhatsNewTitle" Text="WHAT'S NEW" Style="{StaticResource SectionLabel}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+            <Button x:Name="WhatsNewCloseBtn" Content="Close" Style="{StaticResource GhostBtn}"
+                    Padding="9,4" FontSize="10" HorizontalAlignment="Right" Click="WhatsNewClose_Click" />
+          </Grid>
+          <ScrollViewer MaxHeight="186" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <TextBlock x:Name="WhatsNewText" Text="" Style="{StaticResource Muted}" FontSize="11"
+                       TextWrapping="Wrap" LineHeight="16.5" Margin="0,0,8,0" />
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+      </StackPanel>
     </Border>
-
-    <!-- access and about -->
-    <Grid Grid.Row="1" Margin="0,14,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="1.35*" />
-        <ColumnDefinition Width="14" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-
-      <Border x:Name="AccessCard" Style="{StaticResource Card}" Padding="24,20">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Grid Width="38" Height="38" VerticalAlignment="Top">
-            <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                    Effect="{DynamicResource SoftShadowSmall}"
-                    Background="{DynamicResource NeutralSoft}">
-              <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                         Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-          </Grid>
-          <StackPanel Grid.Column="1" Margin="14,0,0,0">
-            <StackPanel Orientation="Horizontal">
-              <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="ACCESS" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="11,8,0,0">
-              <Ellipse x:Name="AdminDot" Width="8" Height="8" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Center" />
-              <TextBlock x:Name="AdminText" Text="Limited mode" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" />
-            </StackPanel>
-            <TextBlock Text="Administrator access lets Vitals stop services, change power plans and park apps without limits. Read-only actions still work in limited mode."
-                       Style="{StaticResource Muted}" FontSize="11" Margin="11,7,0,0" TextWrapping="Wrap" />
-
-            <StackPanel Margin="11,11,0,0">
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                <TextBlock Text="Stop services and park background apps" Style="{StaticResource Muted}" FontSize="10.5" />
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                <TextBlock Text="Apply power plans and system tweaks in one click" Style="{StaticResource Muted}" FontSize="10.5" />
-              </StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                           Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                <TextBlock Text="Everything remains reversible from Vitals" Style="{StaticResource Muted}" FontSize="10.5" />
-              </StackPanel>
-            </StackPanel>
-
-            <Button x:Name="ElevateBtn" Content="Run as administrator" Style="{StaticResource PrimaryBtn}"
-                    Margin="11,14,0,0" Padding="13,8" FontSize="11.5" HorizontalAlignment="Left" Click="Elevate_Click" />
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <Border x:Name="AboutCard" Grid.Column="2" Style="{StaticResource Card}" Padding="24,20">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Grid Width="38" Height="38" VerticalAlignment="Top">
-            <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                    Effect="{DynamicResource SoftShadowSmall}"
-                    Background="{DynamicResource AccentSoft}">
-              <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                         Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-          </Grid>
-          <StackPanel Grid.Column="1" Margin="14,0,0,0">
-            <StackPanel Orientation="Horizontal">
-              <Border Style="{StaticResource SectionTick}" />
-              <TextBlock Text="ABOUT" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="11,8,0,0">
-              <TextBlock Text="Vitals" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" />
-              <Border Style="{StaticResource Chip}" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="VersionText" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
-              </Border>
-            </StackPanel>
-            <TextBlock Text="Smart PC care in a lightweight shell. No accounts, no background agents, no telemetry."
-                       Style="{StaticResource Muted}" FontSize="11" Margin="11,6,0,0" TextWrapping="Wrap" />
-
-            <Grid Margin="11,16,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="1" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="1" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <StackPanel>
-                <TextBlock Text="100%" Style="{StaticResource Metric}" FontSize="14" />
-                <TextBlock Text="LOCAL" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
-              </StackPanel>
-              <Border Grid.Column="1" Background="{DynamicResource Hairline}" Margin="0,2" />
-              <StackPanel Grid.Column="2" Margin="14,0">
-                <TextBlock Text="0" Style="{StaticResource Metric}" FontSize="14" />
-                <TextBlock Text="AGENTS" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
-              </StackPanel>
-              <Border Grid.Column="3" Background="{DynamicResource Hairline}" Margin="0,2" />
-              <StackPanel Grid.Column="4" Margin="14,0,0,0">
-                <TextBlock Text="None" Style="{StaticResource Metric}" FontSize="14" />
-                <TextBlock Text="ACCOUNTS" Style="{StaticResource Label}" FontSize="8.5" Margin="0,2,0,0" />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
-        </Grid>
-      </Border>
-    </Grid>
 
     <!-- last session: proof that changes are tracked and restored -->
     <Border x:Name="SessionCard" Grid.Row="2" Style="{StaticResource Card}" Padding="22,16" Margin="0,14,0,0">

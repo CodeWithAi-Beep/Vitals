@@ -146,6 +146,7 @@ public partial class SettingsView : UserControl, IPage
         AdminDot.Fill = elevated ? Theme.Safe : Theme.Warn;
         AdminText.Text = elevated ? "Elevated — full access" : "Limited mode";
         ElevateBtn.Visibility = elevated ? Visibility.Collapsed : Visibility.Visible;
+        ElevatedChip.Visibility = elevated ? Visibility.Visible : Visibility.Collapsed;
 
         PreviewCaption.Text = $"{ThemeManager.Current.Name} · {(ThemeManager.IsLight ? "Soft white" : "Soft black")}";
 
@@ -293,7 +294,6 @@ public partial class SettingsView : UserControl, IPage
         UpdateSub.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
         UpdateBadge.Visibility = Visibility.Collapsed;
         UpdateProgress.Visibility = Visibility.Collapsed;
-        ReleaseNotesBtn.Visibility = Visibility.Collapsed;
         InstallUpdateBtn.Visibility = Visibility.Collapsed;
 
         try
@@ -306,7 +306,6 @@ public partial class SettingsView : UserControl, IPage
                 UpdateTitle.Text = "You're up to date";
                 UpdateSub.Text = $"Vitals {UpdateService.DisplayVersion} is the latest release.";
                 ShowBadge("UP TO DATE", safe: true);
-                ReleaseNotesBtn.Visibility = Visibility.Visible;
                 return;
             }
 
@@ -314,7 +313,7 @@ public partial class SettingsView : UserControl, IPage
             UpdateTitle.Text = $"Vitals {update.DisplayVersion} is available";
             UpdateSub.Text = "One click downloads, verifies and installs it. Your settings and history stay on this PC.";
             ShowBadge("UPDATE AVAILABLE", safe: false);
-            ReleaseNotesBtn.Visibility = Visibility.Visible;
+            if (WhatsNewPanel.Visibility == Visibility.Visible) ShowNotesFor(update);
             InstallUpdateBtn.Content = $"Update to {update.DisplayVersion}";
             InstallUpdateBtn.Visibility = Visibility.Visible;
 
@@ -366,7 +365,6 @@ public partial class SettingsView : UserControl, IPage
         ShowBadge("DOWNLOADING", safe: false);
         UpdateProgress.Value = 0;
         UpdateProgress.Visibility = Visibility.Visible;
-        ReleaseNotesBtn.Visibility = Visibility.Collapsed;
         InstallUpdateBtn.Visibility = Visibility.Collapsed;
 
         bool downloading = true;
@@ -420,14 +418,76 @@ public partial class SettingsView : UserControl, IPage
 
     void ReleaseNotes_Click(object sender, RoutedEventArgs e)
     {
-        try
+        if (WhatsNewPanel.Visibility == Visibility.Visible)
         {
-            UpdateService.OpenReleasePage(_availableUpdate?.ReleaseUrl ?? UpdateService.LatestReleasePage);
+            WhatsNewClose_Click(sender, e);
+            return;
         }
-        catch
+
+        var update = _availableUpdate;
+        if (update != null && !string.IsNullOrWhiteSpace(update.Notes))
+            ShowNotesFor(update);
+        else
         {
-            App.Shell?.Toast("Could not open the release page", false);
+            WhatsNewTitle.Text = $"WHAT'S NEW IN VITALS {UpdateService.DisplayVersion}";
+            WhatsNewText.Text = ReleaseNotes.Current;
         }
+
+        WhatsNewPanel.Visibility = Visibility.Visible;
+        ReleaseNotesBtn.Content = "Hide what's new";
+    }
+
+    void WhatsNewClose_Click(object sender, RoutedEventArgs e)
+    {
+        WhatsNewPanel.Visibility = Visibility.Collapsed;
+        ReleaseNotesBtn.Content = "What's new";
+    }
+
+    void ShowNotesFor(UpdateInfo update)
+    {
+        string notes = FormatNotes(update.Notes);
+        WhatsNewTitle.Text = $"WHAT'S NEW IN VITALS {update.DisplayVersion}";
+        WhatsNewText.Text = notes.Length > 0 ? notes : ReleaseNotes.Current;
+    }
+
+    // Release notes arrive as simple Markdown from GitHub; show them as calm plain text.
+    static string FormatNotes(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return "";
+
+        var sb = new System.Text.StringBuilder();
+        foreach (var raw in markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0)
+            {
+                if (sb.Length > 0 && sb[^1] != '\n') sb.Append('\n');
+                continue;
+            }
+            if (line.StartsWith("#")) continue;
+            while (line.StartsWith(">")) line = line[1..].Trim();
+            if (line.StartsWith("- ") || line.StartsWith("* "))
+                line = "\u2022 " + line[2..].Trim();
+            line = StripMarkdownLinks(line).Replace("**", "").Replace("__", "");
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append(line);
+        }
+        return sb.ToString().Trim();
+    }
+
+    static string StripMarkdownLinks(string line)
+    {
+        int start = line.IndexOf('[');
+        while (start >= 0)
+        {
+            int mid = line.IndexOf("](", start + 1, StringComparison.Ordinal);
+            if (mid < 0) break;
+            int end = line.IndexOf(')', mid + 2);
+            if (end < 0) break;
+            line = line[..start] + line[(start + 1)..mid] + line[(end + 1)..];
+            start = line.IndexOf('[', start);
+        }
+        return line;
     }
 
     void ResetCancellation()

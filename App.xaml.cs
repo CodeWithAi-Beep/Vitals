@@ -543,9 +543,17 @@ public partial class App : Application
             }
         }
 
-        // Photograph the command palette too.
+        // Photograph the floating nav pill expanded on the dashboard.
         window.Navigate(0);
         await Task.Delay(700);
+        window.SetRailForRender(true);
+        await Task.Delay(450);
+        window.UpdateLayout();
+        Snap(window, dir, "10-rail-expanded.png", null);
+        window.SetRailForRender(false);
+        await Task.Delay(450);
+
+        // Photograph the command palette too.
         window.ShowPaletteForRender();
         await Task.Delay(700);
         window.UpdateLayout();

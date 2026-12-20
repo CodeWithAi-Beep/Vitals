@@ -16,6 +16,37 @@
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal">
 
+  <Window.Resources>
+    <!-- Long search trigger in the header; opens the command palette. -->
+    <Style x:Key="SearchTriggerBtn" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource InsetGrad}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="bd" CornerRadius="13" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource CardGrad}" />
+                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SwatchHover}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Background" Value="{DynamicResource InsetGrad}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="7"
                         GlassFrameThickness="0" CornerRadius="0"
@@ -36,27 +67,34 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- ============ LEFT ICON RAIL ============ -->
-      <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource Sidebar}"
-              BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,0,1,0" SnapsToDevicePixels="True">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="74" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-          </Grid.RowDefinitions>
+      <!-- ============ FLOATING NAV PILL: centered on the left, expands on hover ============ -->
+      <Grid x:Name="RailHost" Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="40"
+            Width="56" HorizontalAlignment="Left" VerticalAlignment="Center"
+            Margin="10,0,0,0" Background="Transparent"
+            MouseEnter="RailHost_MouseEnter" MouseLeave="RailHost_MouseLeave">
+        <Border x:Name="RailPill" CornerRadius="28" Background="{DynamicResource HeaderGlass}"
+                BorderBrush="{DynamicResource CardEdge}" BorderThickness="1"
+                Effect="{DynamicResource SoftShadow}" SnapsToDevicePixels="True" Padding="6,10">
+          <StackPanel>
+            <!-- brand mark + name -->
+            <Grid Height="42" Margin="0,0,0,2">
+              <Border Width="36" Height="36" CornerRadius="12" HorizontalAlignment="Left" Margin="2,0,0,0"
+                      Background="{DynamicResource AccentGrad}" BorderBrush="#40FFFFFF" BorderThickness="1"
+                      Effect="{DynamicResource SoftShadowAccent}">
+                <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                           Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock x:Name="RailBrandText" Text="Vitals" FontFamily="{StaticResource DisplayFont}"
+                         FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="50,0,0,0"
+                         Opacity="0" IsHitTestVisible="False">
+                <TextBlock.RenderTransform>
+                  <TranslateTransform x:Name="RailBrandShift" X="-6" />
+                </TextBlock.RenderTransform>
+              </TextBlock>
+            </Grid>
 
-          <!-- brand mark, aligned with the top bar -->
-          <Grid Grid.Row="0" Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Margin="0,7,0,0">
-            <Border CornerRadius="13" Background="{DynamicResource AccentGrad}"
-                    BorderBrush="#40FFFFFF" BorderThickness="1" Effect="{DynamicResource SoftShadowAccent}">
-              <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="18"
-                         Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-          </Grid>
+            <Border Height="1" Background="{DynamicResource Hairline}" Margin="8,2,8,6" />
 
-          <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0">
             <RadioButton x:Name="NavDashboard" Style="{StaticResource RailItem}" Tag="0" GroupName="Rail"
                          Content="&#xE80F;" ToolTip="Dashboard" Click="Rail_Click" />
             <RadioButton x:Name="NavMemory" Style="{StaticResource RailItem}" Tag="1" GroupName="Rail"
@@ -77,32 +115,29 @@
                          Content="&#xE81C;" ToolTip="What changed?" Click="Rail_Click" />
             <RadioButton x:Name="NavAntivirus" Style="{StaticResource RailItem}" Tag="10" GroupName="Rail"
                          Content="&#xEA18;" ToolTip="Antivirus" Click="Rail_Click" />
-          </StackPanel>
 
-          <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,16">
-            <Border Width="28" Height="1" Background="{DynamicResource Hairline}" Margin="0,0,0,12" />
+            <Border Height="1" Background="{DynamicResource Hairline}" Margin="8,6,8,6" />
+
             <RadioButton x:Name="NavSettings" Style="{StaticResource RailItem}" Tag="7" GroupName="Rail"
                          Content="&#xE713;" ToolTip="Settings" Click="Rail_Click" />
           </StackPanel>
-        </Grid>
-      </Border>
+        </Border>
+      </Grid>
 
-      <!-- floating glass command bar (also the drag surface) -->
+      <!-- floating soft command bar (also the drag surface) -->
       <Border x:Name="HeaderBar" Grid.Column="1" Grid.Row="0" Margin="18,14,18,0" CornerRadius="22"
               Background="{DynamicResource HeaderGlass}" BorderBrush="{DynamicResource CardEdge}"
               BorderThickness="1" Effect="{DynamicResource SoftShadow}" SnapsToDevicePixels="True"
               PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown">
-        <Grid>
-          <Grid Margin="16,9,10,9">
+        <Grid Margin="16,9,10,9">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
-          <StackPanel x:Name="HeaderTitleBlock" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+          <StackPanel x:Name="HeaderTitleBlock" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
             <StackPanel.RenderTransform>
               <TranslateTransform x:Name="HeaderTitleShift" Y="0" />
             </StackPanel.RenderTransform>
@@ -116,70 +151,31 @@
             </StackPanel>
           </StackPanel>
 
-          <!-- security shortcut: kept outside the tool rail so its measured width stays stable -->
-          <Border Grid.Column="2" Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource AccentSoft}"
-                  BorderThickness="1" CornerRadius="15" Padding="2" Margin="0,0,10,0" VerticalAlignment="Center">
-            <Button x:Name="AntivirusBtn" Style="{StaticResource ToolBtn}"
-                    ToolTip="Antivirus - protection status, scans, controls and install watch" Click="Antivirus_Click">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                <TextBlock Text="Antivirus" Margin="7,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
+          <!-- one long search bar: navigation lives in the side pill -->
+          <StackPanel x:Name="ChipRow" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="GlobalSearchBtn" Style="{StaticResource SearchTriggerBtn}" Width="468" Height="36"
+                    Click="Palette_Click" ToolTip="Search pages and actions (Ctrl+K)"
+                    AutomationProperties.Name="Search pages and actions">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                           Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" Margin="14,0,10,0" />
+                <TextBlock Grid.Column="1" Text="Search pages and actions..." Style="{StaticResource Muted}"
+                           Foreground="{DynamicResource TextDim}" FontSize="12" VerticalAlignment="Center" />
+                <Border Grid.Column="2" Style="{StaticResource Chip}" Padding="8,3" Margin="0,0,8,0"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl K" FontSize="9.5" Foreground="{DynamicResource TextMuted}" />
+                </Border>
+              </Grid>
             </Button>
-          </Border>
-
-          <StackPanel x:Name="ChipRow" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button x:Name="BackBtn" Style="{StaticResource ToolBtn}" Visibility="Collapsed"
-                    ToolTip="Back to the dashboard" Click="Home_Click">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="11" VerticalAlignment="Center" />
-                <TextBlock Text="Dashboard" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-
-            <Border Background="{DynamicResource InsetGrad}" BorderBrush="{DynamicResource BorderSoft}"
-                    BorderThickness="1" CornerRadius="15" Padding="4,3">
-              <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ToolBtn}" ToolTip="Pulse - a full system check" Click="Diagnose_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Text="Pulse" Margin="7,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-
-                <Button Style="{StaticResource ToolBtn}" ToolTip="History - changes, crashes and undo" Click="History_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Text="History" Margin="7,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-
-                <Button Style="{StaticResource ToolBtn}" ToolTip="Refresh (Ctrl+R)" Click="Refresh_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
-                    <TextBlock Text="Refresh" Margin="7,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-
-                <Border Width="1" Height="16" Background="{DynamicResource Hairline}" Margin="4,0" VerticalAlignment="Center" />
-
-                <Button Style="{StaticResource ToolBtn}" Padding="9,7"
-                        ToolTip="Go anywhere (Ctrl+K)" Click="Palette_Click">
-                  <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                </Button>
-
-                <Button Style="{StaticResource ToolBtn}" ToolTip="Settings - appearance, accent and access" Click="Settings_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Text="Settings" Margin="7,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-            </Border>
           </StackPanel>
 
           <!-- compact window controls: minimize and close only; Vitals stays windowed -->
-          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
             <Border Width="1" Height="20" Background="{DynamicResource Hairline}" Margin="0,0,10,0"
                     VerticalAlignment="Center" />
             <Button x:Name="MinimizeBtn" Style="{StaticResource WinBtn}" ToolTip="Minimize"
@@ -191,7 +187,6 @@
               <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="10" />
             </Button>
           </StackPanel>
-          </Grid>
         </Grid>
       </Border>
 
