@@ -1,28 +1,48 @@
 # Changelog
 
-## 1.9.0 — 2026-12-19
+## 1.9.0 — 2026-12-20
 
 ### Changed
 
-- **New frosted-glass design across the whole app**: a layered "frosted obsidian"
-  look with translucent glass surfaces, top-edge sheen, soft accent bloom,
-  luminous rims, a grounded matte backdrop and a fine film grain. No shader
-  effects or third-party packages are used, and light mode has its own glass
-  treatment.
-- **Redesigned shell**: a compact floating glass header with the page title,
-  grouped tools and a softer glass command palette. Pages arrive with a short
-  fade-and-rise, while the palette, header title and toasts animate in.
-- **Dashboard rebuild**: an instrument-ring hero with a grouped RAM well, live
-  CPU/RAM/GPU wells with sparklines, five glass quick-action tiles, grouped
-  suggestions and a ranked top-memory list.
-- **Optimize rebuild**: glass power-plan cards, quick-action wells and a grouped
-  "This PC" spec panel.
-- **Consistent glass heroes**: Cleanup, Gaming, Memory, Services, Startup,
-  History and Pulse share luminous hero plaques, pill chips, glass rows and
-  restyled buttons, switches and checkboxes.
-- **Motion**: hover lifts, press feedback, animated check marks and switches,
-  plus reduced-motion support on all entrance and page motion. Layout metrics
-  are unchanged.
+- **New clean soft-UI design across the whole app**: a flat soft-black (dark)
+  or soft-white (light) backdrop with no grain, glow or bloom layers. Cards,
+  buttons, the header, the palette and toasts are raised with soft shadows and
+  a light top rim, while fields and rows sit recessed. The neutral palette was
+  retuned away from slate, and the six accents (Sky, Cobalt, Lilac, Amber,
+  Sage, Steel) stay the only colour on top. Built with WPF only - no shaders,
+  no third-party packages.
+- **Floating navigation pill**: the side rail is now a compact pill centered on
+  the left edge. Hovering expands it with easing to show every page name, with
+  labels fading and sliding in one after another; motion switches off with
+  Windows' animation setting.
+- **Calmer top bar**: the row of tool chips was replaced by one long search bar
+  that opens the command palette (Ctrl+K). The page title, subtitle and window
+  controls remain; every page is one click away in the side pill.
+- **Restructured pages**: Dashboard, Memory, Services, Startup, Cleanup,
+  Optimize, Gaming, Pulse, History, Settings and Antivirus share soft-UI cards,
+  pill chips, inset rows and the shared motion language.
+- **Settings**: the Access card now sits directly under Appearance so
+  administrator access, why Vitals asks for it and the "Run as administrator"
+  button are visible without scrolling (an "Administrator access is on" chip
+  appears when elevated). Updates now include an in-app **What's new** panel
+  that shows release notes inside Vitals and never opens a browser.
+- **Frameless compact window**: the system title bar is replaced by a floating
+  soft header with minimize and close only; Vitals stays windowed so the layout
+  stays predictable.
+
+### Added
+
+- **Vitals Shield antivirus page**: live protection status, interactive
+  protection shields with plain-language states, quick, full and folder scans,
+  read-only deep checks, a unified scan report and detections list, background
+  install checks and break-in watch. Everything is read-only and uses the
+  system's own protection engine; changes that need administrator rights say so
+  clearly.
+- **In-app release notes** for the installed version, with update notes from the
+  latest release shown in plain text when an update is available.
+- **Soft-UI depth resources** (SoftShadow, SoftShadowSmall, SoftShadowAccent)
+  shared across cards, buttons, the rail, header and palette, with
+  press/disabled states that drop the shadow.
 
 ## 1.8.0 — 2026-12-18
 

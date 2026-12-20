@@ -128,7 +128,8 @@ Vitals** stay available. Sign-in launches open the same normal window.
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
 | **Pulse** | System Pulse: a 0–100 health ring, a calm grade, a two-column “what was checked” checklist with good / check / attention states, findings with one action and what helps, and an expandable “Why this matters” with what to avoid and confidence. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
-| **Settings** | Appearance studio with live preview, start-with-Windows and notification-area controls, one-click updates with checksum verification, administrator access, recent session details, and the local recovery ledger. |
+| **Antivirus (Vitals Shield)** | Live protection status, interactive protection shields, quick, full and folder scans, read-only deep checks, a scan report with detections, background install checks, break-in watch and a tabbed protection details card. |
+| **Settings** | Appearance studio with live preview, administrator access up front with why it is needed, start-with-Windows and notification-area controls, one-click updates with checksum verification and in-app release notes, recent session details, and the local recovery ledger. |
 
 **Deep clean** is opt-in. An **Everyday / Deep clean** switch at the top swaps
 the list to the deeper categories, which fit without scrolling while every group
@@ -161,7 +162,9 @@ cache, log, shader-cache and crash-report folders are targeted — settings,
 saves, documents and sign-ins stay. Windows crash dumps stay off unless you pick
 them because they can help explain a blue screen.
 
-Press **Ctrl+K** anywhere for a command palette that jumps to any page or Pulse.
+Press **Ctrl+K** or use the long search bar in the top bar to open the command
+palette and jump to any page. Every page is also one hover away in the floating
+navigation pill on the left.
 
 ### Pulse (System Pulse)
 
@@ -283,11 +286,13 @@ your Windows theme and updates live. Layer any of six accents on top:
 Theme accents never change the meaning of safety colors. Your choices are
 stored in `%LOCALAPPDATA%\Vitals\state.json`.
 
-Vitals is drawn as layered frosted glass: translucent surfaces with a soft top
-sheen, subtle accent bloom, luminous rims and a fine matte grain. Depth comes
-from light and tone rather than drop-shadow shaders, so it stays light on CPU
-and keeps text crisp. Light mode gets its own glass finish rather than an
-inverted dark one, and every accent tints the glass as well as the controls.
+Vitals is drawn as clean soft UI: a flat soft-black or soft-white backdrop with
+no grain, glow or bloom layers, raised cards and buttons with gentle bottom-right
+shadows and a light top rim, and recessed fields and rows. Light mode has its own
+soft-white finish rather than an inverted dark one, and the single accent you
+choose tints highlights, meters, rings and the active pill. The side navigation
+is a floating pill centered on the left that expands on hover to show page names
+with a short, reduced-motion-aware animation.
 
 ## Diagnostics
 
