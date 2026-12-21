@@ -40,6 +40,7 @@ public partial class App : Application
             return;
         }
 
+#if !STORE_BUILD
         if (e.Args.Any(a => a.Equals("--avtest", StringComparison.OrdinalIgnoreCase)))
         {
             // The EICAR sample is only written when the PC owner has agreed:
@@ -49,6 +50,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
+#endif
 
         if (e.Args.Any(a => a.Equals("--gamingtest", StringComparison.OrdinalIgnoreCase)))
         {
@@ -63,12 +65,14 @@ public partial class App : Application
             return;
         }
 
+#if !STORE_BUILD
         if (e.Args.Any(a => a.Equals("--updatetest", StringComparison.OrdinalIgnoreCase)))
         {
             UpdateSelfTest.Run();
             Shutdown();
             return;
         }
+#endif
 
         // One Vitals at a time. A second launch just brings the first window
         // forward instead of creating a duplicate tray icon or dashboard.
@@ -96,7 +100,9 @@ public partial class App : Application
         // Remove setups left by an earlier update check so the data folder
         // does not keep a 60 MB installer around. Files from the last two
         // hours are kept in case an update is still in progress.
+#if !STORE_BUILD
         try { UpdateService.CleanupDownloads(); } catch { }
+#endif
 
         // A boost cannot outlive the app or a shutdown. An active session found
         // here means the previous run never ended cleanly, so put the original

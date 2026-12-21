@@ -19,6 +19,13 @@ public partial class SettingsView : UserControl, IPage
         InitializeComponent();
         VersionText.Text = $"v{UpdateService.DisplayVersion}";
         UpdateTitle.Text = $"Vitals {UpdateService.DisplayVersion}";
+        if (Distribution.IsStore)
+        {
+            // The Microsoft Store installs updates; Vitals never downloads setups itself.
+            UpdateSub.Text = "Updates are delivered automatically by the Microsoft Store.";
+            CheckUpdateBtn.Visibility = Visibility.Collapsed;
+            InstallUpdateBtn.Visibility = Visibility.Collapsed;
+        }
         Sync();
 
         Loaded += (_, _) =>
@@ -282,6 +289,7 @@ public partial class SettingsView : UserControl, IPage
 
     async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {
+        if (Distribution.IsStore) return;
         if (_updateBusy) return;
 
         ResetCancellation();
@@ -334,6 +342,7 @@ public partial class SettingsView : UserControl, IPage
 
     async void InstallUpdate_Click(object sender, RoutedEventArgs e)
     {
+        if (Distribution.IsStore) return;
         if (_updateBusy || _availableUpdate == null) return;
         var update = _availableUpdate;
 

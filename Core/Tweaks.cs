@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -118,6 +118,48 @@ public static class Tweaks
         return code == 0;
     }
 
+#if STORE_BUILD
+    // The Store package declares a StartupTask with this id. Windows owns the
+    // entry, so it is removed with the app and the user can also change it in
+    // Settings > Apps > Startup.
+    const string StartupTaskId = "VitalsStartup";
+
+    static Windows.ApplicationModel.StartupTask GetStartupTask() =>
+        Task.Run(async () => await Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId))
+            .GetAwaiter().GetResult();
+
+    public static bool IsStartWithWindows()
+    {
+        try
+        {
+            var state = GetStartupTask().State;
+            return state == Windows.ApplicationModel.StartupTaskState.Enabled ||
+                   state == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+        }
+        catch { return false; }
+    }
+
+    public static bool SetStartWithWindows(bool enabled)
+    {
+        try
+        {
+            var task = GetStartupTask();
+            if (!enabled)
+            {
+                task.Disable();
+                return true;
+            }
+
+            var state = Task.Run(async () => await task.RequestEnableAsync()).GetAwaiter().GetResult();
+            return state == Windows.ApplicationModel.StartupTaskState.Enabled ||
+                   state == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+#else
     public static bool IsStartWithWindows()
     {
         try
@@ -164,6 +206,7 @@ public static class Tweaks
             return false;
         }
     }
+#endif
 
     public static SystemInfo GetSystemInfo()
     {

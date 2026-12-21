@@ -4,6 +4,8 @@ obj/
 dist/
 release/
 installer/payload/
+msix/tools/
+msix/stage/
 Vitals-*.zip
 
 # IDE and user-specific files

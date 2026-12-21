@@ -131,9 +131,13 @@ public static class AntivirusScanner
     static Process _process;
     static volatile bool _cancelRequested;
 
+#if !STORE_BUILD
+    // Kept out of the Store build so the shipped binary never carries the
+    // antivirus test signature that store malware scanners look for.
     /// <summary>The industry-standard, harmless antivirus test string (EICAR).</summary>
     public const string EicarSignature =
         @"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+#endif
 
     public static event Action Changed;
 

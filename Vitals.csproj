@@ -26,6 +26,20 @@
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
 
+  <!-- Microsoft Store (MSIX) build: dotnet publish -p:StoreBuild=true
+       Updates come from the Store, sign-in launch uses the MSIX StartupTask,
+       and the developer-only EICAR self-test is left out. -->
+  <PropertyGroup Condition="'$(StoreBuild)' == 'true'">
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);STORE_BUILD</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(StoreBuild)' == 'true'">
+    <Compile Remove="Core\AntivirusTest.cs" />
+    <Compile Remove="Core\UpdateSelfTest.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Lean toward returning managed memory to the OS over raw throughput. -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
