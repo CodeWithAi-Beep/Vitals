@@ -24,8 +24,7 @@
                 <TranslateTransform x:Name="lift" Y="0" />
               </Grid.RenderTransform>
               <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="1" CornerRadius="19" Padding="{TemplateBinding Padding}"
-                      Effect="{DynamicResource SoftShadow}" SnapsToDevicePixels="True">
+                      BorderThickness="1" CornerRadius="19" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                 <Grid>
                   <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{DynamicResource SheenBrush}" Opacity="0.55" />
                   <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
@@ -83,7 +82,6 @@
       <Setter Property="CornerRadius" Value="11" />
       <Setter Property="BorderBrush" Value="{DynamicResource PlaqueEdge}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Effect" Value="{DynamicResource SoftShadowSmall}" />
     </Style>
   </UserControl.Resources>
 
@@ -344,12 +342,12 @@
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Width="30" Height="30" Style="{StaticResource Plaque}" CornerRadius="10" Background="{DynamicResource NeutralSoft}" VerticalAlignment="Center">
-                  <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
+                  <TextBlock Text="&#xE964;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
-                  <TextBlock x:Name="AdviceServicesTitle" Text="Background services" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="AdviceServicesSub" Text="Scanning for services that are safe to stop..." Style="{StaticResource Muted}" FontSize="9.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                  <TextBlock x:Name="AdviceServicesTitle" Text="CPU usage" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="AdviceServicesSub" Text="Measuring what is using the processor..." Style="{StaticResource Muted}" FontSize="9.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                 </StackPanel>
                 <Button Grid.Column="2" x:Name="AdviceServicesBtn" Content="Review" Style="{StaticResource GhostBtn}"
                         Padding="9,3" FontSize="10" VerticalAlignment="Center" Click="GoServices_Click" />
@@ -461,8 +459,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
-            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AccentGrad}"
-                    Effect="{DynamicResource SoftShadowAccent}">
+            <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource AccentGrad}">
               <TextBlock Text="&#xE950;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
@@ -497,7 +494,7 @@
         </Grid>
       </Button>
 
-      <Button Grid.Column="4" Style="{StaticResource QuickTile}" ToolTip="Open Services" Click="GoServices_Click">
+      <Button Grid.Column="4" Style="{StaticResource QuickTile}" ToolTip="Open CPU usage" Click="GoServices_Click">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -505,14 +502,14 @@
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" VerticalAlignment="Center">
             <Border Style="{StaticResource GlyphPlaque}" Background="{DynamicResource NeutralSoft}">
-              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE9F5;" Style="{StaticResource GlyphDark}" />
+              <TextBlock Foreground="{DynamicResource TextMuted}" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE964;" Style="{StaticResource GlyphDark}" />
             </Border>
           </Grid>
           <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="SERVICES" Style="{StaticResource Label}" FontSize="9.5" />
+            <TextBlock Text="CPU" Style="{StaticResource Label}" FontSize="9.5" />
             <TextBlock x:Name="TileSvcValue" Text="—" Style="{StaticResource Metric}" FontSize="17" Margin="0,1,0,0"
                        TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="TileSvcSub" Text="checking what can stop" Style="{StaticResource Muted}"
+            <TextBlock x:Name="TileSvcSub" Text="measuring CPU load" Style="{StaticResource Muted}"
                        FontSize="10" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Grid>

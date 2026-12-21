@@ -73,7 +73,7 @@
                        IsHitTestVisible="False" />
               <Border Width="56" Height="56" CornerRadius="17" Background="{DynamicResource AccentGrad}"
                       BorderBrush="#66FFFFFF" BorderThickness="1" VerticalAlignment="Center"
-                      HorizontalAlignment="Center" Effect="{DynamicResource SoftShadowAccent}">
+                      HorizontalAlignment="Center">
                 <Grid>
                   <Border CornerRadius="16" Margin="1" BorderBrush="#3DFFFFFF" BorderThickness="1" />
                   <Border Height="1" VerticalAlignment="Top" Margin="10,0" Background="#8CFFFFFF" />

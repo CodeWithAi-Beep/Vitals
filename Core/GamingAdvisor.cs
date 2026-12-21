@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
 
@@ -209,6 +210,69 @@ public static class GamingAdvisor
             });
         }
 
+        // Top CPU consumer -------------------------------------------------
+        try
+        {
+            var sample = ProcessUsageProbe.Sample(800);
+            var hog = sample.ByCpu.FirstOrDefault(r =>
+                !ProcessScanner.IsProtectedName(r.Name) &&
+                !r.Name.Equals("vitals", StringComparison.OrdinalIgnoreCase) &&
+                (game == null || string.IsNullOrWhiteSpace(game.ProcessName) ||
+                 !r.Name.Equals(game.ProcessName, StringComparison.OrdinalIgnoreCase)));
+
+            if (hog != null && hog.Cpu >= 18)
+            {
+                list.Add(new GamingCheck
+                {
+                    Key = "cpu",
+                    Title = $"{hog.Name} is using {hog.Cpu:0}% CPU",
+                    Detail = "It is competing with your game for processor time. Calm or close it before you play.",
+                    State = CheckState.Warn,
+                    FixLabel = "CPU usage"
+                });
+            }
+            else
+            {
+                list.Add(new GamingCheck
+                {
+                    Key = "cpu",
+                    Title = "CPU is mostly free",
+                    Detail = hog != null && hog.Cpu >= 1
+                        ? $"Busiest background app: {hog.Name} at {hog.Cpu:0.#}%."
+                        : "No background app is competing for the processor.",
+                    State = CheckState.Pass
+                });
+            }
+        }
+        catch { }
+
+        // Game-specific tuning ----------------------------------------------
+        if (game != null)
+        {
+            bool highGpu = GameBoost.HasHighPerformancePreference(game.Path);
+            list.Add(new GamingCheck
+            {
+                Key = "gpupref",
+                Title = highGpu ? "High performance GPU set for this game" : "Game uses the default GPU",
+                Detail = highGpu
+                    ? "Windows is already told to run this game on the fast GPU."
+                    : "Boost sets Windows graphics preference to High performance for the session.",
+                State = highGpu ? CheckState.Pass : CheckState.Info
+            });
+
+            string priority = ReadPriority(game.Pid);
+            bool boosted = priority == "High" || priority == "RealTime";
+            list.Add(new GamingCheck
+            {
+                Key = "priority",
+                Title = boosted ? "Game at high priority" : $"Game priority: {priority ?? "normal"}",
+                Detail = boosted
+                    ? "Windows gives the game a larger share of CPU time."
+                    : "Boost raises the game to High priority while you play, then restores it.",
+                State = boosted ? CheckState.Pass : CheckState.Info
+            });
+        }
+
         // Network ----------------------------------------------------------
         if (pingMs.HasValue)
         {
@@ -255,6 +319,24 @@ public static class GamingAdvisor
                 : c.State == CheckState.Warn ? 1
                 : c.State == CheckState.Info ? 2 : 3)
             .ToList();
+    }
+
+    static string ReadPriority(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return process.PriorityClass switch
+            {
+                ProcessPriorityClass.High => "High",
+                ProcessPriorityClass.RealTime => "RealTime",
+                ProcessPriorityClass.AboveNormal => "Above normal",
+                ProcessPriorityClass.BelowNormal => "Below normal",
+                ProcessPriorityClass.Idle => "Low",
+                _ => "Normal"
+            };
+        }
+        catch { return null; }
     }
 
     static bool? ReadPower()

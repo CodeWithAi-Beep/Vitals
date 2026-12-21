@@ -9,7 +9,6 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root "Vitals.csproj"
 $payload = Join-Path $PSScriptRoot "payload"
-$release = Join-Path $root "release"
 $iss = Join-Path $PSScriptRoot "Vitals.iss"
 
 if (-not (Test-Path $project)) { throw "Vitals.csproj not found at $project" }
@@ -57,9 +56,15 @@ if ([string]::IsNullOrWhiteSpace($version)) {
 }
 $version = $version.Trim()
 
+# Every version line gets its own output folder: release\Vitals-<major>.<minor>\
+# (for example release\Vitals-1.9\ and release\Vitals-2.0\).
+$versionLine = ($version.Split('.') | Select-Object -First 2) -join '.'
+$release = Join-Path $root "release\Vitals-$versionLine"
+
 Write-Host "Vitals $version" -ForegroundColor Cyan
-Write-Host "  dotnet: $dotnet"
-Write-Host "  iscc:   $iscc"
+Write-Host "  dotnet:  $dotnet"
+Write-Host "  iscc:    $iscc"
+Write-Host "  output:  $release"
 
 if (-not $SkipPublish) {
     if (Test-Path $payload) {
@@ -88,7 +93,7 @@ if (-not (Test-Path (Join-Path $payload "Vitals.exe"))) {
 New-Item -ItemType Directory -Path $release -Force | Out-Null
 
 Write-Host "Compiling installer..." -ForegroundColor Cyan
-& $iscc "/DAppVersion=$version" $iss
+& $iscc "/O$release" "/DAppVersion=$version" $iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
 $setup = Join-Path $release "Vitals-$version-Setup.exe"

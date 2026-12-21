@@ -7,13 +7,12 @@ namespace Vitals.Core;
 public static class ReleaseNotes
 {
     public const string Current =
-        "Vitals 1.9.0 - highlights\n" +
-        "\u2022 Clean soft-UI look with soft black and soft white backgrounds, gentle raised surfaces and one accent colour you choose.\n" +
-        "\u2022 Floating navigation pill on the left: hover it to see every page name.\n" +
-        "\u2022 One long search bar in the top bar opens the command palette (Ctrl+K) to jump to any page.\n" +
-        "\u2022 Vitals Shield: protection status, quick and full scans, background install checks and break-in watch, all read-only.\n" +
-        "\u2022 Calm, plain-language pages across Dashboard, Memory, Services, Startup, Cleanup, Optimize, Gaming, Pulse, History and Settings.\n" +
-        "\u2022 Administrator access is shown clearly in Settings so you always know why Vitals asks for it.\n" +
-        "\u2022 Release notes open right inside Vitals, never in a browser.\n" +
-        "\u2022 Reduced-motion support, no accounts, no telemetry and no background updater.";
+        "Vitals 2.0.0 - highlights\n" +
+        "\u2022 Smoother on slower PCs: heavy shadow effects are gone, so pages, the side rail and the top bar animate with opacity and gentle slides only.\n" +
+        "\u2022 The side rail now opens on mouse hover with a quick zoom: the page name appears while hovering, then the rail tucks back to its icons.\n" +
+        "\u2022 New top bar: the Vitals badge sits at the top with a Dashboard button and a Back button beside it, next to the small search icon.\n" +
+        "\u2022 Gaming mode does more for your game: raises the game's CPU priority, asks Windows to run it on the high-performance GPU, and frees idle memory automatically every 5, 10, 15 or 30 minutes while the session runs.\n" +
+        "\u2022 CPU usage page replaces Background services: see the apps using the most CPU and Calm them (lower priority and efficiency mode) or end them - both reversible where possible.\n" +
+        "\u2022 Every gaming change is put back when you end the session: settings, power plan, parked apps, game priority and graphics preference.\n" +
+        "\u2022 Calm soft-UI look, Vitals Shield protection, reduced-motion support, no accounts, no telemetry and no background updater.";
 }

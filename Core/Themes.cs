@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using Microsoft.Win32;
 
 namespace Vitals.Core;
@@ -202,10 +201,9 @@ public static class ThemeManager
 
         ApplySurfaces(res, light);
 
-        // Soft shadows: the dark side falls bottom-right, the light side is the top-left rim.
-        res["SoftShadow"] = Shadow(Parse(light ? "#7C8798" : "#000000"), light ? 0.40 : 0.58, 7, 20);
-        res["SoftShadowSmall"] = Shadow(Parse(light ? "#7C8798" : "#000000"), light ? 0.36 : 0.52, 3, 9);
-        ApplyAccentShadow(res, light, a);
+        // Depth is carried by the layered surface gradients and light rims above.
+        // No DropShadowEffect resources: shader-based shadows are re-blurred on
+        // every repaint and caused visible lag during hover and page animations.
 
         if (light)
         {
@@ -237,12 +235,6 @@ public static class ThemeManager
         res["CardHoverGrad"] = SoftSurface(light, hover: true, header: false);
         res["HeaderGlass"] = SoftSurface(light, hover: false, header: true);
         res["CardEdge"] = Rim(light);
-    }
-
-    static void ApplyAccentShadow(ResourceDictionary res, bool light, Color a)
-    {
-        var tint = light ? Mix(a, Parse("#2A3340"), 0.35) : a;
-        res["SoftShadowAccent"] = Shadow(tint, light ? 0.40 : 0.42, 4, 14);
     }
 
     /// <summary>
@@ -299,7 +291,6 @@ public static class ThemeManager
         res["CpuArea"] = Area(a, light ? (byte)0x30 : (byte)0x42);
         res["GpuArea"] = Area(a, light ? (byte)0x2E : (byte)0x3E);
 
-        ApplyAccentShadow(res, light, a);
         ApplyAux(res, light, a);
         Theme.ApplyAccent(a, light);
     }
@@ -386,21 +377,6 @@ public static class ThemeManager
     }
 
     static Color Alpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
-
-    static DropShadowEffect Shadow(Color color, double opacity, double depth, double blur)
-    {
-        var fx = new DropShadowEffect
-        {
-            Color = color,
-            Direction = 315,
-            ShadowDepth = depth,
-            BlurRadius = blur,
-            Opacity = opacity,
-            RenderingBias = RenderingBias.Quality
-        };
-        fx.Freeze();
-        return fx;
-    }
 
     static LinearGradientBrush Area(Color c, byte peak = 0x48)
     {

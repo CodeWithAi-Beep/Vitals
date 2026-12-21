@@ -185,27 +185,25 @@ public partial class DashboardView : UserControl, IPage
         {
             var data = await Task.Run(() =>
             {
-                var services = ServiceScanner.Scan();
+                var cpu = ProcessUsageProbe.Sample(800);
                 var startup = StartupManager.GetItems();
                 var procs = ProcessScanner.Scan(12).Where(p => !p.Protected).Take(7).ToList();
                 long temp = Cleaner.QuickMeasure();
 
-                var recommended = services
-                    .Where(s => s.Running && s.CanStop && s.Verdict == Verdict.Safe)
-                    .ToList();
+                var hog = cpu.ByCpu.FirstOrDefault(r =>
+                    !ProcessScanner.IsProtectedName(r.Name) &&
+                    !r.Name.Equals("vitals", StringComparison.OrdinalIgnoreCase));
 
-                long potential = recommended.Where(s => !s.Shared).Sum(s => s.Memory);
-
-                return (Count: recommended.Count, Potential: potential,
+                return (TopName: hog?.Name, TopCpu: hog?.Cpu ?? 0,
                         Startup: startup.Count(i => i.Enabled), Procs: procs, Temp: temp);
             });
 
-            AdviceServicesTitle.Text = data.Count > 0
-                ? $"{data.Count} background services can be stopped"
-                : "No optional services are running";
-            AdviceServicesSub.Text = data.Count > 0
-                ? $"Reclaim roughly {Fmt.Bytes(data.Potential)} without breaking anything"
-                : "Everything running is needed for the system";
+            AdviceServicesTitle.Text = data.TopCpu >= 10
+                ? $"{data.TopName} is using {data.TopCpu:0}% CPU"
+                : "CPU load is calm right now";
+            AdviceServicesSub.Text = data.TopCpu >= 10
+                ? "Calm it down or close it to free the processor"
+                : "Nothing is competing for the processor";
 
             AdviceStartupTitle.Text = data.Startup > 0
                 ? $"{data.Startup} apps start with Windows"
@@ -225,12 +223,12 @@ public partial class DashboardView : UserControl, IPage
             _tempBytes = data.Temp;
             UpdateCleanupTile();
 
-            TileSvcValue.Text = data.Count > 0
-                ? $"{data.Count} to stop"
-                : "All needed";
-            TileSvcSub.Text = data.Count > 0
-                ? $"up to {Fmt.Bytes(data.Potential)} reclaimable"
-                : "nothing safe to stop";
+            TileSvcValue.Text = data.TopCpu >= 1
+                ? $"{data.TopCpu:0}% top app"
+                : "Calm";
+            TileSvcSub.Text = data.TopCpu >= 1
+                ? $"{data.TopName} is the busiest"
+                : "nothing heavy right now";
 
             TileStartValue.Text = data.Startup > 0
                 ? $"{data.Startup} at boot"
@@ -255,7 +253,7 @@ public partial class DashboardView : UserControl, IPage
             if (data.Procs.Count > 0)
                 RamHint.Text = $"{data.Procs[0].DisplayName} is the largest at {data.Procs[0].MemoryText}";
 
-            AdviceState.Text = data.Count > 0 || data.Temp > 0 ? "Suggestions ready" : "All clear";
+            AdviceState.Text = data.TopCpu >= 10 || data.Temp > 0 ? "Suggestions ready" : "All clear";
             _lastAdvice = DateTime.Now;
         }
         catch

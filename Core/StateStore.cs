@@ -31,6 +31,27 @@ public sealed class ParkedApp
     public long StartedAtTicks { get; set; }
 }
 
+/// <summary>A game process whose priority class was raised for the session.</summary>
+public sealed class PriorityChange
+{
+    public int Pid { get; set; }
+    public string Name { get; set; }
+    public long StartedAtTicks { get; set; }
+    public int PreviousPriority { get; set; }
+}
+
+/// <summary>An app that was calmed from the CPU usage page (eco mode and/or lower priority).</summary>
+public sealed class CalmedApp
+{
+    public int Pid { get; set; }
+    public string Name { get; set; }
+    public long StartedAtTicks { get; set; }
+    public bool Parked { get; set; }
+    public bool PriorityLowered { get; set; }
+    public int OriginalPriority { get; set; }
+    public DateTime At { get; set; }
+}
+
 public sealed class GamingSession
 {
     public bool Active { get; set; }
@@ -51,6 +72,18 @@ public sealed class GamingSession
     public DateTime StartedAt { get; set; }
     public string Game { get; set; }
     public long FreedRam { get; set; }
+
+    // Game tuning: raised priority and (laptop) DirectX GPU preference.
+    public List<PriorityChange> PriorityChanges { get; set; } = new();
+    public string GpuPreferenceKey { get; set; }
+    public string GpuPreferenceOriginal { get; set; }
+    public bool GpuPreferenceAbsent { get; set; }
+    public bool GpuPreferenceChanged { get; set; }
+
+    // Automatic memory clean while the session is running.
+    public int AutoTrimCount { get; set; }
+    public long AutoTrimFreed { get; set; }
+    public DateTime LastAutoTrimAt { get; set; }
 }
 
 /// <summary>Summary of the last completed gaming session, shown on the page.</summary>
@@ -65,6 +98,9 @@ public sealed class GamingLastSession
     public bool PlanRestored { get; set; }
     public bool Interrupted { get; set; }
     public string Game { get; set; }
+    public int AutoTrimCount { get; set; }
+    public long AutoTrimFreed { get; set; }
+    public bool GamePriorityRaised { get; set; }
 }
 
 public sealed class AppState
@@ -88,8 +124,13 @@ public sealed class AppState
     // Gaming Mode and on battery.
     public bool IntrusionWatch { get; set; } = true;
 
+    // How often Gaming mode frees idle memory while a session is running, in
+    // minutes. 0 means the automatic clean is switched off.
+    public int GamingAutoCleanMinutes { get; set; } = 10;
+
     public List<DisabledStartup> DisabledStartup { get; set; } = new();
     public List<ServiceChange> ServiceChanges { get; set; } = new();
+    public List<CalmedApp> CalmedApps { get; set; } = new();
     public GamingSession Gaming { get; set; } = new();
     public GamingLastSession LastSession { get; set; }
 }

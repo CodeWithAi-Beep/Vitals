@@ -28,11 +28,11 @@ It starts without administrator privileges, and asks before taking action.
 |:--|:--|
 | **📊 Monitor** | Keep an eye on live CPU, GPU, memory, and disk usage, plus the apps using the most RAM. |
 | **🧠 Manage memory** | Review running apps, see their combined memory use, and end selected apps after confirmation. |
-| **🛡️ Review services** | See safety guidance before stopping services. Critical and unknown services are protected. |
+| **🧮 Calm CPU usage** | See which apps are using the most CPU right now, then **Calm** them (lower priority and Windows efficiency mode) or end them after confirmation. Critical Windows processes and Vitals itself are never touched. |
 | **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
 | **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, installed-app and home-folder caches, app logs, Windows logs, Delivery Optimization, uninstalled app leftovers and other user profiles, with per-app checkboxes so you choose exactly which app data is removed. Files in use are skipped. |
 | **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
-| **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost, and a session scorecard. |
+| **🎮 Game mode** | A live gaming HUD, automatic game detection, a right-GPU routing check, reversible app parking, one-click boost that raises the game's CPU priority and graphics preference, automatic idle-memory clean during the session, and a session scorecard. |
 | **🩺 Pulse** | System Pulse scores the whole PC — memory, processor, storage space and activity, temperatures, startup, services, stability, protection, updates, network and battery — shows what is good and what is not, and explains each thing worth a look. |
 | **🕘 See what changed** | A local change timeline records startup, service, task, cleanup, power and gaming changes, alongside Windows' own crash, boot and update history. |
 | **↩️ Undo safely** | The Undo Center collects every system change Vitals made and verifies the restore against Windows. |
@@ -105,8 +105,12 @@ The release setup is self-contained and bundled with Inno Setup 6:
 .\installer\Build-Installer.ps1
 ```
 
-This writes `release\Vitals-<version>-Setup.exe` and a SHA-256 checksum. It needs
-the .NET 8 SDK and Inno Setup 6 (`winget install JRSoftware.InnoSetup -e --scope user`).
+This writes `release\Vitals-<major>.<minor>\Vitals-<version>-Setup.exe` and a
+SHA-256 checksum. Each version line has its own folder (for example
+`release\Vitals-1.9\` and `release\Vitals-2.0\`), so 2.0 builds never overwrite
+the 1.9 release files. Version folders are created automatically from
+`<Version>` in `Vitals.csproj`. It needs the .NET 8 SDK and Inno Setup 6
+(`winget install JRSoftware.InnoSetup -e --scope user`).
 The setup is not code-signed yet, so Windows SmartScreen may show an
 "Unknown publisher" warning until a trusted code-signing certificate is used.
 
@@ -121,11 +125,11 @@ Vitals** stay available. Sign-in launches open the same normal window.
 |:--|:--|
 | **Dashboard** | A health score ring, a live CPU/RAM/GPU chart you can switch, one-tap quick actions, top memory users, and practical suggestions. |
 | **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
-| **Services** | Safety verdicts, protected critical services, and restore options. |
+| **CPU usage** | A live total-load chart, the top CPU consumers grouped by app, a search box, and Calm / Restore / End actions with confirmation. Calming lowers an app's priority and puts it in Windows efficiency mode without closing it; Restore puts it back. |
 | **Startup** | A straightforward way to manage sign-in apps. |
 | **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin, with an Everyday / Deep clean switch, animated selection meter and expandable per-app rows. Deep clean adds every browser profile, GPU shader caches, installed-app and home-folder caches, app run caches and logs, caches left by uninstalled apps, other user profiles, developer package caches, Windows logs, Delivery Optimization and optional Windows crash dumps. |
 | **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
-| **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost, and a session scorecard. |
+| **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost that also raises the game's priority and sets its Windows graphics preference to High performance, automatic memory clean every 5 / 10 / 15 / 30 minutes while boosting, and a session scorecard. |
 | **Pulse** | System Pulse: a 0–100 health ring, a calm grade, a two-column “what was checked” checklist with good / check / attention states, findings with one action and what helps, and an expandable “Why this matters” with what to avoid and confidence. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |
 | **Antivirus (Vitals Shield)** | Live protection status, interactive protection shields, quick, full and folder scans, read-only deep checks, a scan report with detections, background install checks, break-in watch and a tabbed protection details card. |
@@ -221,19 +225,44 @@ The gaming page is built to answer "is my PC ready to play?" at a glance:
   every app to normal scheduling, and closing Vitals restores every boost
   setting. Choosing **Close** keeps the original behaviour of ending selected
   apps.
+- **More for the game itself** — when a session starts, the detected game is
+  raised to High CPU priority and its per-game Windows graphics preference is
+  set to High performance (DirectX GPU preference), so Windows keeps it on the
+  fast GPU. Both are recorded per process and put back on **End session**.
+- **Automatic memory clean** — while a session runs, Vitals frees idle memory
+  on its own every 5, 10, 15 or 30 minutes (default 10, or Off). Pick the
+  interval on the gaming page; the status line shows the next clean and how
+  much has been freed. It stops the moment the session ends and never runs
+  outside a session.
 - **Pre-flight checks** — power source, power plan, Windows Game Mode,
   background recording, hardware GPU scheduling, GPU routing, free disk,
-  memory pressure, and latency. Safe fixes (elevate, free memory, open cleanup,
-  graphics settings, ping test) are one click; everything tied to the boost is
-  applied and undone with it.
+  memory pressure, latency, the busiest background CPU app, and the game's GPU
+  preference and priority. Safe fixes (elevate, free memory, open cleanup,
+  graphics settings, ping test, CPU usage) are one click; everything tied to
+  the boost is applied and undone with it.
 - **Session scorecard** — after **End session**, the page shows how long you
-  played, how much RAM was freed, how many apps were parked or closed, and that
-  the settings were restored.
+  played, how much RAM was freed, how many apps were parked or closed, how many
+  automatic cleans ran, whether the game priority was boosted, and that the
+  settings were restored.
 
 Gaming mode remembers the original power plan and Windows settings — including
-whether each registry value existed at all. Select **End session** to put them
-back exactly. Parked apps return to normal speed; apps closed during a session
-stay closed.
+whether each registry value existed at all — plus the game's previous priority
+and GPU preference. Select **End session** to put them back exactly. Parked
+apps return to normal speed; apps closed during a session stay closed.
+
+### Navigation, header and motion
+
+- **Side rail** — a compact icon pill on the left. Hovering it zooms the pill
+  open to show every page name, with the icons staying put and the labels fading
+  and sliding in one after another. Moving away zooms it back to icons only. The
+  rail sits in its own reserved lane so it never covers page content.
+- **Top bar** — the Vitals badge sits at the top left, followed by a Dashboard
+  button and a Back button. Back returns to the previously visited page and also
+  works with Alt+Left, Backspace or the mouse back button. The compact search
+  icon opens the command palette (Ctrl+K), and the page title sits beside it.
+- **Motion** — animations move opacity and render transforms only (no layout
+  work, no shadow effects), and every one of them settles instantly when
+  Windows' "Show animations" setting is off.
 
 A boost is session-scoped. Exiting Vitals, signing out or shutting down restores
 the original settings first. If the PC loses power or Vitals crashes, the next
@@ -291,8 +320,11 @@ no grain, glow or bloom layers, raised cards and buttons with gentle bottom-righ
 shadows and a light top rim, and recessed fields and rows. Light mode has its own
 soft-white finish rather than an inverted dark one, and the single accent you
 choose tints highlights, meters, rings and the active pill. The side navigation
-is a floating pill centered on the left that expands on hover to show page names
-with a short, reduced-motion-aware animation.
+is a compact icon pill on the left that zooms open on hover to show page names
+(with the icons staying in place) and zooms back to icons when the pointer
+leaves - all with short, reduced-motion-aware animations that never reflow the
+page. Shadows were removed in 2.0.0; depth now comes only from flat gradients
+and light rims, which keeps the UI smooth on slower PCs.
 
 ## Diagnostics
 

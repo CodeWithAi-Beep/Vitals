@@ -146,6 +146,26 @@ public static class ProcessScanner
             ["searchui"] = (Verdict.Keep, "Start menu search - keep running"),
         };
 
+    /// <summary>True for Windows processes that should never be ended or calmed.</summary>
+    public static bool IsProtectedName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && Protected.Contains(name);
+
+    /// <summary>Looks up the short description for a well-known background app.</summary>
+    public static bool TryKnown(string name, out Verdict verdict, out string note)
+    {
+        if (!string.IsNullOrWhiteSpace(name) &&
+            Known.TryGetValue(name, out var info) && info.note != null)
+        {
+            verdict = info.verdict;
+            note = info.note;
+            return true;
+        }
+
+        verdict = default;
+        note = null;
+        return false;
+    }
+
     public static List<ProcessGroup> Scan(int limit = 80, long minBytes = 12L * 1024 * 1024)
     {
         var groups = new Dictionary<string, ProcessGroup>(StringComparer.OrdinalIgnoreCase);

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     System.Windows.Controls.RadioButton[] _rail;
     readonly string[] _titles =
     {
-        "Dashboard", "Memory", "Background services", "Startup apps",
+        "Dashboard", "Memory", "CPU usage", "Startup apps",
         "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History",
         "Antivirus"
     };
@@ -29,11 +29,11 @@ public partial class MainWindow : Window
     {
         "Live view of your system",
         "Find and stop the apps eating your RAM",
-        "Stop what you don't need - keep what matters",
+        "See what is using the CPU and calm it down",
         "Fewer apps launching every time you boot",
         "Reclaim disk space, safely",
         "Tune power and responsiveness",
-        "Live HUD, pre-flight checks and one-click boost",
+        "Live HUD, FPS-friendly boost and automatic memory clean",
         "Appearance, accent and administrator access",
         "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it",
@@ -41,13 +41,14 @@ public partial class MainWindow : Window
     };
 
     int _pageIndex;
+    readonly List<int> _history = new();
     CancellationTokenSource _toastCts;
     readonly List<PaletteItem> _palette = new();
     bool _paletteOpen;
     HwndSource _hwndSource;
 
     const double RailCollapsedWidth = 56;
-    const double RailExpandedWidth = 216;
+    const double RailExpandedWidth = 204;
     readonly List<System.Windows.Controls.TextBlock> _railLabels = new();
     readonly List<TranslateTransform> _railLabelShifts = new();
     bool _railExpanded;
@@ -89,6 +90,7 @@ public partial class MainWindow : Window
             _metrics.Dispose();
         };
         PreviewKeyDown += OnPreviewKeyDown;
+        PreviewMouseDown += OnPreviewMouseDown;
 
         SyncThemeSwatches();
         BuildPalette();
@@ -99,11 +101,11 @@ public partial class MainWindow : Window
         _palette.Clear();
         _palette.Add(new PaletteItem { Title = "Dashboard", Sub = "Live view of your system", Glyph = "\uE80F", Page = 0 });
         _palette.Add(new PaletteItem { Title = "Memory X-ray", Sub = "See what is using RAM, and why", Glyph = "\uE950", Page = 1 });
-        _palette.Add(new PaletteItem { Title = "Background services", Sub = "Stop what you do not need", Glyph = "\uE9F5", Page = 2 });
+        _palette.Add(new PaletteItem { Title = "CPU usage", Sub = "Find apps using the CPU and calm them down", Glyph = "\uE964", Page = 2 });
         _palette.Add(new PaletteItem { Title = "Startup apps", Sub = "Fewer apps launching at sign-in", Glyph = "\uE768", Page = 3 });
         _palette.Add(new PaletteItem { Title = "Cleanup", Sub = "Reclaim disk space safely", Glyph = "\uE74D", Page = 4 });
         _palette.Add(new PaletteItem { Title = "Optimize", Sub = "Power and responsiveness", Glyph = "\uE9D9", Page = 5 });
-        _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Boost before you play, restore after", Glyph = "\uE7FC", Page = 6 });
+        _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Boost FPS, auto-clean memory, restore after", Glyph = "\uE7FC", Page = 6 });
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
         _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
         _palette.Add(new PaletteItem { Title = "What changed?", Sub = "Timeline, crashes and undo", Glyph = "\uE81C", Page = 9 });
@@ -438,9 +440,21 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(new Action(() => DashboardPage.OnMetrics(snapshot)));
     }
 
-    public void ShowPage(int index)
+    public void ShowPage(int index) => ShowPage(index, fromHistory: false);
+
+    void ShowPage(int index, bool fromHistory)
     {
         if (index < 0 || index >= _pages.Length) return;
+
+        // Remember where we came from so the header Back button can return in
+        // one step. Going back itself never adds to the trail.
+        if (!fromHistory && index != _pageIndex)
+        {
+            if (_history.Count == 0 || _history[^1] != _pageIndex)
+                _history.Add(_pageIndex);
+            if (_history.Count > 40) _history.RemoveAt(0);
+        }
+
         _pageIndex = index;
 
         if (_pages[index] == null)
@@ -453,6 +467,8 @@ public partial class MainWindow : Window
         PageTitle.Text = _titles[index];
         PageSubtitle.Text = _subtitles[index];
         if (_rail != null && index < _rail.Length) _rail[index].IsChecked = true;
+        if (DashboardBtn != null) DashboardBtn.IsChecked = index == 0;
+        if (BackBtn != null) BackBtn.IsEnabled = _history.Count > 0;
 
         if (_pages[index] is IPage page) page.OnActivated();
 
@@ -461,12 +477,23 @@ public partial class MainWindow : Window
         AnimateHeaderTitle();
     }
 
+    void Back_Click(object sender, RoutedEventArgs e) => GoBack();
+
+    /// <summary>Returns to the previously visited page in one step.</summary>
+    public void GoBack()
+    {
+        if (_history.Count == 0) return;
+        int previous = _history[^1];
+        _history.RemoveAt(_history.Count - 1);
+        ShowPage(previous, fromHistory: true);
+    }
+
     FrameworkElement CreatePage(int index)
     {
         FrameworkElement page = index switch
         {
             1 => new MemoryView(),
-            2 => new ServicesView(),
+            2 => new CpuUsageView(),
             3 => new StartupView(),
             4 => new CleanupView(),
             5 => new OptimizeView(),
@@ -523,48 +550,136 @@ public partial class MainWindow : Window
     /// <summary>Used by the off-screen renderer to photograph the expanded nav pill.</summary>
     public void SetRailForRender(bool expanded) => SetRailExpanded(expanded, animate: false);
 
+    /// <summary>
+    /// Zoom rail: compact icon pill (56 px) at rest, zooms open to show the page
+    /// names on hover and zooms back to icons when the pointer leaves. The left
+    /// lane already reserves the expanded width, so the rail never covers the
+    /// header or page content and no page ever reflows. Only the pill's
+    /// render-thread scale, label opacity and a small label shift animate.
+    /// </summary>
     void SetRailExpanded(bool expanded, bool animate)
     {
         if (_railExpanded == expanded) return;
         _railExpanded = expanded;
-        double width = expanded ? RailExpandedWidth : RailCollapsedWidth;
-        double opacity = expanded ? 1 : 0;
-        double shift = expanded ? 0 : -6;
+
+        double collapsedScale = RailCollapsedWidth / RailExpandedWidth;
         bool motion = animate && Motion.Enabled;
 
-        RailHost.BeginAnimation(WidthProperty, null);
-        RailBrandText.BeginAnimation(OpacityProperty, null);
-        RailBrandShift.BeginAnimation(TranslateTransform.XProperty, null);
+        // Capture where the current animation is before detaching it.
+        double currentX = RailScale.ScaleX;
+        double currentY = RailScale.ScaleY;
+        bool wasCollapsed = RailHost.Width < RailExpandedWidth - 0.5;
+        var labelFrom = new double[_railLabels.Count];
+        var shiftFrom = new double[_railLabelShifts.Count];
+        for (int i = 0; i < _railLabels.Count; i++) labelFrom[i] = _railLabels[i].Opacity;
+        for (int i = 0; i < _railLabelShifts.Count; i++) shiftFrom[i] = _railLabelShifts[i].X;
+
+        RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         foreach (var label in _railLabels) label.BeginAnimation(OpacityProperty, null);
         foreach (var s in _railLabelShifts) s.BeginAnimation(TranslateTransform.XProperty, null);
 
         if (!motion)
         {
-            RailHost.Width = width;
-            RailBrandText.Opacity = opacity;
-            RailBrandShift.X = shift;
-            foreach (var label in _railLabels) label.Opacity = opacity;
-            foreach (var s in _railLabelShifts) s.X = shift;
+            RailHost.Width = expanded ? RailExpandedWidth : RailCollapsedWidth;
+            RailScale.ScaleX = 1;
+            RailScale.ScaleY = 1;
+            foreach (var label in _railLabels) label.Opacity = expanded ? 1 : 0;
+            foreach (var s in _railLabelShifts) s.X = expanded ? 0 : -6;
             return;
         }
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        RailHost.BeginAnimation(WidthProperty,
-            new DoubleAnimation(width, TimeSpan.FromMilliseconds(expanded ? 260 : 200)) { EasingFunction = ease });
-        RailBrandText.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(expanded ? 180 : 90)));
-        RailBrandShift.BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(shift, TimeSpan.FromMilliseconds(expanded ? 220 : 100)) { EasingFunction = ease });
+        var smooth = new CubicEase { EasingMode = EasingMode.EaseInOut };
 
+        if (expanded)
+        {
+            // Widen only the rail's own hit area once (the lane is already
+            // reserved), then zoom the pill out from the left edge.
+            RailHost.Width = RailExpandedWidth;
+            double fromX = wasCollapsed ? collapsedScale : Math.Clamp(currentX, collapsedScale, 1);
+            double fromY = wasCollapsed ? 0.86 : Math.Clamp(currentY, 0.86, 1);
+
+            RailScale.ScaleX = 1;
+            RailScale.ScaleY = 1;
+            RailScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                new DoubleAnimation(fromX, 1, TimeSpan.FromMilliseconds(250)) { EasingFunction = ease });
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                new DoubleAnimation(fromY, 1, TimeSpan.FromMilliseconds(300))
+                {
+                    EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 }
+                });
+
+            for (int i = 0; i < _railLabels.Count; i++)
+            {
+                var delay = TimeSpan.FromMilliseconds(60 + i * 14);
+                var duration = TimeSpan.FromMilliseconds(180);
+                double fromOpacity = wasCollapsed ? 0 : labelFrom[i];
+
+                var label = _railLabels[i];
+                label.Opacity = 1;
+                label.BeginAnimation(OpacityProperty,
+                    new DoubleAnimation(fromOpacity, 1, duration) { BeginTime = delay, EasingFunction = ease });
+
+                if (i < _railLabelShifts.Count)
+                {
+                    double fromShift = wasCollapsed ? -6 : shiftFrom[i];
+                    _railLabelShifts[i].X = 0;
+                    _railLabelShifts[i].BeginAnimation(TranslateTransform.XProperty,
+                        new DoubleAnimation(fromShift, 0, duration) { BeginTime = delay, EasingFunction = ease });
+                }
+            }
+            return;
+        }
+
+        // Collapsing: names fade out first, then the pill zooms back to 56 px.
         for (int i = 0; i < _railLabels.Count; i++)
         {
-            var delay = expanded ? TimeSpan.FromMilliseconds(40 + i * 13) : TimeSpan.Zero;
-            var duration = expanded ? TimeSpan.FromMilliseconds(190) : TimeSpan.FromMilliseconds(90);
-            _railLabels[i].BeginAnimation(OpacityProperty,
-                new DoubleAnimation(opacity, duration) { BeginTime = delay, EasingFunction = ease });
-            if (i < _railLabelShifts.Count)
-                _railLabelShifts[i].BeginAnimation(TranslateTransform.XProperty,
-                    new DoubleAnimation(shift, duration) { BeginTime = delay, EasingFunction = ease });
+            var label = _railLabels[i];
+            double fromOpacity = labelFrom[i];
+            label.Opacity = 0;
+            label.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(fromOpacity, 0, TimeSpan.FromMilliseconds(80)) { EasingFunction = ease });
+        }
+        for (int i = 0; i < _railLabelShifts.Count; i++)
+        {
+            var s = _railLabelShifts[i];
+            double fromShift = shiftFrom[i];
+            s.X = -6;
+            s.BeginAnimation(TranslateTransform.XProperty,
+                new DoubleAnimation(fromShift, -6, TimeSpan.FromMilliseconds(80)) { EasingFunction = ease });
+        }
+
+        var shrink = new DoubleAnimation(currentX, collapsedScale, TimeSpan.FromMilliseconds(200))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(50),
+            EasingFunction = smooth
+        };
+        shrink.Completed += (_, _) =>
+        {
+            if (_railExpanded) return;
+            // Settle on the compact pill: 56 px wide at full scale.
+            RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            RailScale.ScaleX = 1;
+            RailScale.ScaleY = 1;
+            RailHost.Width = RailCollapsedWidth;
+        };
+        RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
+        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(currentY, 0.90, TimeSpan.FromMilliseconds(190))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(50),
+                EasingFunction = smooth
+            });
+    }
+
+    void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.XButton1)
+        {
+            GoBack();
+            e.Handled = true;
         }
     }
 
@@ -585,6 +700,15 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.Escape) { ClosePalette(); e.Handled = true; return; }
             if (e.Key == Key.Enter) { ActivatePalette(); e.Handled = true; return; }
+        }
+
+        // Back one step: Alt+Left, Backspace or the browser-style mouse button
+        // (handled in OnPreviewMouseDown). Never while typing in a text box.
+        bool typing = Keyboard.FocusedElement is System.Windows.Controls.TextBox;
+        if (!typing && ((Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Left) ||
+                        (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Back)))
+        {
+            if (_history.Count > 0) { GoBack(); e.Handled = true; return; }
         }
 
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K)

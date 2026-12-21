@@ -51,7 +51,6 @@
             </Grid.ColumnDefinitions>
             <Grid Width="42" Height="42" VerticalAlignment="Center">
               <Border CornerRadius="13" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                      Effect="{DynamicResource SoftShadowSmall}"
                       Background="{DynamicResource AccentSoft}">
                 <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="17"
                            Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -246,7 +245,6 @@
           </Grid.ColumnDefinitions>
           <Grid Width="38" Height="38" VerticalAlignment="Top">
             <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                    Effect="{DynamicResource SoftShadowSmall}"
                     Background="{DynamicResource NeutralSoft}">
               <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -305,7 +303,6 @@
           </Grid.ColumnDefinitions>
           <Grid Width="38" Height="38" VerticalAlignment="Top">
             <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                    Effect="{DynamicResource SoftShadowSmall}"
                     Background="{DynamicResource AccentSoft}">
               <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -364,7 +361,6 @@
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -419,7 +415,6 @@
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource SafeSoft}">
             <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -460,7 +455,6 @@
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -502,7 +496,6 @@
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource AccentSoft}">
             <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -577,7 +570,6 @@
 
         <Grid Width="38" Height="38" VerticalAlignment="Center">
           <Border CornerRadius="11" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource NeutralSoft}">
             <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -644,7 +636,6 @@
 
         <Grid Width="34" Height="34" VerticalAlignment="Center">
           <Border CornerRadius="10" BorderBrush="{DynamicResource PlaqueEdge}" BorderThickness="1"
-                  Effect="{DynamicResource SoftShadowSmall}"
                   Background="{DynamicResource SafeSoft}">
             <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="14"
                        Foreground="{DynamicResource SafeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />

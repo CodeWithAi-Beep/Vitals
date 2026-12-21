@@ -502,7 +502,7 @@ public partial class App : Application
         };
 
         window.Show();
-        var names = new[] { "dashboard", "memory", "services", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus" };
+        var names = new[] { "dashboard", "memory", "cpu", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus" };
         var layout = new StringBuilder();
 
         for (int i = 0; i < names.Length; i++)

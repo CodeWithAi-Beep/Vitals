@@ -25,6 +25,7 @@ DisableReadyPage=yes
 DisableStartupPrompt=yes
 PrivilegesRequired=lowest
 OutputDir=..\release
+; Build-Installer.ps1 overrides OutputDir to release\Vitals-<major>.<minor> (for example release\Vitals-1.9).
 OutputBaseFilename=Vitals-{#AppVersion}-Setup
 SetupIconFile=..\Assets\vitals.ico
 WizardImageFile=assets\wizard.bmp

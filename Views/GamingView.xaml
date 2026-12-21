@@ -122,48 +122,98 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal">
               <TextBlock x:Name="PlanIcon" Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" />
-              <StackPanel Margin="10,0,0,0">
+              <StackPanel Margin="9,0,0,0">
                 <TextBlock x:Name="PlanCardTitle" Text="Power plan normal" FontSize="12" FontWeight="SemiBold" />
-                <TextBlock x:Name="PlanCardHint" Text="Boost to switch to high performance"
-                           Style="{StaticResource Muted}" FontSize="11" />
+                <TextBlock x:Name="PlanCardHint" Text="Boost: high performance"
+                           Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <TextBlock x:Name="ModeIcon" Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" />
-              <StackPanel Margin="10,0,0,0">
+              <StackPanel Margin="9,0,0,0">
                 <TextBlock x:Name="ModeCardTitle" Text="Game Mode off" FontSize="12" FontWeight="SemiBold" />
-                <TextBlock x:Name="ModeCardHint" Text="Boost to tune Game Mode and capture"
-                           Style="{StaticResource Muted}" FontSize="11" />
+                <TextBlock x:Name="ModeCardHint" Text="Boost: tune Game Mode"
+                           Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal">
+              <TextBlock x:Name="PrioIcon" Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                         Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" />
+              <StackPanel Margin="9,0,0,0">
+                <TextBlock x:Name="PrioCardTitle" Text="Game priority normal" FontSize="12" FontWeight="SemiBold" />
+                <TextBlock x:Name="PrioCardHint" Text="Boost: high priority for game"
+                           Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
               <TextBlock x:Name="RamIcon" Text="&#xE950;" FontFamily="{StaticResource IconFont}" FontSize="15"
                          Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" />
-              <StackPanel Margin="10,0,0,0">
+              <StackPanel Margin="9,0,0,0">
                 <TextBlock x:Name="RamCardTitle" Text="Memory untouched" FontSize="12" FontWeight="SemiBold" />
-                <TextBlock x:Name="RamCardHint" Text="Boost to release idle pages"
-                           Style="{StaticResource Muted}" FontSize="11" />
+                <TextBlock x:Name="RamCardHint" Text="Boost: release idle pages"
+                           Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </StackPanel>
           </Grid>
 
+          <!-- auto memory clean: while a session runs, idle memory is freed on this interval -->
+          <Border x:Name="AutoCleanBar" Background="{DynamicResource InsetGrad}"
+                  BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="9"
+                  Padding="10,5" Margin="0,9,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                <TextBlock Text="AUTO MEMORY CLEAN" Style="{StaticResource Label}" FontSize="9.5"
+                           VerticalAlignment="Center" Margin="7,0,0,0" />
+              </StackPanel>
+              <TextBlock x:Name="AutoCleanStatus" Grid.Column="1" Margin="12,0,8,0"
+                         Text="While boosting, free idle memory every 10 min"
+                         Style="{StaticResource Muted}" FontSize="10.5"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton x:Name="AutoCleanOff" GroupName="autoclean" Style="{StaticResource ModeToggle}"
+                             Tag="0" Content="Off" Click="AutoClean_Click" />
+                <RadioButton x:Name="AutoClean5" GroupName="autoclean" Style="{StaticResource ModeToggle}"
+                             Tag="5" Content="5 min" Click="AutoClean_Click" />
+                <RadioButton x:Name="AutoClean10" GroupName="autoclean" Style="{StaticResource ModeToggle}"
+                             Tag="10" Content="10 min" Click="AutoClean_Click" />
+                <RadioButton x:Name="AutoClean15" GroupName="autoclean" Style="{StaticResource ModeToggle}"
+                             Tag="15" Content="15 min" Click="AutoClean_Click" />
+                <RadioButton x:Name="AutoClean30" GroupName="autoclean" Style="{StaticResource ModeToggle}"
+                             Tag="30" Content="30 min" Margin="0" Click="AutoClean_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
           <Border x:Name="LastSessionBar" Visibility="Collapsed" Background="{DynamicResource InsetGrad}"
                   BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="9"
-                  Padding="11,7" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
+                  Padding="11,7" Margin="0,8,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
               <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="12"
                          Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-              <TextBlock x:Name="LastSessionText" Margin="9,0,0,0" FontSize="11"
+              <TextBlock x:Name="LastSessionText" Grid.Column="1" Margin="9,0,0,0" FontSize="11"
                          Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-            </StackPanel>
+            </Grid>
           </Border>
         </StackPanel>
       </Border>

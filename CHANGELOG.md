@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.0.0 — 2026-12-21
+
+### Changed
+
+- **Smoother on slower PCs**: every shader-based drop shadow was removed from
+  the styles, the tool window and the pages. Depth now comes from flat
+  gradients and light rims only. Page entrance no longer scales the page, so
+  glyphs are not re-rasterised on every navigation; only opacity and small
+  offsets animate, and everything still settles instantly when Windows'
+  animation setting is off.
+- **Side rail zooms on hover**: the floating pill opens when the pointer rests
+  on it - the pill scales open while the icons stay unscaled, page names fade
+  and slide in, and leaving zooms it back to icons only. The rail lives in its
+  own reserved lane, so it never overlaps page content.
+- **New top bar**: the Vitals badge now sits at the top left, followed by a
+  Dashboard button and a Back button (also Alt+Left, Backspace and the mouse
+  back button) that steps through the pages you visited. The long search bar is
+  replaced by a compact search icon that opens the command palette (Ctrl+K).
+- **Gaming mode does more for games**:
+  - the running game is raised to High CPU priority and restored on exit;
+  - its per-game Windows graphics preference is set to High performance and
+    restored on exit;
+  - idle memory is freed automatically every 5, 10, 15 or 30 minutes (default
+    10, or Off) for as long as the session runs, and stops when it ends;
+  - the hero now shows four stats (power plan, Game Mode, game priority,
+    memory) plus the auto-clean interval strip, and the pre-flight checks add
+    the busiest background CPU app, the game's GPU preference and its priority.
+- **CPU usage page replaces Background services**: a live total-load chart,
+  per-app CPU share grouped by name, memory, a calm neutral tag for ordinary
+  apps, search, and **Calm** (Below normal priority + Windows efficiency mode),
+  **Restore**, **Refresh** and **End** actions. Calmed apps are remembered in
+  `state.json` and can be restored at any time; critical Windows processes and
+  Vitals itself are never calmed or ended. The Dashboard suggestion and tile
+  now point to CPU usage instead of background services.
+- **Version-specific release folders**: builds now land in
+  `release\Vitals-<major>.<minor>\` automatically from `<Version>`.
+
 ## 1.9.0 — 2026-12-20
 
 ### Changed

@@ -93,10 +93,9 @@
       <SolidColorBrush x:Key="Hairline" Color="#1CFFFFFF" />
       <SolidColorBrush x:Key="NoiseBrush" Color="#00000000" />
 
-      <!-- soft-UI shadows: one dark fall bottom-right, light comes from the rim -->
-      <DropShadowEffect x:Key="SoftShadow" Color="#000000" Direction="315" ShadowDepth="7" BlurRadius="20" Opacity="0.58" />
-      <DropShadowEffect x:Key="SoftShadowSmall" Color="#000000" Direction="315" ShadowDepth="3" BlurRadius="9" Opacity="0.52" />
-      <DropShadowEffect x:Key="SoftShadowAccent" Color="#7DC4FF" Direction="315" ShadowDepth="4" BlurRadius="14" Opacity="0.42" />
+      <!-- soft-UI depth comes from the layered gradients and light rims only. No
+           pixel-shader shadow effects: they are re-blurred on every repaint and
+           made hover and page animations stutter on slower PCs. -->
 
       <!-- atmosphere keys resolve to nothing so the backdrop stays clean and flat -->
       <SolidColorBrush x:Key="Vignette" Color="#00000000" />
@@ -208,7 +207,6 @@
         <Setter Property="Background" Value="{DynamicResource AccentGrad}" />
         <Setter Property="BorderBrush" Value="#40FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Effect" Value="{DynamicResource SoftShadowAccent}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
       </Style>
@@ -227,7 +225,6 @@
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="BorderBrush" Value="#40FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Effect" Value="{DynamicResource SoftShadowSmall}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
       </Style>
@@ -255,7 +252,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Padding" Value="22" />
-        <Setter Property="Effect" Value="{DynamicResource SoftShadow}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
       </Style>
       <Style x:Key="Chip" TargetType="Border">
@@ -286,8 +282,7 @@
                   <TranslateTransform x:Name="lift" Y="0" />
                 </Grid.RenderTransform>
                 <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}"
-                        Effect="{DynamicResource SoftShadowSmall}">
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
                 </Border>
               </Grid>
@@ -316,7 +311,6 @@
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
                   <Setter TargetName="bd" Property="Background" Value="{DynamicResource Pressed}" />
-                  <Setter TargetName="bd" Property="Effect" Value="{x:Null}" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.4" />
@@ -344,7 +338,7 @@
                 </Grid.RenderTransform>
                 <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="12"
                         BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                        Padding="{TemplateBinding Padding}" Effect="{DynamicResource SoftShadowAccent}">
+                        Padding="{TemplateBinding Padding}">
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
               </Grid>
@@ -372,7 +366,6 @@
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
                   <Setter TargetName="bd" Property="Opacity" Value="0.86" />
-                  <Setter TargetName="bd" Property="Effect" Value="{x:Null}" />
                   <Trigger.EnterActions>
                     <BeginStoryboard>
                       <Storyboard>
@@ -391,7 +384,6 @@
                   </Trigger.ExitActions>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
-                  <Setter TargetName="bd" Property="Effect" Value="{x:Null}" />
                   <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2}" />
                   <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
                   <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
@@ -447,6 +439,183 @@
         </Setter>
       </Style>
 
+      <!-- Small square command button for the top bar (Dashboard, Back, Search).
+           Hover zooms the tile slightly with a soft overshoot and lifts it a pixel;
+           press dips it. Render transforms only, so measured sizes never change. -->
+      <Style x:Key="HeaderBoxBtn" TargetType="Button">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+        <Setter Property="Background" Value="{DynamicResource InsetGrad}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid x:Name="root" RenderTransformOrigin="0.5,0.5" Background="Transparent">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform x:Name="zoom" ScaleX="1" ScaleY="1" />
+                    <TranslateTransform x:Name="lift" Y="0" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+                <Border x:Name="bd" CornerRadius="12" Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource RaisedHover}" />
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SwatchHover}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                  <Trigger.EnterActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1.09" Duration="0:0:0.18">
+                          <DoubleAnimation.EasingFunction>
+                            <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1.09" Duration="0:0:0.18">
+                          <DoubleAnimation.EasingFunction>
+                            <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="-1.5" Duration="0:0:0.16" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.EnterActions>
+                  <Trigger.ExitActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
+                        <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource Pressed}" />
+                  <Trigger.EnterActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="0.93" Duration="0:0:0.07" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="0.93" Duration="0:0:0.07" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.EnterActions>
+                  <Trigger.ExitActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1.09" Duration="0:0:0.12" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1.09" Duration="0:0:0.12" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.35" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Same tile as a toggle: the current page's button fills with the accent. -->
+      <Style x:Key="HeaderToggleBtn" TargetType="RadioButton">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+        <Setter Property="Background" Value="{DynamicResource InsetGrad}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Grid x:Name="root" RenderTransformOrigin="0.5,0.5" Background="Transparent">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform x:Name="zoom" ScaleX="1" ScaleY="1" />
+                    <TranslateTransform x:Name="lift" Y="0" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+                <Border x:Name="bd" CornerRadius="12" Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource RaisedHover}" />
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SwatchHover}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                  <Trigger.EnterActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1.09" Duration="0:0:0.18">
+                          <DoubleAnimation.EasingFunction>
+                            <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1.09" Duration="0:0:0.18">
+                          <DoubleAnimation.EasingFunction>
+                            <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                          </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="-1.5" Duration="0:0:0.16" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.EnterActions>
+                  <Trigger.ExitActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
+                        <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Trigger.EnterActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="0.93" Duration="0:0:0.07" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="0.93" Duration="0:0:0.07" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.EnterActions>
+                  <Trigger.ExitActions>
+                    <BeginStoryboard>
+                      <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleX" To="1.09" Duration="0:0:0.12" />
+                        <DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="ScaleY" To="1.09" Duration="0:0:0.12" />
+                      </Storyboard>
+                    </BeginStoryboard>
+                  </Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentGrad}" />
+                  <Setter TargetName="bd" Property="BorderBrush" Value="#40FFFFFF" />
+                  <Setter Property="Foreground" Value="#07131E" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- Floating nav pill item: icon only when compact, icon + label when the pill expands on hover. -->
       <Style x:Key="RailItem" TargetType="RadioButton">
         <Setter Property="Height" Value="40" />
@@ -487,7 +656,6 @@
                 <Trigger Property="IsChecked" Value="True">
                   <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentGrad}" />
                   <Setter TargetName="bd" Property="BorderBrush" Value="#40FFFFFF" />
-                  <Setter TargetName="bd" Property="Effect" Value="{DynamicResource SoftShadowAccent}" />
                   <Setter Property="Foreground" Value="#07131E" />
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -617,7 +785,6 @@
                 <Trigger Property="IsChecked" Value="True">
                   <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentGrad}" />
                   <Setter TargetName="pill" Property="BorderBrush" Value="Transparent" />
-                  <Setter TargetName="pill" Property="Effect" Value="{DynamicResource SoftShadowAccent}" />
                   <Setter Property="Foreground" Value="#07131E" />
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -693,7 +860,6 @@
                 <Trigger Property="IsMouseOver" Value="True">
                   <Setter TargetName="bd" Property="Background" Value="{DynamicResource CardHoverGrad}" />
                   <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource SwatchHover}" />
-                  <Setter TargetName="bd" Property="Effect" Value="{DynamicResource SoftShadowSmall}" />
                   <Setter TargetName="bar" Property="Opacity" Value="0.5" />
                   <Trigger.EnterActions>
                     <BeginStoryboard>
@@ -976,7 +1142,7 @@
           <Setter.Value>
             <ControlTemplate TargetType="ToolTip">
               <Border Background="{DynamicResource CardGrad}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1"
-                      CornerRadius="11" Padding="11,8" Effect="{DynamicResource SoftShadowSmall}">
+                      CornerRadius="11" Padding="11,8">
                 <ContentPresenter />
               </Border>
             </ControlTemplate>

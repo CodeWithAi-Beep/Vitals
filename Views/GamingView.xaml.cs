@@ -43,9 +43,11 @@ public partial class GamingView : UserControl, IPage
     {
         InitializeComponent();
         LoadBoostMode();
+        LoadAutoClean();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _timer.Tick += (_, _) => HudTick();
+        GamingAutoTrim.Trimmed += OnAutoTrimmed;
 
         IsVisibleChanged += (_, _) =>
         {
@@ -103,6 +105,7 @@ public partial class GamingView : UserControl, IPage
             UpdateHud();
             if (GamingMode.IsActive)
                 StatusChipText.Text = "Active · " + ShortElapsed(DateTime.Now - GamingMode.Session.StartedAt);
+            UpdateAutoCleanStatus();
         }
         finally
         {
@@ -307,6 +310,91 @@ public partial class GamingView : UserControl, IPage
         UpdateSelection();
     }
 
+    // ------------------------------------------------- auto memory clean
+
+    static int NormalizeAutoClean(int minutes) =>
+        GamingAutoTrim.Intervals.Contains(minutes) ? minutes : 10;
+
+    void LoadAutoClean()
+    {
+        int minutes = NormalizeAutoClean(StateStore.State.GamingAutoCleanMinutes);
+        AutoCleanOff.IsChecked = minutes == 0;
+        AutoClean5.IsChecked = minutes == 5;
+        AutoClean10.IsChecked = minutes == 10;
+        AutoClean15.IsChecked = minutes == 15;
+        AutoClean30.IsChecked = minutes == 30;
+        UpdateAutoCleanStatus();
+    }
+
+    void AutoClean_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton button || button.Tag is not string tag ||
+            !int.TryParse(tag, out int minutes)) return;
+
+        minutes = NormalizeAutoClean(minutes);
+        StateStore.State.GamingAutoCleanMinutes = minutes;
+        StateStore.Save();
+        LoadAutoClean();
+
+        if (minutes == 0)
+            App.Shell?.Toast("Automatic memory clean is off");
+        else if (GamingMode.IsActive)
+            App.Shell?.Toast($"Memory will be cleaned automatically every {minutes} min");
+        else
+            App.Shell?.Toast($"While boosting, memory will be cleaned every {minutes} min");
+    }
+
+    void UpdateAutoCleanStatus()
+    {
+        int minutes = NormalizeAutoClean(StateStore.State.GamingAutoCleanMinutes);
+        var session = GamingMode.Session;
+
+        if (minutes == 0)
+        {
+            AutoCleanStatus.Text = "Off - memory is freed only when you boost or click Free memory";
+            return;
+        }
+
+        if (!session.Active)
+        {
+            AutoCleanStatus.Text = $"While boosting, free idle memory every {minutes} min";
+            return;
+        }
+
+        var due = GamingAutoTrim.NextDue(session, minutes, DateTime.Now);
+        string next = due.HasValue ? ShortWait(due.Value - DateTime.Now) : "";
+        string done = session.AutoTrimCount > 0
+            ? $"{session.AutoTrimCount} done · {Fmt.Bytes(session.AutoTrimFreed)} freed"
+            : "first clean coming up";
+        AutoCleanStatus.Text = $"Every {minutes} min · next in {next} · {done}";
+    }
+
+    static string ShortWait(TimeSpan span)
+    {
+        if (span.TotalSeconds <= 1) return "a moment";
+        if (span.TotalMinutes < 1) return $"<1m";
+        int minutes = (int)Math.Ceiling(span.TotalMinutes);
+        if (minutes < 60) return $"{minutes}m";
+        return $"{minutes / 60}h {minutes % 60}m";
+    }
+
+    void OnAutoTrimmed(long freed)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // The session may have ended between the worker tick and this call.
+            if (!GamingMode.IsActive) return;
+            if (IsVisible)
+            {
+                RefreshStatus();
+                UpdateHud();
+            }
+            UpdateAutoCleanStatus();
+            if (freed > 0)
+                App.Shell?.Toast($"Auto memory clean · {Fmt.Bytes(freed)} freed");
+        }));
+    }
+
     // -------------------------------------------------------------- status
 
     void RefreshStatus()
@@ -336,18 +424,26 @@ public partial class GamingView : UserControl, IPage
         PlanCardTitle.Text = planBoosted ? "High performance" : "Power plan normal";
         PlanCardHint.Text = planBoosted
             ? "Power plan set for speed"
-            : "Boost to switch to high performance";
+            : "Boost: high performance";
 
         ModeIcon.Foreground = modeBoosted ? Theme.Safe : Theme.TextDim;
         ModeCardTitle.Text = modeBoosted ? "Game Mode boosted" : "Game Mode off";
         ModeCardHint.Text = modeBoosted
             ? "Capture off while boosting"
-            : "Boost to tune Game Mode and capture";
+            : "Boost: tune Game Mode";
+
+        bool prioRaised = active && session.PriorityChanges != null && session.PriorityChanges.Count > 0;
+        PrioIcon.Foreground = prioRaised ? Theme.Safe : Theme.TextDim;
+        PrioCardTitle.Text = prioRaised ? "Game priority high" : "Game priority normal";
+        PrioCardHint.Text = prioRaised
+            ? "More CPU time for the game"
+            : "Boost: high priority for game";
 
         RamIcon.Foreground = active ? Theme.Safe : Theme.TextDim;
         RamCardTitle.Text = active ? "Memory refreshed" : "Memory untouched";
-        RamCardHint.Text = active ? "Idle pages released" : "Boost to release idle pages";
+        RamCardHint.Text = active ? "Idle pages released" : "Boost: release idle pages";
 
+        UpdateAutoCleanStatus();
         UpdateLastSession();
     }
 
@@ -366,6 +462,8 @@ public partial class GamingView : UserControl, IPage
         if (last.FreedRam > 0) parts.Add($"{Fmt.Bytes(last.FreedRam)} freed");
         if (last.ParkedApps > 0) parts.Add($"{last.ParkedApps} app{(last.ParkedApps == 1 ? "" : "s")} parked");
         if (last.ClosedApps > 0) parts.Add($"{last.ClosedApps} app{(last.ClosedApps == 1 ? "" : "s")} closed");
+        if (last.AutoTrimCount > 0) parts.Add($"auto-clean {last.AutoTrimCount}x · {Fmt.Bytes(last.AutoTrimFreed)}");
+        if (last.GamePriorityRaised) parts.Add("game priority boosted");
         parts.Add(last.SettingsRestored > 0 ? "settings restored" : "session ended");
         if (!string.IsNullOrWhiteSpace(last.Game)) parts.Add(last.Game);
 
@@ -499,6 +597,10 @@ public partial class GamingView : UserControl, IPage
 
             case "cleanup":
                 App.Shell?.Navigate(4);
+                break;
+
+            case "cpu":
+                App.Shell?.Navigate(2);
                 break;
 
             case "graphics":
@@ -638,6 +740,7 @@ public partial class GamingView : UserControl, IPage
         bool park = ParkMode;
         var gameName = _game?.Name;
 
+        int autoMinutes = NormalizeAutoClean(StateStore.State.GamingAutoCleanMinutes);
         var details = new List<string>
         {
             "Power plan  →  High performance",
@@ -648,6 +751,17 @@ public partial class GamingView : UserControl, IPage
 
         if (!string.IsNullOrWhiteSpace(gameName))
             details.Insert(0, $"Tuned for  →  {gameName}");
+
+        if (_game != null)
+        {
+            details.Add($"Game priority  →  High · {Trim(_game.Name, 26)}");
+            if (!string.IsNullOrWhiteSpace(_game.Path))
+                details.Add("Graphics preference  →  High performance");
+        }
+
+        details.Add(autoMinutes > 0
+            ? $"Auto memory clean  →  Every {autoMinutes} min while playing"
+            : "Auto memory clean  →  Off");
 
         if (selected.Count > 0)
         {
@@ -675,7 +789,8 @@ public partial class GamingView : UserControl, IPage
 
         try
         {
-            var result = await Task.Run(() => GamingMode.Apply(selected, park, gameName));
+            var game = _game;
+            var result = await Task.Run(() => GamingMode.Apply(selected, park, gameName, game));
             RefreshStatus();
             UpdateHud();
             RefreshChecks();
@@ -686,7 +801,10 @@ public partial class GamingView : UserControl, IPage
                 {
                     park ? "apps parked, not closed" : "selected apps closed",
                     result.FreedRam > 0 ? $"{Fmt.Bytes(result.FreedRam)} RAM released" : null,
-                    result.PlanChanged ? "high performance plan" : null
+                    result.PlanChanged ? "high performance plan" : null,
+                    result.GamePriorityRaised ? "game priority high" : null,
+                    result.GpuPreferenceSet ? "high-performance GPU set" : null,
+                    autoMinutes > 0 ? $"auto memory clean every {autoMinutes} min" : null
                 }.Where(x => x != null)), "Gaming mode");
 
             var parts = new List<string>();
@@ -704,7 +822,10 @@ public partial class GamingView : UserControl, IPage
                 parts.Add($"{result.ClosedApps} app{(result.ClosedApps == 1 ? "" : "s")} closed");
             }
 
+            if (result.GamePriorityRaised) parts.Add("game priority high");
+            if (result.GpuPreferenceSet) parts.Add("high-performance GPU set");
             parts.Add("Game Mode on");
+            if (autoMinutes > 0) parts.Add($"auto memory clean every {autoMinutes} min");
 
             if (!result.PlanChanged && !result.Elevated)
                 App.Shell?.Toast("Boosted - run as administrator for the power plan", false);
@@ -734,6 +855,13 @@ public partial class GamingView : UserControl, IPage
             details.Add($"{session.ParkedApps.Count} parked app{(session.ParkedApps.Count == 1 ? "" : "s")} return to normal speed - nothing closes");
         if (session.ClosedApps.Count > 0)
             details.Add("Closed apps stay closed - reopen them when you need them");
+        if (session.PriorityChanges != null && session.PriorityChanges.Count > 0)
+            details.Add("The game returns to its normal CPU priority");
+        if (session.GpuPreferenceChanged)
+            details.Add("Windows graphics preference for the game is restored");
+        if (session.AutoTrimCount > 0)
+            details.Add($"Automatic memory clean ran {session.AutoTrimCount} time{(session.AutoTrimCount == 1 ? "" : "s")} and freed {Fmt.Bytes(session.AutoTrimFreed)}");
+        details.Add("Automatic memory clean stops until the next boost");
 
         var ok = ConfirmWindow.Ask(Window.GetWindow(this),
             "End gaming session?",
@@ -756,7 +884,9 @@ public partial class GamingView : UserControl, IPage
             _ = DetectGameAsync();
 
             HistoryStore.Record("game", "Gaming session ended",
-                $"{result.ParkedRestored} app{(result.ParkedRestored == 1 ? "" : "s")} restored · settings back to normal",
+                $"{result.ParkedRestored} app{(result.ParkedRestored == 1 ? "" : "s")} restored · " +
+                $"{result.SettingsRestored} setting{(result.SettingsRestored == 1 ? "" : "s")} back to normal" +
+                (result.GpuPreferenceRestored ? " · GPU preference restored" : ""),
                 "Gaming mode");
 
             string message;

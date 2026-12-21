@@ -14,6 +14,8 @@ public sealed class GamingResult
     public bool ParkMode { get; set; }
     public int ParkedApps { get; set; }
     public int ParkSkipped { get; set; }
+    public bool GamePriorityRaised { get; set; }
+    public bool GpuPreferenceSet { get; set; }
 }
 
 public sealed class GamingRevertResult
@@ -22,6 +24,8 @@ public sealed class GamingRevertResult
     public bool PlanRestored { get; set; }
     public int ParkedRestored { get; set; }
     public int ParkedApps { get; set; }
+    public int PrioritiesRestored { get; set; }
+    public bool GpuPreferenceRestored { get; set; }
 }
 
 public static class GamingMode
@@ -54,7 +58,8 @@ public static class GamingMode
 
     public static bool IsCaptureOff => Read(CaptureKey, "AppCaptureEnabled") == 0;
 
-    public static GamingResult Apply(IEnumerable<ProcessGroup> targets, bool park, string gameName = null)
+    public static GamingResult Apply(IEnumerable<ProcessGroup> targets, bool park, string gameName = null,
+        GameInfo game = null)
     {
         var previous = Session;
         bool reapply = previous.Active;
@@ -83,7 +88,17 @@ public static class GamingMode
             DvrAbsent = previous.DvrAbsent,
             ClosedApps = reapply && previous.ClosedApps != null
                 ? new List<string>(previous.ClosedApps)
-                : new List<string>()
+                : new List<string>(),
+            PriorityChanges = reapply && previous.PriorityChanges != null
+                ? new List<PriorityChange>(previous.PriorityChanges)
+                : new List<PriorityChange>(),
+            GpuPreferenceKey = reapply ? previous.GpuPreferenceKey : null,
+            GpuPreferenceOriginal = reapply ? previous.GpuPreferenceOriginal : null,
+            GpuPreferenceAbsent = reapply && previous.GpuPreferenceAbsent,
+            GpuPreferenceChanged = reapply && previous.GpuPreferenceChanged,
+            AutoTrimCount = reapply ? previous.AutoTrimCount : 0,
+            AutoTrimFreed = reapply ? previous.AutoTrimFreed : 0,
+            LastAutoTrimAt = reapply ? previous.LastAutoTrimAt : default
         };
 
         var result = new GamingResult { Elevated = Admin.IsElevated, ParkMode = park };
@@ -201,8 +216,27 @@ public static class GamingMode
             }
         }
 
+        // 5. Give the detected game itself a boost: high CPU priority and, when
+        //    it is known, a High performance graphics preference in Windows.
+        if (game != null)
+        {
+            try
+            {
+                bool raised = GameBoost.ApplyGamePriority(game, session);
+                result.GamePriorityRaised = raised ||
+                    (session.PriorityChanges?.Any(c => c.Pid == game.Pid) ?? false);
+
+                if (GameBoost.ApplyGpuPreference(game, session, out _))
+                    result.GpuPreferenceSet = true;
+            }
+            catch { }
+        }
+
         StateStore.State.Gaming = session;
         StateStore.Save();
+
+        // Start the automatic idle-memory clean for the duration of the session.
+        GamingAutoTrim.EnsureStarted();
         return result;
     }
 
@@ -258,8 +292,18 @@ public static class GamingMode
         var session = Session;
         if (!session.Active) return new GamingRevertResult();
 
+        // Stop the automatic memory clean first so a late tick cannot record
+        // into the summary while we are closing the session.
+        GamingAutoTrim.Stop();
+
         int settings = 0;
         bool plan = false;
+
+        // Put the game back on normal priority and its original GPU preference.
+        int priorities = 0;
+        try { priorities = GameBoost.RestorePriorities(session); } catch { }
+        bool gpuPref = false;
+        try { gpuPref = GameBoost.RestoreGpuPreference(session); } catch { }
 
         // Release parked apps first. If the process already exited, its PID may
         // have been reused, so ProcessPark checks the original start time.
@@ -339,7 +383,10 @@ public static class GamingMode
                 SettingsRestored = settings,
                 PlanRestored = plan,
                 Interrupted = interrupted,
-                Game = session.Game
+                Game = session.Game,
+                AutoTrimCount = session.AutoTrimCount,
+                AutoTrimFreed = session.AutoTrimFreed,
+                GamePriorityRaised = session.PriorityChanges != null && session.PriorityChanges.Count > 0
             };
         }
         catch { }
@@ -352,7 +399,9 @@ public static class GamingMode
             SettingsRestored = settings,
             PlanRestored = plan,
             ParkedRestored = restoredNames.Count,
-            ParkedApps = parkedApps
+            ParkedApps = parkedApps,
+            PrioritiesRestored = priorities,
+            GpuPreferenceRestored = gpuPref
         };
     }
 
