@@ -28,9 +28,10 @@
 
     <Grid>
       <Grid.ColumnDefinitions>
-        <!-- Left lane reserved for the nav rail. It always keeps room for the
-             expanded rail, so hovering the rail never covers the header or page. -->
-        <ColumnDefinition Width="220" />
+        <!-- Slim lane for the icon rail and the Vitals mark. It is only as wide
+             as the rail needs, so the rail sits right beside the page instead of
+             leaving a wide empty gap, and it never covers the page. -->
+        <ColumnDefinition Width="96" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
@@ -38,90 +39,94 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- ============ NAV RAIL: icon pill that zooms open to show page names on hover ============ -->
+      <!-- ============ VITALS MARK: separate tile in the top-left corner ============ -->
+      <Grid x:Name="BrandHost" Grid.Column="0" Grid.Row="0" Width="72" Height="64"
+            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,12,0,0"
+            Background="Transparent" Panel.ZIndex="2" ToolTip="Vitals"
+            MouseEnter="Brand_MouseEnter" MouseLeave="Brand_MouseLeave">
+        <!-- soft ripple ring: expands and fades on a slow loop (render transforms only) -->
+        <Ellipse x:Name="BrandRipple" Width="44" Height="44" Stroke="{DynamicResource AccentGrad}"
+                 StrokeThickness="1.6" Fill="Transparent" Opacity="0"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+          <Ellipse.RenderTransform>
+            <ScaleTransform x:Name="BrandRippleScale" ScaleX="1" ScaleY="1" />
+          </Ellipse.RenderTransform>
+        </Ellipse>
+        <Border x:Name="BrandPlaque" Width="42" Height="42" CornerRadius="14"
+                Background="{DynamicResource AccentGrad}" BorderBrush="#45FFFFFF" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
+          <Border.RenderTransform>
+            <ScaleTransform x:Name="BrandPlaqueScale" ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
+          <Grid>
+            <Border Height="1" VerticalAlignment="Top" Margin="9,0" Background="#45FFFFFF" />
+            <TextBlock x:Name="BrandGlyph" Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="18"
+                       Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       RenderTransformOrigin="0.5,0.5">
+              <TextBlock.RenderTransform>
+                <ScaleTransform x:Name="BrandGlyphScale" ScaleX="1" ScaleY="1" />
+              </TextBlock.RenderTransform>
+            </TextBlock>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- ============ NAV RAIL: minimal icon pill, fixed 56 px wide ============ -->
       <Grid x:Name="RailHost" Grid.Column="0" Grid.RowSpan="2" Width="56"
             HorizontalAlignment="Left" VerticalAlignment="Center"
-            Margin="10,0,0,0" Background="Transparent"
-            MouseEnter="RailHost_MouseEnter" MouseLeave="RailHost_MouseLeave">
-        <!-- the pill background zooms open from the left edge (width 56 -> 204) -->
+            Margin="14,0,0,0" Background="Transparent">
         <Border x:Name="RailPill" CornerRadius="28" Background="{DynamicResource HeaderGlass}"
                 BorderBrush="{DynamicResource CardEdge}" BorderThickness="1"
-                SnapsToDevicePixels="True" RenderTransformOrigin="0,0.5">
-          <Border.RenderTransform>
-            <ScaleTransform x:Name="RailScale" ScaleX="1" ScaleY="1" />
-          </Border.RenderTransform>
-        </Border>
-
-        <!-- icons and names sit above the pill in their final layout; only the
-             names fade and slide in, the icons stay exactly where they are -->
+                SnapsToDevicePixels="True" />
         <StackPanel Margin="6,10">
           <RadioButton x:Name="NavDashboard" Style="{StaticResource RailItem}" Tag="0" GroupName="Rail"
-                       Content="&#xE80F;" ToolTip="Dashboard" Click="Rail_Click" />
+                       Content="&#xE80F;" AutomationProperties.Name="Dashboard" Click="Rail_Click" />
           <RadioButton x:Name="NavMemory" Style="{StaticResource RailItem}" Tag="1" GroupName="Rail"
-                       Content="&#xE950;" ToolTip="Memory X-ray" Click="Rail_Click" />
+                       Content="&#xE950;" AutomationProperties.Name="Memory X-ray" Click="Rail_Click" />
           <RadioButton x:Name="NavServices" Style="{StaticResource RailItem}" Tag="2" GroupName="Rail"
-                       Content="&#xE964;" ToolTip="CPU usage" Click="Rail_Click" />
+                       Content="&#xE964;" AutomationProperties.Name="CPU usage" Click="Rail_Click" />
           <RadioButton x:Name="NavStartup" Style="{StaticResource RailItem}" Tag="3" GroupName="Rail"
-                       Content="&#xE768;" ToolTip="Startup apps" Click="Rail_Click" />
+                       Content="&#xE768;" AutomationProperties.Name="Startup apps" Click="Rail_Click" />
           <RadioButton x:Name="NavCleanup" Style="{StaticResource RailItem}" Tag="4" GroupName="Rail"
-                       Content="&#xE74D;" ToolTip="Cleanup" Click="Rail_Click" />
+                       Content="&#xE74D;" AutomationProperties.Name="Cleanup" Click="Rail_Click" />
           <RadioButton x:Name="NavOptimize" Style="{StaticResource RailItem}" Tag="5" GroupName="Rail"
-                       Content="&#xE945;" ToolTip="Optimize" Click="Rail_Click" />
+                       Content="&#xE945;" AutomationProperties.Name="Optimize" Click="Rail_Click" />
           <RadioButton x:Name="NavGaming" Style="{StaticResource RailItem}" Tag="6" GroupName="Rail"
-                       Content="&#xE7FC;" ToolTip="Gaming mode" Click="Rail_Click" />
+                       Content="&#xE7FC;" AutomationProperties.Name="Gaming mode" Click="Rail_Click" />
           <RadioButton x:Name="NavDiagnose" Style="{StaticResource RailItem}" Tag="8" GroupName="Rail"
-                       Content="&#xE9D9;" ToolTip="Pulse" Click="Rail_Click" />
+                       Content="&#xE9D9;" AutomationProperties.Name="Pulse" Click="Rail_Click" />
           <RadioButton x:Name="NavHistory" Style="{StaticResource RailItem}" Tag="9" GroupName="Rail"
-                       Content="&#xE81C;" ToolTip="What changed?" Click="Rail_Click" />
+                       Content="&#xE81C;" AutomationProperties.Name="What changed?" Click="Rail_Click" />
           <RadioButton x:Name="NavAntivirus" Style="{StaticResource RailItem}" Tag="10" GroupName="Rail"
-                       Content="&#xEA18;" ToolTip="Antivirus" Click="Rail_Click" />
+                       Content="&#xEA18;" AutomationProperties.Name="Antivirus" Click="Rail_Click" />
 
           <Border Height="1" Background="{DynamicResource Hairline}" Margin="8,6,8,6" />
 
           <RadioButton x:Name="NavSettings" Style="{StaticResource RailItem}" Tag="7" GroupName="Rail"
-                       Content="&#xE713;" ToolTip="Settings" Click="Rail_Click" />
+                       Content="&#xE713;" AutomationProperties.Name="Settings" Click="Rail_Click" />
         </StackPanel>
       </Grid>
 
       <!-- floating soft command bar (also the drag surface) -->
-      <Grid Grid.Column="1" Grid.Row="0" Margin="18,14,18,0">
+      <Grid Grid.Column="1" Grid.Row="0" Margin="4,14,18,0">
         <!-- soft under-edge instead of a blur shader -->
         <Border CornerRadius="24" Background="#22000000" Margin="8,6,8,-2" IsHitTestVisible="False" />
         <Border x:Name="HeaderBar" Margin="0,0,0,4" CornerRadius="22"
                 Background="{DynamicResource HeaderGlass}" BorderBrush="{DynamicResource CardEdge}"
                 BorderThickness="1" SnapsToDevicePixels="True"
                 PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown">
-          <Grid Margin="12,8,10,8">
+          <Grid Margin="14,8,10,8">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- brand mark + app name, now at the very top of the window -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,4,0">
-              <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource AccentGrad}"
-                      BorderBrush="#40FFFFFF" BorderThickness="1" VerticalAlignment="Center">
-                <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15"
-                           Foreground="#07131E" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <TextBlock Text="Vitals" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold"
-                         VerticalAlignment="Center" Margin="9,0,0,0" />
-            </StackPanel>
-
-            <!-- Dashboard in its own small animated box -->
-            <RadioButton x:Name="DashboardBtn" Grid.Column="1" GroupName="HeaderNav" Style="{StaticResource HeaderToggleBtn}"
-                         Tag="0" Content="&#xE80F;" ToolTip="Dashboard" AutomationProperties.Name="Dashboard"
-                         VerticalAlignment="Center" Click="Rail_Click" />
-            <!-- one step back -->
-            <Button x:Name="BackBtn" Grid.Column="2" Style="{StaticResource HeaderBoxBtn}" Margin="6,0,0,0"
-                    Content="&#xE72B;" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back"
-                    VerticalAlignment="Center" IsEnabled="False" Click="Back_Click" />
-
-            <StackPanel x:Name="HeaderTitleBlock" Grid.Column="3" VerticalAlignment="Center" Margin="14,0,10,0">
+            <StackPanel x:Name="HeaderTitleBlock" Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0">
               <StackPanel.RenderTransform>
                 <TranslateTransform x:Name="HeaderTitleShift" Y="0" />
               </StackPanel.RenderTransform>
@@ -135,15 +140,24 @@
               </StackPanel>
             </StackPanel>
 
+            <!-- Dashboard in its own small animated box, beside Back and Search -->
+            <RadioButton x:Name="DashboardBtn" Grid.Column="1" GroupName="HeaderNav" Style="{StaticResource HeaderToggleBtn}"
+                         Tag="0" Content="&#xE80F;" ToolTip="Dashboard" AutomationProperties.Name="Dashboard"
+                         VerticalAlignment="Center" Click="Rail_Click" />
+            <!-- one step back -->
+            <Button x:Name="BackBtn" Grid.Column="2" Style="{StaticResource HeaderBoxBtn}" Margin="6,0,0,0"
+                    Content="&#xE72B;" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back"
+                    VerticalAlignment="Center" IsEnabled="False" Click="Back_Click" />
+
             <!-- compact search icon: opens the command palette -->
-            <StackPanel x:Name="ChipRow" Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel x:Name="ChipRow" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
               <Button x:Name="GlobalSearchBtn" Style="{StaticResource HeaderBoxBtn}" Click="Palette_Click"
                       Content="&#xE721;" ToolTip="Search pages and actions (Ctrl+K)"
                       AutomationProperties.Name="Search pages and actions" />
             </StackPanel>
 
             <!-- compact window controls: minimize and close only; Vitals stays windowed -->
-            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
               <Border Width="1" Height="20" Background="{DynamicResource Hairline}" Margin="0,0,8,0"
                       VerticalAlignment="Center" />
               <Button x:Name="MinimizeBtn" Style="{StaticResource WinBtn}" ToolTip="Minimize"
@@ -160,7 +174,7 @@
       </Grid>
 
       <!-- pages (created lazily on first visit to keep the footprint low) -->
-      <Grid x:Name="PageHost" Grid.Column="1" Grid.Row="1" Margin="20,12,20,18">
+      <Grid x:Name="PageHost" Grid.Column="1" Grid.Row="1" Margin="4,12,20,18">
         <views:DashboardView x:Name="DashboardPage" />
       </Grid>
 
@@ -201,6 +215,26 @@
                 StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
         </Canvas>
       </Border>
+
+      <!-- hover name bubble for the icon rail: pops out beside the hovered icon -->
+      <Canvas x:Name="RailTipLayer" Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="55"
+              Visibility="Collapsed" IsHitTestVisible="False">
+        <Border x:Name="RailTip" Background="{DynamicResource CardGrad}" BorderBrush="{DynamicResource CardEdge}"
+                BorderThickness="1" CornerRadius="11" Padding="10,6,12,6" Opacity="0"
+                RenderTransformOrigin="0,0.5">
+          <Border.RenderTransform>
+            <TransformGroup>
+              <ScaleTransform x:Name="RailTipScale" ScaleX="1" ScaleY="1" />
+              <TranslateTransform x:Name="RailTipShift" X="0" />
+            </TransformGroup>
+          </Border.RenderTransform>
+          <StackPanel Orientation="Horizontal">
+            <Border Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentGrad}"
+                    VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBlock x:Name="RailTipText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text}" />
+          </StackPanel>
+        </Border>
+      </Canvas>
 
       <!-- command palette (Ctrl+K) -->
       <Grid x:Name="PaletteHost" Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="60" Visibility="Collapsed"

@@ -616,7 +616,9 @@
         </Setter>
       </Style>
 
-      <!-- Floating nav pill item: icon only when compact, icon + label when the pill expands on hover. -->
+      <!-- Minimal icon rail item: the pill never widens. Hovering zooms the icon
+           slightly (animated from code behind in MainWindow) and pops the page
+           name out beside the icon; the name bubble lives in its own overlay. -->
       <Style x:Key="RailItem" TargetType="RadioButton">
         <Setter Property="Height" Value="40" />
         <Setter Property="Margin" Value="0,2" />
@@ -630,23 +632,12 @@
           <Setter.Value>
             <ControlTemplate TargetType="RadioButton">
               <Border x:Name="bd" Background="Transparent" CornerRadius="14" BorderBrush="Transparent" BorderThickness="1">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="40" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <ContentPresenter Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  <TextBlock x:Name="label" Grid.Column="1"
-                             Text="{Binding ToolTip, RelativeSource={RelativeSource TemplatedParent}}"
-                             FontFamily="{StaticResource UIFont}" FontSize="12" FontWeight="SemiBold"
-                             Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
-                             Margin="8,0,8,0" Opacity="0" TextTrimming="CharacterEllipsis"
-                             IsHitTestVisible="False">
-                    <TextBlock.RenderTransform>
-                      <TranslateTransform x:Name="labelShift" X="-6" />
-                    </TextBlock.RenderTransform>
-                  </TextBlock>
-                </Grid>
+                <ContentPresenter x:Name="icon" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,0.5">
+                  <ContentPresenter.RenderTransform>
+                    <ScaleTransform x:Name="iconZoom" ScaleX="1" ScaleY="1" />
+                  </ContentPresenter.RenderTransform>
+                </ContentPresenter>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">

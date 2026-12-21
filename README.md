@@ -252,14 +252,18 @@ apps return to normal speed; apps closed during a session stay closed.
 
 ### Navigation, header and motion
 
-- **Side rail** — a compact icon pill on the left. Hovering it zooms the pill
-  open to show every page name, with the icons staying put and the labels fading
-  and sliding in one after another. Moving away zooms it back to icons only. The
-  rail sits in its own reserved lane so it never covers page content.
-- **Top bar** — the Vitals badge sits at the top left, followed by a Dashboard
-  button and a Back button. Back returns to the previously visited page and also
-  works with Alt+Left, Backspace or the mouse back button. The compact search
-  icon opens the command palette (Ctrl+K), and the page title sits beside it.
+- **Side rail** — a minimal icon pill on the left that never widens. Hovering
+  any icon zooms that icon in a little and pops its page name out in a small
+  bubble beside the rail; moving away fades the bubble and zooms the icon back.
+  The rail lives in a slim 96 px lane, right beside the page, so there is no
+  empty gap and it never covers page content.
+- **Top bar** — the Vitals mark sits separately in the top-left corner with a
+  slow ripple ring and gently breathing bolt (hovering it zooms the tile a
+  little). The bar itself shows the page title on the left, and the Dashboard
+  button, Back button and compact search icon grouped together on the right,
+  beside minimize and close. Back returns to the previously visited page and
+  also works with Alt+Left, Backspace or the mouse back button; the search icon
+  opens the command palette (Ctrl+K).
 - **Motion** — animations move opacity and render transforms only (no layout
   work, no shadow effects), and every one of them settles instantly when
   Windows' "Show animations" setting is off.
@@ -320,10 +324,10 @@ no grain, glow or bloom layers, raised cards and buttons with gentle bottom-righ
 shadows and a light top rim, and recessed fields and rows. Light mode has its own
 soft-white finish rather than an inverted dark one, and the single accent you
 choose tints highlights, meters, rings and the active pill. The side navigation
-is a compact icon pill on the left that zooms open on hover to show page names
-(with the icons staying in place) and zooms back to icons when the pointer
-leaves - all with short, reduced-motion-aware animations that never reflow the
-page. Shadows were removed in 2.0.0; depth now comes only from flat gradients
+is a minimal icon pill on the left; hovering an icon zooms it slightly and pops
+its page name out beside it - all with short, reduced-motion-aware animations
+that never reflow the page. The Vitals mark has its own tile in the top-left
+corner with a slow ripple. Shadows were removed in 2.0.0; depth now comes only from flat gradients
 and light rims, which keeps the UI smooth on slower PCs.
 
 ## Diagnostics

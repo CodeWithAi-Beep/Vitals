@@ -549,15 +549,15 @@ public partial class App : Application
             }
         }
 
-        // Photograph the floating nav pill expanded on the dashboard.
+        // Photograph the icon rail with one page-name bubble popped out.
         window.Navigate(0);
         await Task.Delay(700);
-        window.SetRailForRender(true);
+        window.ShowRailHoverForRender(0);
         await Task.Delay(450);
         window.UpdateLayout();
-        Snap(window, dir, "10-rail-expanded.png", null);
-        window.SetRailForRender(false);
-        await Task.Delay(450);
+        Snap(window, dir, "10-rail-hover.png", null);
+        window.HideRailHoverForRender();
+        await Task.Delay(300);
 
         // Photograph the command palette too.
         window.ShowPaletteForRender();

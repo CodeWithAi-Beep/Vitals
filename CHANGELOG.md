@@ -10,14 +10,18 @@
   glyphs are not re-rasterised on every navigation; only opacity and small
   offsets animate, and everything still settles instantly when Windows'
   animation setting is off.
-- **Side rail zooms on hover**: the floating pill opens when the pointer rests
-  on it - the pill scales open while the icons stay unscaled, page names fade
-  and slide in, and leaving zooms it back to icons only. The rail lives in its
-  own reserved lane, so it never overlaps page content.
-- **New top bar**: the Vitals badge now sits at the top left, followed by a
-  Dashboard button and a Back button (also Alt+Left, Backspace and the mouse
-  back button) that steps through the pages you visited. The long search bar is
-  replaced by a compact search icon that opens the command palette (Ctrl+K).
+- **Slim icon rail with hover names**: the rail stays a minimal 56 px icon
+  pill and never widens. Hovering an icon zooms the icon a little with a soft
+  overshoot and pops its page name out in a small bubble beside it; moving away
+  fades the bubble and zooms the icon back. The rail's lane is now only 96 px
+  wide, so there is no wide empty gap between the rail and the page, and the
+  rail still never overlaps page content.
+- **New top bar**: the Vitals mark moves out of the bar into its own tile in
+  the top-left corner, with a slow ripple ring and a gently breathing bolt
+  (hover zooms it slightly). The top bar now holds the page title on the left
+  and the Dashboard, Back (also Alt+Left, Backspace and the mouse back button)
+  and compact search icon (command palette, Ctrl+K) buttons together on the
+  right, beside minimize and close.
 - **Gaming mode does more for games**:
   - the running game is raised to High CPU priority and restored on exit;
   - its per-game Windows graphics preference is set to High performance and

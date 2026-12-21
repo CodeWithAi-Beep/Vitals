@@ -47,11 +47,9 @@ public partial class MainWindow : Window
     bool _paletteOpen;
     HwndSource _hwndSource;
 
-    const double RailCollapsedWidth = 56;
-    const double RailExpandedWidth = 204;
-    readonly List<System.Windows.Controls.TextBlock> _railLabels = new();
-    readonly List<TranslateTransform> _railLabelShifts = new();
-    bool _railExpanded;
+    System.Windows.Controls.Control _railHotItem;
+    FrameworkElement _railTipItem;
+    bool _railTipOn;
 
     sealed class PaletteItem
     {
@@ -73,6 +71,11 @@ public partial class MainWindow : Window
             NavDashboard, NavMemory, NavServices, NavStartup, NavCleanup, NavOptimize,
             NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus
         };
+        foreach (var item in _rail)
+        {
+            item.MouseEnter += RailItem_MouseEnter;
+            item.MouseLeave += RailItem_MouseLeave;
+        }
         CenterOnPrimary();
 
         // The dashboard is created with the window; every other page is
@@ -388,7 +391,7 @@ public partial class MainWindow : Window
 
     void OnLoaded(object sender, RoutedEventArgs e)
     {
-        CollectRailLabels();
+        StartBrandMotion();
         ShowPage(0);
 
         _metrics.Updated += OnMetrics;
@@ -524,154 +527,263 @@ public partial class MainWindow : Window
         if (int.TryParse(tag, out int page)) Navigate(page);
     }
 
-    // ---- floating nav pill: expands on hover to show page names ----
+    // ---- minimal icon rail: the pill never widens. Hovering an icon zooms the
+    // ---- icon a little and pops its page name out beside it in a small bubble.
 
-    void CollectRailLabels()
+    void RailItem_MouseEnter(object sender, MouseEventArgs e)
     {
-        _railLabels.Clear();
-        _railLabelShifts.Clear();
-        if (_rail == null) return;
-
-        foreach (var item in _rail)
-        {
-            if (item == null) continue;
-            item.ApplyTemplate();
-            if (item.Template.FindName("label", item) is System.Windows.Controls.TextBlock label)
-                _railLabels.Add(label);
-            if (item.Template.FindName("labelShift", item) is TranslateTransform shift)
-                _railLabelShifts.Add(shift);
-        }
+        if (sender is not System.Windows.Controls.Control item) return;
+        ZoomRailIcon(item, 1.22);
+        ShowRailTip(item, animate: true);
     }
 
-    void RailHost_MouseEnter(object sender, MouseEventArgs e) => SetRailExpanded(true, animate: true);
-
-    void RailHost_MouseLeave(object sender, MouseEventArgs e) => SetRailExpanded(false, animate: true);
-
-    /// <summary>Used by the off-screen renderer to photograph the expanded nav pill.</summary>
-    public void SetRailForRender(bool expanded) => SetRailExpanded(expanded, animate: false);
-
-    /// <summary>
-    /// Zoom rail: compact icon pill (56 px) at rest, zooms open to show the page
-    /// names on hover and zooms back to icons when the pointer leaves. The left
-    /// lane already reserves the expanded width, so the rail never covers the
-    /// header or page content and no page ever reflows. Only the pill's
-    /// render-thread scale, label opacity and a small label shift animate.
-    /// </summary>
-    void SetRailExpanded(bool expanded, bool animate)
+    void RailItem_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (_railExpanded == expanded) return;
-        _railExpanded = expanded;
+        if (sender is not System.Windows.Controls.Control item) return;
+        ZoomRailIcon(item, 1.0);
+        if (ReferenceEquals(_railTipItem, item)) HideRailTip(animate: true);
+    }
 
-        double collapsedScale = RailCollapsedWidth / RailExpandedWidth;
-        bool motion = animate && Motion.Enabled;
+    void ZoomRailIcon(System.Windows.Controls.Control item, double target)
+    {
+        item.ApplyTemplate();
+        if (item.Template?.FindName("iconZoom", item) is not ScaleTransform zoom) return;
 
-        // Capture where the current animation is before detaching it.
-        double currentX = RailScale.ScaleX;
-        double currentY = RailScale.ScaleY;
-        bool wasCollapsed = RailHost.Width < RailExpandedWidth - 0.5;
-        var labelFrom = new double[_railLabels.Count];
-        var shiftFrom = new double[_railLabelShifts.Count];
-        for (int i = 0; i < _railLabels.Count; i++) labelFrom[i] = _railLabels[i].Opacity;
-        for (int i = 0; i < _railLabelShifts.Count; i++) shiftFrom[i] = _railLabelShifts[i].X;
+        zoom.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        zoom.BeginAnimation(ScaleTransform.ScaleYProperty, null);
 
-        RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        foreach (var label in _railLabels) label.BeginAnimation(OpacityProperty, null);
-        foreach (var s in _railLabelShifts) s.BeginAnimation(TranslateTransform.XProperty, null);
+        if (target > 1) _railHotItem = item;
+        else if (ReferenceEquals(_railHotItem, item)) _railHotItem = null;
 
-        if (!motion)
+        if (!Motion.Enabled)
         {
-            RailHost.Width = expanded ? RailExpandedWidth : RailCollapsedWidth;
-            RailScale.ScaleX = 1;
-            RailScale.ScaleY = 1;
-            foreach (var label in _railLabels) label.Opacity = expanded ? 1 : 0;
-            foreach (var s in _railLabelShifts) s.X = expanded ? 0 : -6;
+            zoom.ScaleX = target;
+            zoom.ScaleY = target;
+            return;
+        }
+
+        double from = double.IsNaN(zoom.ScaleX) ? 1 : zoom.ScaleX;
+        IEasingFunction ease = target > 1
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.45 }
+            : new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(target > 1 ? 220 : 160);
+
+        // Base value is the resting value; the animation carries it there.
+        zoom.ScaleX = target;
+        zoom.ScaleY = target;
+        zoom.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(from, target, duration) { EasingFunction = ease });
+        zoom.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(from, target, duration) { EasingFunction = ease });
+    }
+
+    void ShowRailTip(FrameworkElement item, bool animate)
+    {
+        string name = System.Windows.Automation.AutomationProperties.GetName(item);
+        if (string.IsNullOrWhiteSpace(name)) name = item.ToolTip as string;
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        _railTipItem = item;
+        _railTipOn = true;
+        RailTipText.Text = name;
+        RailTipLayer.Visibility = Visibility.Visible;
+
+        // Measure the bubble first so it sits centered on the hovered icon.
+        RailTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double height = RailTip.DesiredSize.Height > 0 ? RailTip.DesiredSize.Height : 30;
+
+        var root = (FrameworkElement)Content;
+        Point center = item.TranslatePoint(new Point(item.ActualWidth / 2, item.ActualHeight / 2), root);
+        Point pillRight = RailPill.TranslatePoint(new Point(RailPill.ActualWidth, 0), root);
+
+        System.Windows.Controls.Canvas.SetLeft(RailTip, pillRight.X + 10);
+        System.Windows.Controls.Canvas.SetTop(RailTip,
+            Math.Clamp(center.Y - height / 2, 10, Math.Max(10, root.ActualHeight - height - 10)));
+
+        RailTip.BeginAnimation(OpacityProperty, null);
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        RailTipShift.BeginAnimation(TranslateTransform.XProperty, null);
+
+        if (!animate || !Motion.Enabled)
+        {
+            RailTip.Opacity = 1;
+            RailTipScale.ScaleX = 1;
+            RailTipScale.ScaleY = 1;
+            RailTipShift.X = 0;
             return;
         }
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var smooth = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var pop = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
 
-        if (expanded)
+        RailTip.Opacity = 1;
+        RailTip.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+
+        RailTipScale.ScaleX = 1;
+        RailTipScale.ScaleY = 1;
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.82, 1, TimeSpan.FromMilliseconds(230)) { EasingFunction = pop });
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.82, 1, TimeSpan.FromMilliseconds(230)) { EasingFunction = pop });
+
+        RailTipShift.X = 0;
+        RailTipShift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(-8, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = ease });
+    }
+
+    void HideRailTip(bool animate)
+    {
+        _railTipItem = null;
+        _railTipOn = false;
+
+        RailTip.BeginAnimation(OpacityProperty, null);
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        RailTipScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        RailTipShift.BeginAnimation(TranslateTransform.XProperty, null);
+
+        if (!animate || !Motion.Enabled)
         {
-            // Widen only the rail's own hit area once (the lane is already
-            // reserved), then zoom the pill out from the left edge.
-            RailHost.Width = RailExpandedWidth;
-            double fromX = wasCollapsed ? collapsedScale : Math.Clamp(currentX, collapsedScale, 1);
-            double fromY = wasCollapsed ? 0.86 : Math.Clamp(currentY, 0.86, 1);
-
-            RailScale.ScaleX = 1;
-            RailScale.ScaleY = 1;
-            RailScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-                new DoubleAnimation(fromX, 1, TimeSpan.FromMilliseconds(250)) { EasingFunction = ease });
-            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(fromY, 1, TimeSpan.FromMilliseconds(300))
-                {
-                    EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 }
-                });
-
-            for (int i = 0; i < _railLabels.Count; i++)
-            {
-                var delay = TimeSpan.FromMilliseconds(60 + i * 14);
-                var duration = TimeSpan.FromMilliseconds(180);
-                double fromOpacity = wasCollapsed ? 0 : labelFrom[i];
-
-                var label = _railLabels[i];
-                label.Opacity = 1;
-                label.BeginAnimation(OpacityProperty,
-                    new DoubleAnimation(fromOpacity, 1, duration) { BeginTime = delay, EasingFunction = ease });
-
-                if (i < _railLabelShifts.Count)
-                {
-                    double fromShift = wasCollapsed ? -6 : shiftFrom[i];
-                    _railLabelShifts[i].X = 0;
-                    _railLabelShifts[i].BeginAnimation(TranslateTransform.XProperty,
-                        new DoubleAnimation(fromShift, 0, duration) { BeginTime = delay, EasingFunction = ease });
-                }
-            }
+            RailTip.Opacity = 0;
+            RailTipLayer.Visibility = Visibility.Collapsed;
             return;
         }
 
-        // Collapsing: names fade out first, then the pill zooms back to 56 px.
-        for (int i = 0; i < _railLabels.Count; i++)
+        double fromOpacity = RailTip.Opacity;
+        RailTip.Opacity = 0;
+        RailTipScale.ScaleX = 0.9;
+        RailTipScale.ScaleY = 0.9;
+        var fade = new DoubleAnimation(fromOpacity, 0, TimeSpan.FromMilliseconds(110))
         {
-            var label = _railLabels[i];
-            double fromOpacity = labelFrom[i];
-            label.Opacity = 0;
-            label.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(fromOpacity, 0, TimeSpan.FromMilliseconds(80)) { EasingFunction = ease });
-        }
-        for (int i = 0; i < _railLabelShifts.Count; i++)
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        fade.Completed += (_, _) =>
         {
-            var s = _railLabelShifts[i];
-            double fromShift = shiftFrom[i];
-            s.X = -6;
-            s.BeginAnimation(TranslateTransform.XProperty,
-                new DoubleAnimation(fromShift, -6, TimeSpan.FromMilliseconds(80)) { EasingFunction = ease });
+            // A new icon may have been hovered while this fade was running.
+            if (_railTipOn) return;
+            RailTipLayer.Visibility = Visibility.Collapsed;
+            RailTipScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            RailTipScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            RailTipScale.ScaleX = 1;
+            RailTipScale.ScaleY = 1;
+            RailTipShift.X = 0;
+        };
+        RailTip.BeginAnimation(OpacityProperty, fade);
+    }
+
+    /// <summary>Used by the off-screen renderer to photograph the rail hover bubble.</summary>
+    public void ShowRailHoverForRender(int index = 0)
+    {
+        if (_rail == null || index < 0 || index >= _rail.Length) return;
+        var item = _rail[index];
+        item.ApplyTemplate();
+        item.UpdateLayout();
+        ZoomRailIcon(item, 1.22);
+        ShowRailTip(item, animate: false);
+    }
+
+    public void HideRailHoverForRender()
+    {
+        if (_railHotItem != null) ZoomRailIcon(_railHotItem, 1.0);
+        HideRailTip(animate: false);
+    }
+
+    // ---- Vitals mark: its own tile in the top-left corner with a slow ripple ----
+
+    void Brand_MouseEnter(object sender, MouseEventArgs e) => ZoomBrand(1.09, animate: true);
+
+    void Brand_MouseLeave(object sender, MouseEventArgs e) => ZoomBrand(1.0, animate: true);
+
+    void ZoomBrand(double target, bool animate)
+    {
+        BrandPlaqueScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        BrandPlaqueScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+        if (!animate || !Motion.Enabled)
+        {
+            BrandPlaqueScale.ScaleX = target;
+            BrandPlaqueScale.ScaleY = target;
+            return;
         }
 
-        var shrink = new DoubleAnimation(currentX, collapsedScale, TimeSpan.FromMilliseconds(200))
+        double from = double.IsNaN(BrandPlaqueScale.ScaleX) ? 1 : BrandPlaqueScale.ScaleX;
+        IEasingFunction ease = target > 1
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.45 }
+            : new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(220);
+
+        BrandPlaqueScale.ScaleX = target;
+        BrandPlaqueScale.ScaleY = target;
+        BrandPlaqueScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(from, target, duration) { EasingFunction = ease });
+        BrandPlaqueScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(from, target, duration) { EasingFunction = ease });
+    }
+
+    /// <summary>
+    /// Slow, calm loop for the Vitals mark: a thin accent ring ripples outward
+    /// and fades while the bolt breathes slightly. Only opacity and render
+    /// transforms animate, and nothing runs when Windows motion is off.
+    /// </summary>
+    void StartBrandMotion()
+    {
+        if (!Motion.Enabled) return;
+
+        var loop = TimeSpan.FromSeconds(3.6);
+        var rippleEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        static DoubleAnimationUsingKeyFrames RippleScale()
         {
-            BeginTime = TimeSpan.FromMilliseconds(50),
-            EasingFunction = smooth
-        };
-        shrink.Completed += (_, _) =>
-        {
-            if (_railExpanded) return;
-            // Settle on the compact pill: 56 px wide at full scale.
-            RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            RailScale.ScaleX = 1;
-            RailScale.ScaleY = 1;
-            RailHost.Width = RailCollapsedWidth;
-        };
-        RailScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
-        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(currentY, 0.90, TimeSpan.FromMilliseconds(190))
+            var scale = new DoubleAnimationUsingKeyFrames
             {
-                BeginTime = TimeSpan.FromMilliseconds(50),
-                EasingFunction = smooth
+                Duration = TimeSpan.FromSeconds(3.6),
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            scale.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.82, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            scale.KeyFrames.Add(new EasingDoubleKeyFrame(1.62, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.5)))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             });
+            scale.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.82, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(3.6))));
+            return scale;
+        }
+
+        BrandRippleScale.BeginAnimation(ScaleTransform.ScaleXProperty, RippleScale());
+        BrandRippleScale.BeginAnimation(ScaleTransform.ScaleYProperty, RippleScale());
+
+        var fade = new DoubleAnimationUsingKeyFrames { Duration = loop, RepeatBehavior = RepeatBehavior.Forever };
+        fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.72, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.28))));
+        fade.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.5)))
+        {
+            EasingFunction = rippleEase
+        });
+        fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(loop)));
+        BrandRipple.BeginAnimation(OpacityProperty, fade);
+
+        static DoubleAnimationUsingKeyFrames Breath()
+        {
+            var breath = new DoubleAnimationUsingKeyFrames
+            {
+                Duration = TimeSpan.FromSeconds(3.6),
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            breath.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            breath.KeyFrames.Add(new EasingDoubleKeyFrame(1.15, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.2)))
+            {
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            });
+            breath.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(2.6)))
+            {
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            });
+            breath.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(3.6))));
+            return breath;
+        }
+
+        BrandGlyphScale.BeginAnimation(ScaleTransform.ScaleXProperty, Breath());
+        BrandGlyphScale.BeginAnimation(ScaleTransform.ScaleYProperty, Breath());
     }
 
     void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
