@@ -115,6 +115,18 @@ the 1.9 release files. Version folders are created automatically from
 The setup is not code-signed yet, so Windows SmartScreen may show an
 "Unknown publisher" warning until a trusted code-signing certificate is used.
 
+### Build the Microsoft Store MSIX
+
+```powershell
+.\msix\Build-Msix.ps1
+```
+
+This publishes the Store build (`StoreBuild=true`, multi-file self-contained)
+and packs it into `release\Vitals-<major>.<minor>\Vitals-<version>.msix`, for
+example `release\Vitals-2.0\Vitals-2.0.0.msix`. The package version and
+identity version come from `<Version>` in `Vitals.csproj`. No local signing is
+needed for a Store upload; Microsoft signs the MSIX after submission.
+
 Vitals opens in a centered window, never maximized. Under **Settings → Startup &
 Tray** you can start Vitals with Windows and keep it in the notification area.
 Closing the window then tucks it into the tray, where **Open Vitals** and **Exit
