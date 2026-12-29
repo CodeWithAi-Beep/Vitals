@@ -127,6 +127,20 @@ example `release\Vitals-2.0\Vitals-2.0.0.msix`. The package version and
 identity version come from `<Version>` in `Vitals.csproj`. No local signing is
 needed for a Store upload; Microsoft signs the MSIX after submission.
 
+### Release checklist
+
+Every version gets its own annotated tag and GitHub Release:
+
+1. Update `<Version>` in `Vitals.csproj` and add the new section to `CHANGELOG.md`.
+2. Run `.\installer\Build-Installer.ps1` and `.\msix\Build-Msix.ps1` so the
+   installer, checksum and Store MSIX land in `release\Vitals-<major>.<minor>\`.
+3. Commit the release, tag it with `git tag -a v<version> -m "Vitals <version>"`,
+   and push `main` plus the tag.
+4. Publish the GitHub Release for that tag with `Vitals-<version>-Setup.exe` and
+   `Vitals-<version>-Setup.exe.sha256` attached. The README download badge reads
+   the latest GitHub Release.
+5. Keep older `release\Vitals-<major>.<minor>\` folders, tags and Releases intact.
+
 Vitals opens in a centered window, never maximized. Under **Settings → Startup &
 Tray** you can start Vitals with Windows and keep it in the notification area.
 Closing the window then tucks it into the tray, where **Open Vitals** and **Exit
