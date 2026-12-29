@@ -16,6 +16,7 @@ public partial class CleanupView : UserControl, IPage
     readonly List<CleanupTarget> _targets = Cleaner.CreateDefault();
     readonly ListCollectionView _view;
     readonly DispatcherTimer _countTimer;
+    readonly DispatcherTimer _statusTimer;
 
     DateTime _lastScan = DateTime.MinValue;
     bool _busy;
@@ -45,8 +46,31 @@ public partial class CleanupView : UserControl, IPage
         };
         _countTimer.Tick += CountTimer_Tick;
 
+        // The next-clean countdown only needs a gentle half-minute refresh, and
+        // only while the page is on screen.
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _statusTimer.Tick += (_, _) =>
+        {
+            if (IsVisible) RefreshAutoCleanStatus();
+        };
+
+        AutoClean.Ran += OnAutoCleaned;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                LoadAutoClean();
+                _statusTimer.Start();
+            }
+            else
+            {
+                _statusTimer.Stop();
+            }
+        };
+
         ApplyViewChrome(animate: false);
         UpdateSummary();
+        LoadAutoClean();
     }
 
     /// <summary>Top-level rows; used by the render harness to report sizes.</summary>
@@ -65,6 +89,10 @@ public partial class CleanupView : UserControl, IPage
         EverydayBtn.Tag = _deepView ? null : "on";
         DeepCleanBtn.Tag = _deepView ? "on" : null;
         SelectSafeBtn.Visibility = _deepView ? Visibility.Visible : Visibility.Collapsed;
+
+        // Auto clean only applies to Everyday safe items, so its strip is part
+        // of the Everyday view and stays out of the way in Deep clean.
+        AutoCleanBar.Visibility = _deepView ? Visibility.Collapsed : Visibility.Visible;
 
         double target = _deepView ? SegmentWidth : 0;
         double from = double.IsNaN(SegShift.X) ? 0 : SegShift.X;
@@ -86,6 +114,8 @@ public partial class CleanupView : UserControl, IPage
 
     public void OnActivated()
     {
+        LoadAutoClean();
+        _statusTimer.Start();
         if (DateTime.Now - _lastScan > TimeSpan.FromSeconds(60))
             _ = ScanAsync();
     }
@@ -444,16 +474,31 @@ public partial class CleanupView : UserControl, IPage
 
         if (!ok) return;
 
+        // An automatic clean may have started while the confirmation was open.
+        if (!Cleaner.TryBeginRun())
+        {
+            App.Shell?.Toast("A cleanup is already running - try again in a moment", false);
+            return;
+        }
+
         _cleaning = true;
         StartScanMotion();
         UpdateSummary();
 
-        var freed = await Task.Run(() =>
+        long freed;
+        try
         {
-            long sum = 0;
-            foreach (var target in selected) sum += Cleaner.Clean(target);
-            return sum;
-        });
+            freed = await Task.Run(() =>
+            {
+                long sum = 0;
+                foreach (var target in selected) sum += Cleaner.Clean(target);
+                return sum;
+            });
+        }
+        finally
+        {
+            Cleaner.EndRun();
+        }
 
         HistoryStore.Record("cleanup", $"Cleaned {Fmt.Bytes(freed)}",
             string.Join(", ", selected.Take(4).Select(t => t.ConfirmName)), "Cleanup");
@@ -463,6 +508,85 @@ public partial class CleanupView : UserControl, IPage
         _cleaning = false;
         await ScanAsync();
         App.Shell?.DashboardPage.OnRefresh();
+    }
+
+    // ------------------------------------------------------------ auto clean
+
+    void LoadAutoClean()
+    {
+        int hours = AutoClean.NormalizeHours(StateStore.State.CleanupAutoHours);
+        AutoCleanOff.IsChecked = hours == 0;
+        AutoClean6.IsChecked = hours == 6;
+        AutoClean12.IsChecked = hours == 12;
+        AutoClean24.IsChecked = hours == 24;
+        RefreshAutoCleanStatus();
+    }
+
+    void RefreshAutoCleanStatus()
+    {
+        var now = DateTime.Now;
+        AutoCleanStatus.Text = AutoClean.StatusText(now);
+        string tip = AutoClean.StatusTooltip(now);
+        AutoCleanStatus.ToolTip = tip;
+        AutoCleanBar.ToolTip = tip;
+    }
+
+    void AutoClean_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton button || button.Tag is not string tag ||
+            !int.TryParse(tag, out int hours)) return;
+
+        hours = AutoClean.NormalizeHours(hours);
+        int current = AutoClean.NormalizeHours(StateStore.State.CleanupAutoHours);
+        if (hours == current)
+        {
+            LoadAutoClean();
+            return;
+        }
+
+        if (hours == 0)
+        {
+            AutoClean.Configure(0, DateTime.Now);
+            LoadAutoClean();
+            App.Shell?.Toast("Auto clean is off");
+            return;
+        }
+
+        string every = $"every {hours} hours";
+        var ok = ConfirmWindow.Ask(Window.GetWindow(this),
+            $"Turn on auto clean {every}?",
+            "Vitals will clean safe Everyday items automatically while it is running: temporary files, browser caches, thumbnails, update and setup leftovers, and app crash dumps. Files in use are skipped. The Recycle Bin, Deep clean items and anything marked CAREFUL are never touched automatically.",
+            new[]
+            {
+                $"Runs {every} while Vitals is open, including in the tray",
+                "If Vitals is closed, the PC is asleep or Gaming mode is on, it catches up on the next check",
+                "A calm notice shows what was freed and History records each run",
+                "Off is one click away on this same switch"
+            },
+            "Turn on auto clean", "Cancel", danger: false);
+
+        if (!ok)
+        {
+            // Put the pills back on the saved choice.
+            LoadAutoClean();
+            return;
+        }
+
+        AutoClean.Configure(hours, DateTime.Now);
+        LoadAutoClean();
+        App.Shell?.Toast($"Auto clean on · {every} · next clean in {hours}h");
+    }
+
+    void OnAutoCleaned(AutoCleanResult result)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            LoadAutoClean();
+            _lastScan = DateTime.MinValue;
+            if (!IsVisible) return;
+            _ = ScanAsync();
+            App.Shell?.DashboardPage.OnRefresh();
+        }));
     }
 
     /// <summary>Expands every deep category with children (render harness only).</summary>

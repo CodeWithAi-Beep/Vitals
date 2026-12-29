@@ -71,6 +71,9 @@ public static class ThermalProbe
     static extern int nvmlDeviceGetName(IntPtr device, byte[] name, uint length);
 
     [DllImport("nvml.dll")]
+    static extern int nvmlDeviceGetMemoryInfo(IntPtr device, out NVML_MEMORY memory);
+
+    [DllImport("nvml.dll")]
     static extern int nvmlDeviceGetGraphicsRunningProcesses_v2(IntPtr device, ref uint infoCount, IntPtr infos);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -80,6 +83,14 @@ public static class ThermalProbe
         public ulong UsedGpuMemory;
         public uint GpuInstanceId;
         public uint ComputeInstanceId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct NVML_MEMORY
+    {
+        public ulong Total;
+        public ulong Free;
+        public ulong Used;
     }
 
     static readonly object Gate = new();
@@ -144,6 +155,32 @@ public static class ThermalProbe
             if (!_nvmlTried) InitNvml();
             return _nvmlName;
         }
+    }
+
+    /// <summary>Dedicated video memory in use and in total on the NVIDIA GPU.</summary>
+    public static bool TryNvidiaMemory(out long used, out long total)
+    {
+        used = 0;
+        total = 0;
+
+        lock (Gate)
+        {
+            if (!_nvmlTried) InitNvml();
+            if (!_nvmlOk) return false;
+
+            try
+            {
+                if (nvmlDeviceGetMemoryInfo(_nvmlDevice, out var memory) == 0 && memory.Total > 0)
+                {
+                    total = (long)memory.Total;
+                    used = (long)memory.Used;
+                    return true;
+                }
+            }
+            catch { }
+        }
+
+        return false;
     }
 
     /// <summary>

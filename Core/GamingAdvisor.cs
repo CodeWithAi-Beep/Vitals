@@ -210,6 +210,24 @@ public static class GamingAdvisor
             });
         }
 
+        // Graphics memory ---------------------------------------------------
+        var vram = VramProbe.Read();
+        if (vram != null && vram.Total > 0)
+        {
+            double percent = vram.Percent;
+            list.Add(new GamingCheck
+            {
+                Key = "vram",
+                Title = percent >= 88
+                    ? "VRAM almost full"
+                    : $"VRAM: {Fmt.Bytes(vram.Used)} of {Fmt.Bytes(vram.Total)}",
+                Detail = percent >= 88
+                    ? "Lower texture quality or close a background app to avoid stutter."
+                    : "Plenty of graphics memory is free for textures.",
+                State = percent >= 88 ? CheckState.Warn : CheckState.Pass
+            });
+        }
+
         // Top CPU consumer -------------------------------------------------
         try
         {

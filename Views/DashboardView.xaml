@@ -294,7 +294,12 @@
                 <controls:Sparkline x:Name="GpuSpark" Grid.Row="2" MaxValue="100" MinHeight="34" Margin="0,5,0,4"
                                     VerticalAlignment="Stretch"
                                     LineBrush="{DynamicResource AccentGrad}" FillBrush="{DynamicResource GpuArea}" />
-                <TextBlock Grid.Row="3" Text="graphics" Style="{StaticResource Muted}" FontSize="9.5" />
+                <Grid Grid.Row="3">
+                  <TextBlock Text="graphics" Style="{StaticResource Muted}" FontSize="9.5" VerticalAlignment="Center" />
+                  <Button Content="Details ›" Style="{StaticResource ToolBtn}" Padding="4,1" FontSize="9.5"
+                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                          ToolTip="Open GPU usage" Click="GoGpu_Click" />
+                </Grid>
               </Grid>
             </Border>
           </Grid>

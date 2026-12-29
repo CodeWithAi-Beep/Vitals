@@ -13,6 +13,9 @@ public sealed class ProbeSample
     public double? CpuTemp { get; set; }
     public double? GpuTemp { get; set; }
     public double? SystemTemp { get; set; }
+    public long? VramUsed { get; set; }
+    public long? VramTotal { get; set; }
+    public double? VramPercent { get; set; }
 }
 
 public sealed class PingSummary
@@ -40,6 +43,7 @@ public static class GamingProbe
     public static ProbeSample Sample()
     {
         var thermal = ThermalProbe.Read();
+        var vram = VramProbe.Read();
 
         var sample = new ProbeSample
         {
@@ -47,7 +51,10 @@ public static class GamingProbe
             Gpu = GpuProbe.ReadPercent(),
             CpuTemp = thermal.Cpu,
             GpuTemp = thermal.Gpu,
-            SystemTemp = thermal.System
+            SystemTemp = thermal.System,
+            VramUsed = vram?.Used,
+            VramTotal = vram?.Total,
+            VramPercent = vram?.Percent
         };
 
         try

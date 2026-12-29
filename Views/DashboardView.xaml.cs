@@ -284,6 +284,7 @@ public partial class DashboardView : UserControl, IPage
     }
 
     void GoServices_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(2);
+    void GoGpu_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(11);
     void GoStartup_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(3);
     void GoCleanup_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(4);
     void GoOptimize_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate(5);

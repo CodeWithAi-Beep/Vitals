@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 — 2026-12-21
+## 2.0.0 – 2026-12-21
 
 ### Changed
 
@@ -19,18 +19,47 @@
 - **New top bar**: the Vitals mark moves out of the bar into its own tile in
   the top-left corner, with a slow ripple ring and a gently breathing bolt
   (hover zooms it slightly). The top bar now holds the page title on the left
-  and the Dashboard, Back (also Alt+Left, Backspace and the mouse back button)
-  and compact search icon (command palette, Ctrl+K) buttons together on the
-  right, beside minimize and close.
+  and the Back (also Alt+Left, Backspace and the mouse back button) and compact
+  search icon (command palette, Ctrl+K) buttons together on the right, beside
+  minimize and close.
 - **Gaming mode does more for games**:
   - the running game is raised to High CPU priority and restored on exit;
   - its per-game Windows graphics preference is set to High performance and
     restored on exit;
   - idle memory is freed automatically every 5, 10, 15 or 30 minutes (default
     10, or Off) for as long as the session runs, and stops when it ends;
+  - **automatic help**: a quiet three-second watcher while Vitals runs can
+    boost automatically when a game starts (using that game's saved setup) and
+    end the session, restoring every setting, when the game exits. A calm toast
+    or tray notice confirms each step, every automatic boost and end is written
+    to History, manual **End session** is respected until the game exits, and
+    nothing runs while Vitals is closed or during render and self-tests;
+  - **per-game profiles**: Vitals remembers each game's Park / Close choice,
+    selected background apps and automatic memory-clean interval in
+    `state.json` keyed by process name, pre-selects them when that game is
+    detected, and shows a small "Saved setup for" hint only while a game is
+    present;
+  - **Keep game first**: while a session runs, a slow check calms non-game apps
+    that keep using at least 35% of total CPU by parking them in efficiency
+    mode and lowering their priority to Below normal. Calmed apps are recorded
+    in the session and restored on End session; Vitals, Windows processes,
+    recorders, voice apps, launchers and GPU tools are skipped, with at most
+    one calm action per check;
+  - **VRAM in the HUD and pre-flight**: the GPU tile shows dedicated memory in
+    use (for example `VRAM 1.9 GB / 8.0 GB`) when it can be read - NVIDIA cards
+    through NVML, other adapters through the `GPU Adapter Memory` Windows
+    performance counter and the adapter size from the registry - and collapses
+    when unavailable. Pre-flight adds a warning when VRAM is nearly full;
+  - **heat and battery advisories**: during a session, sustained GPU (about
+    93 °C or higher) or CPU (about 95 °C or higher) heat for three checks, or
+    switching to battery, shows one gentle advisory toast per
+    component/session; these notices are informational only and change nothing;
   - the hero now shows four stats (power plan, Game Mode, game priority,
     memory) plus the auto-clean interval strip, and the pre-flight checks add
-    the busiest background CPU app, the game's GPU preference and its priority.
+    the busiest background CPU app, VRAM, the game's GPU preference and its
+    priority. Its footer holds **Auto-boost**, **Auto-end** and **Keep game
+    first** toggles, all on by default and remembered in `state.json`; existing
+    layouts and render-harness strings are unchanged.
 - **CPU usage page replaces Background services**: a live total-load chart,
   per-app CPU share grouped by name, memory, a calm neutral tag for ordinary
   apps, search, and **Calm** (Below normal priority + Windows efficiency mode),
@@ -38,6 +67,32 @@
   `state.json` and can be restored at any time; critical Windows processes and
   Vitals itself are never calmed or ended. The Dashboard suggestion and tile
   now point to CPU usage instead of background services.
+- **GPU usage page**: sits right after CPU usage in the side rail, and the
+  Dashboard GPU tile's **Details ›** shortcut opens it. Shows the live total
+  3D GPU load with a 90-second chart, card-wide VRAM in use, and the apps using
+  the graphics card right now grouped by name with their 3D share and working
+  memory. Includes search, a calm neutral tag for ordinary apps, and the same
+  **Calm**, **Restore**, **Refresh** and **End** actions as CPU usage - calming
+  shares the CPU page's saved state, and critical Windows processes and Vitals
+  itself are never calmed or ended. Per-app VRAM is not invented: only the
+  card-wide VRAM read is shown.
+- **Scheduled auto clean on the Cleanup page**: a new **Auto clean** strip in
+  the Cleanup header on the **Everyday** view only offers **Off** (default),
+  **Every 6h**, **Every 12h** and **Every 24h** (it is hidden in Deep clean,
+  where automatic cleanup never applies). The chosen interval is saved in
+  `state.json`, the strip shows
+  the next clean countdown (for example `Every 12 hours · next clean in 5h
+  59m`), and turning it on asks for confirmation first. Each run cleans only
+  safe Everyday items - the Recycle Bin, every Deep clean category and anything
+  marked CAREFUL are never touched automatically - pauses during Gaming mode,
+  waits while a manual clean is running, shows a calm toast with what was
+  freed, records a Cleanup entry in History, and refreshes the page if it is
+  open. If Vitals was closed or the PC was asleep when a clean was due, it
+  catches up shortly after the next start and schedules the following run from
+  then. The top bar's separate Dashboard button is gone (the side rail still
+  opens Dashboard). Existing cleanup layout values and render-harness strings
+  are unchanged; the harness adds a `cleanup-auto` line for the Everyday and
+  Deep views.
 - **Version-specific release folders**: builds now land in
   `release\Vitals-<major>.<minor>\` automatically from `<Version>`.
 

@@ -87,6 +87,8 @@
                        Content="&#xE950;" AutomationProperties.Name="Memory X-ray" Click="Rail_Click" />
           <RadioButton x:Name="NavServices" Style="{StaticResource RailItem}" Tag="2" GroupName="Rail"
                        Content="&#xE964;" AutomationProperties.Name="CPU usage" Click="Rail_Click" />
+          <RadioButton x:Name="NavGpu" Style="{StaticResource RailItem}" Tag="11" GroupName="Rail"
+                       Content="&#xE7F4;" AutomationProperties.Name="GPU usage" Click="Rail_Click" />
           <RadioButton x:Name="NavStartup" Style="{StaticResource RailItem}" Tag="3" GroupName="Rail"
                        Content="&#xE768;" AutomationProperties.Name="Startup apps" Click="Rail_Click" />
           <RadioButton x:Name="NavCleanup" Style="{StaticResource RailItem}" Tag="4" GroupName="Rail"
@@ -123,7 +125,6 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <StackPanel x:Name="HeaderTitleBlock" Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0">
@@ -140,24 +141,20 @@
               </StackPanel>
             </StackPanel>
 
-            <!-- Dashboard in its own small animated box, beside Back and Search -->
-            <RadioButton x:Name="DashboardBtn" Grid.Column="1" GroupName="HeaderNav" Style="{StaticResource HeaderToggleBtn}"
-                         Tag="0" Content="&#xE80F;" ToolTip="Dashboard" AutomationProperties.Name="Dashboard"
-                         VerticalAlignment="Center" Click="Rail_Click" />
             <!-- one step back -->
-            <Button x:Name="BackBtn" Grid.Column="2" Style="{StaticResource HeaderBoxBtn}" Margin="6,0,0,0"
+            <Button x:Name="BackBtn" Grid.Column="1" Style="{StaticResource HeaderBoxBtn}"
                     Content="&#xE72B;" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back"
                     VerticalAlignment="Center" IsEnabled="False" Click="Back_Click" />
 
             <!-- compact search icon: opens the command palette -->
-            <StackPanel x:Name="ChipRow" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+            <StackPanel x:Name="ChipRow" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
               <Button x:Name="GlobalSearchBtn" Style="{StaticResource HeaderBoxBtn}" Click="Palette_Click"
                       Content="&#xE721;" ToolTip="Search pages and actions (Ctrl+K)"
                       AutomationProperties.Name="Search pages and actions" />
             </StackPanel>
 
             <!-- compact window controls: minimize and close only; Vitals stays windowed -->
-            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
               <Border Width="1" Height="20" Background="{DynamicResource Hairline}" Margin="0,0,8,0"
                       VerticalAlignment="Center" />
               <Button x:Name="MinimizeBtn" Style="{StaticResource WinBtn}" ToolTip="Minimize"

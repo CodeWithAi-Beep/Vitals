@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -21,6 +22,10 @@ public partial class GamingView : UserControl, IPage
     bool _detectBusy;
     bool _checksBusy;
     bool _checksDirty;
+
+    bool _lastActive;
+    string _profileKey;
+    GameProfile _profile;
 
     readonly DispatcherTimer _timer;
     readonly Queue<double> _cpuHistory = new();
@@ -44,6 +49,8 @@ public partial class GamingView : UserControl, IPage
         InitializeComponent();
         LoadBoostMode();
         LoadAutoClean();
+        LoadAutoHelp();
+        _lastActive = GamingMode.IsActive;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _timer.Tick += (_, _) => HudTick();
@@ -102,6 +109,17 @@ public partial class GamingView : UserControl, IPage
         _tickBusy = true;
         try
         {
+            // Automatic help can start or end a session while this page is
+            // open; keep the hero, checklist and last-session bar in step.
+            bool active = GamingMode.IsActive;
+            if (active != _lastActive)
+            {
+                _lastActive = active;
+                RefreshStatus();
+                RefreshChecks();
+                _ = DetectGameAsync();
+            }
+
             UpdateHud();
             if (GamingMode.IsActive)
                 StatusChipText.Text = "Active · " + ShortElapsed(DateTime.Now - GamingMode.Session.StartedAt);
@@ -147,6 +165,19 @@ public partial class GamingView : UserControl, IPage
         var route = GpuRouting.Detect(_game);
         UpdateRoute(route);
         GpuSub.Text = RouteSubtitle(route, sample.Gpu.HasValue);
+
+        if (sample.VramTotal is long vramTotal && vramTotal > 0 && sample.VramUsed is long vramUsed)
+        {
+            double vramPercent = sample.VramPercent ?? 0;
+            GpuVramText.Text = $"VRAM {Fmt.Bytes(vramUsed)} / {Fmt.Bytes(vramTotal)}";
+            GpuVramText.Foreground = vramPercent >= 90 ? Theme.Danger
+                : vramPercent >= 80 ? Theme.Warn : Theme.Muted;
+            GpuVramText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GpuVramText.Visibility = Visibility.Collapsed;
+        }
 
         Push(_ramHistory, sample.RamPercent);
         int ramFrom = _shownRam < 0 ? 0 : _shownRam;
@@ -395,6 +426,56 @@ public partial class GamingView : UserControl, IPage
         }));
     }
 
+    // ------------------------------------------------------- automatic help
+
+    void LoadAutoHelp()
+    {
+        var state = StateStore.State;
+        AutoBoostPill.IsChecked = state.GamingAutoBoost;
+        AutoEndPill.IsChecked = state.GamingAutoEnd;
+        KeepFirstPill.IsChecked = state.GamingKeepGameFirst;
+    }
+
+    void AutoHelp_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton button || button.Tag is not string key) return;
+
+        bool on = button.IsChecked == true;
+        var state = StateStore.State;
+
+        switch (key)
+        {
+            case "autoboost":
+                state.GamingAutoBoost = on;
+                break;
+            case "autoend":
+                state.GamingAutoEnd = on;
+                break;
+            case "keepfirst":
+                state.GamingKeepGameFirst = on;
+                break;
+            default:
+                return;
+        }
+
+        StateStore.Save();
+
+        string message = key switch
+        {
+            "autoboost" => on
+                ? "Auto-boost on · games you launch get their saved setup"
+                : "Auto-boost off",
+            "autoend" => on
+                ? "Auto-end on · setting restore when your game closes"
+                : "Auto-end off",
+            _ => on
+                ? "Keep game first on · background spikes are calmed while you play"
+                : "Keep game first off"
+        };
+
+        App.Shell?.Toast(message);
+    }
+
     // -------------------------------------------------------------- status
 
     void RefreshStatus()
@@ -464,7 +545,9 @@ public partial class GamingView : UserControl, IPage
         if (last.ClosedApps > 0) parts.Add($"{last.ClosedApps} app{(last.ClosedApps == 1 ? "" : "s")} closed");
         if (last.AutoTrimCount > 0) parts.Add($"auto-clean {last.AutoTrimCount}x · {Fmt.Bytes(last.AutoTrimFreed)}");
         if (last.GamePriorityRaised) parts.Add("game priority boosted");
+        if (last.GuardCalmed > 0) parts.Add($"kept game first · {last.GuardCalmed} calmed");
         parts.Add(last.SettingsRestored > 0 ? "settings restored" : "session ended");
+        if (last.AutoStarted) parts.Add("auto-boosted");
         if (!string.IsNullOrWhiteSpace(last.Game)) parts.Add(last.Game);
 
         LastSessionText.Text = "Last session · " + string.Join(" · ", parts);
@@ -484,6 +567,7 @@ public partial class GamingView : UserControl, IPage
         {
             var game = await Task.Run(() => GameDetector.Detect());
             _game = game;
+            TryApplyProfile();
 
             if (game != null)
             {
@@ -517,6 +601,56 @@ public partial class GamingView : UserControl, IPage
         => string.IsNullOrEmpty(text) || text.Length <= max
             ? text
             : text.Substring(0, max - 1) + "…";
+
+    // ------------------------------------------------------- per-game profiles
+
+    /// <summary>
+    /// Loads the setup last used for the detected game the first time that game
+    /// is seen here, so the page already matches what the player chose before.
+    /// </summary>
+    void TryApplyProfile()
+    {
+        if (_game == null)
+        {
+            _profileKey = null;
+            _profile = null;
+            UpdateSelection();
+            return;
+        }
+
+        string key = GameProfiles.Key(_game);
+        if (key.Length == 0 || key == _profileKey)
+        {
+            UpdateSelection();
+            return;
+        }
+
+        _profileKey = key;
+        _profile = GameProfiles.Find(_game);
+
+        if (_profile != null)
+        {
+            var state = StateStore.State;
+            state.BoostMode = _profile.Park ? "park" : "close";
+            state.GamingAutoCleanMinutes = NormalizeAutoClean(_profile.AutoCleanMinutes);
+            StateStore.Save();
+
+            LoadBoostMode();
+            LoadAutoClean();
+            ApplyProfileSelection();
+        }
+
+        UpdateSelection();
+    }
+
+    void ApplyProfileSelection()
+    {
+        if (_profile == null || _apps == null) return;
+        var wanted = new HashSet<string>(_profile.Apps ?? new List<string>(),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var app in _apps)
+            app.IsSelected = wanted.Contains(app.Name);
+    }
 
     // -------------------------------------------------------------- pre-flight
 
@@ -697,6 +831,7 @@ public partial class GamingView : UserControl, IPage
             _apps = apps;
             AppList.ItemsSource = apps;
             EmptyText.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ApplyProfileSelection();
             UpdateSelection();
 
             if (apps.Count > 0)
@@ -714,18 +849,27 @@ public partial class GamingView : UserControl, IPage
     void UpdateSelection()
     {
         var picked = _apps.Where(a => a.IsSelected).ToList();
+        string text;
+
         if (picked.Count == 0)
         {
-            SelectionText.Text = ParkMode
+            text = ParkMode
                 ? "No apps selected - boost won't park anything"
                 : "No apps selected - boost won't close anything";
-            return;
+        }
+        else
+        {
+            long memory = picked.Sum(a => a.Memory);
+            text = ParkMode
+                ? $"{picked.Count} app{(picked.Count == 1 ? "" : "s")} will park · about {Fmt.Bytes(memory)} kept open"
+                : $"{picked.Count} app{(picked.Count == 1 ? "" : "s")} will close · about {Fmt.Bytes(memory)} freed";
         }
 
-        long memory = picked.Sum(a => a.Memory);
-        SelectionText.Text = ParkMode
-            ? $"{picked.Count} app{(picked.Count == 1 ? "" : "s")} will park · about {Fmt.Bytes(memory)} kept open"
-            : $"{picked.Count} app{(picked.Count == 1 ? "" : "s")} will close · about {Fmt.Bytes(memory)} freed";
+        if (_profile != null && _game != null &&
+            string.Equals(_profile.Key, GameProfiles.Key(_game), StringComparison.OrdinalIgnoreCase))
+            text = $"Saved setup for {Trim(_game.Name, 16)} · {text}";
+
+        SelectionText.Text = text;
     }
 
     void Rescan_Click(object sender, RoutedEventArgs e) => _ = LoadAppsAsync();
@@ -791,9 +935,18 @@ public partial class GamingView : UserControl, IPage
         {
             var game = _game;
             var result = await Task.Run(() => GamingMode.Apply(selected, park, gameName, game));
+
+            // Remember this game's setup for next time and for auto-boost.
+            if (game != null)
+            {
+                _profile = GameProfiles.Save(game, park, selected.Select(a => a.Name), autoMinutes);
+                _profileKey = GameProfiles.Key(game);
+            }
+
             RefreshStatus();
             UpdateHud();
             RefreshChecks();
+            UpdateSelection();
 
             HistoryStore.Record("game",
                 string.IsNullOrWhiteSpace(gameName) ? "Gaming boost applied" : $"Gaming boost for {gameName}",
@@ -861,6 +1014,15 @@ public partial class GamingView : UserControl, IPage
             details.Add("Windows graphics preference for the game is restored");
         if (session.AutoTrimCount > 0)
             details.Add($"Automatic memory clean ran {session.AutoTrimCount} time{(session.AutoTrimCount == 1 ? "" : "s")} and freed {Fmt.Bytes(session.AutoTrimFreed)}");
+        if (session.GuardCalmed != null && session.GuardCalmed.Count > 0)
+        {
+            int keptFirst = session.GuardCalmed
+                .Select(c => c.Name)
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
+            details.Add($"Keep game first returns {keptFirst} background app{(keptFirst == 1 ? "" : "s")} to normal speed");
+        }
         details.Add("Automatic memory clean stops until the next boost");
 
         var ok = ConfirmWindow.Ask(Window.GetWindow(this),
@@ -886,7 +1048,10 @@ public partial class GamingView : UserControl, IPage
             HistoryStore.Record("game", "Gaming session ended",
                 $"{result.ParkedRestored} app{(result.ParkedRestored == 1 ? "" : "s")} restored · " +
                 $"{result.SettingsRestored} setting{(result.SettingsRestored == 1 ? "" : "s")} back to normal" +
-                (result.GpuPreferenceRestored ? " · GPU preference restored" : ""),
+                (result.GpuPreferenceRestored ? " · GPU preference restored" : "") +
+                (result.GuardApps > 0
+                    ? $" · {result.GuardApps} background app{(result.GuardApps == 1 ? "" : "s")} back to normal"
+                    : ""),
                 "Gaming mode");
 
             string message;
@@ -896,6 +1061,9 @@ public partial class GamingView : UserControl, IPage
                 message = "Gaming session ended · settings restored";
             else
                 message = "Session ended · power plan was already back to normal";
+
+            if (result.GuardApps > 0)
+                message += $" · {result.GuardApps} background app{(result.GuardApps == 1 ? "" : "s")} back to normal";
 
             App.Shell?.Toast(message);
         }

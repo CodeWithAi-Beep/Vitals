@@ -84,6 +84,20 @@ public sealed class GamingSession
     public int AutoTrimCount { get; set; }
     public long AutoTrimFreed { get; set; }
     public DateTime LastAutoTrimAt { get; set; }
+
+    // The game this session is tuned for, so automatic help can notice when it exits.
+    public string GameProcess { get; set; }
+    public int GamePid { get; set; }
+    public long GameStartedAtTicks { get; set; }
+    public bool AutoStarted { get; set; }
+
+    // Apps calmed by Keep game first while playing; restored when the session ends.
+    public List<CalmedApp> GuardCalmed { get; set; } = new();
+
+    // One calm advisory each per session for each hot component, plus battery.
+    public bool GpuHeatWarned { get; set; }
+    public bool CpuHeatWarned { get; set; }
+    public bool BatteryWarned { get; set; }
 }
 
 /// <summary>Summary of the last completed gaming session, shown on the page.</summary>
@@ -101,6 +115,8 @@ public sealed class GamingLastSession
     public int AutoTrimCount { get; set; }
     public long AutoTrimFreed { get; set; }
     public bool GamePriorityRaised { get; set; }
+    public int GuardCalmed { get; set; }
+    public bool AutoStarted { get; set; }
 }
 
 public sealed class AppState
@@ -128,6 +144,22 @@ public sealed class AppState
     // minutes. 0 means the automatic clean is switched off.
     public int GamingAutoCleanMinutes { get; set; } = 10;
 
+    // Automatic help on the gaming page. Auto-boost starts a session when a
+    // game launches, auto-end closes it when the game exits, and Keep game
+    // first calms background apps that spike while playing. All reversible.
+    public bool GamingAutoBoost { get; set; } = true;
+    public bool GamingAutoEnd { get; set; } = true;
+    public bool GamingKeepGameFirst { get; set; } = true;
+
+    // Optional auto clean on the Cleanup page. 0 = off (the default); 6, 12 or
+    // 24 = hours between runs while Vitals is running. Only safe Everyday items
+    // are cleaned automatically.
+    public int CleanupAutoHours { get; set; }
+    public DateTime CleanupNextAutoAt { get; set; }
+    public DateTime CleanupLastAutoAt { get; set; }
+    public long CleanupLastAutoFreed { get; set; }
+
+    public Dictionary<string, GameProfile> GameProfiles { get; set; } = new();
     public List<DisabledStartup> DisabledStartup { get; set; } = new();
     public List<ServiceChange> ServiceChanges { get; set; } = new();
     public List<CalmedApp> CalmedApps { get; set; } = new();
@@ -155,7 +187,17 @@ public static class StateStore
             if (File.Exists(path))
             {
                 var state = JsonSerializer.Deserialize<AppState>(File.ReadAllText(path));
-                if (state != null) return state;
+                if (state != null)
+                {
+                    // Keep older state files (and hand-edited ones) safe to use.
+                    state.GameProfiles ??= new();
+                    state.CalmedApps ??= new();
+                    state.Gaming ??= new();
+                    state.Gaming.ParkedApps ??= new();
+                    state.Gaming.PriorityChanges ??= new();
+                    state.Gaming.GuardCalmed ??= new();
+                    return state;
+                }
             }
         }
         catch { }

@@ -127,6 +127,15 @@ public partial class App : Application
         // Release any apps parked by a run that ended unexpectedly.
         try { GamingMode.RecoverParked(); } catch { }
 
+        // Automatic gaming help: watch for a game starting or closing while
+        // Vitals runs, plus the Keep game first and heat/battery checks.
+        try { GamingWatch.Start(); } catch { }
+
+        // Optional auto clean for the Cleanup page: off unless the owner picks
+        // every 6, 12 or 24 hours. Only safe Everyday items are cleaned, and
+        // only while Vitals is running.
+        try { AutoClean.EnsureStarted(); } catch { }
+
         // The installer launches this copy with --updated after an in-app
         // update. A recovered-session notice takes priority over this one.
         if (string.IsNullOrWhiteSpace(PendingNotice) &&
@@ -390,6 +399,32 @@ public partial class App : Application
         else dispatcher.BeginInvoke(new Action(Show));
     }
 
+    /// <summary>
+    /// Calm in-app toast when the window is on screen, otherwise a quiet tray
+    /// balloon. Safe to call from a background worker.
+    /// </summary>
+    public static void ToastSafe(string message, bool success = true)
+    {
+        var app = Current;
+        if (app == null) return;
+
+        void Show()
+        {
+            try
+            {
+                var win = app.MainWindow as MainWindow;
+                if (win != null && win.IsVisible && win.WindowState != WindowState.Minimized)
+                    win.Toast(message, success);
+                else
+                    Tray?.Notify("Vitals", message);
+            }
+            catch { }
+        }
+
+        if (app.Dispatcher.CheckAccess()) Show();
+        else app.Dispatcher.BeginInvoke(new Action(Show));
+    }
+
     static void ExitApplication()
     {
         ExitRequested = true;
@@ -465,6 +500,10 @@ public partial class App : Application
         }
         catch { }
 
+        try { GamingWatch.Stop(); } catch { }
+
+        try { AutoClean.Stop(); } catch { }
+
         try
         {
             Tray?.Dispose();
@@ -502,7 +541,7 @@ public partial class App : Application
         };
 
         window.Show();
-        var names = new[] { "dashboard", "memory", "cpu", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus" };
+        var names = new[] { "dashboard", "memory", "cpu", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus", "gpu" };
         var layout = new StringBuilder();
 
         for (int i = 0; i < names.Length; i++)
@@ -525,6 +564,7 @@ public partial class App : Application
 
             if (i == 6) DescribeGaming(window, layout);
             if (i == 10) DescribeAntivirus(window, layout);
+            if (i == 11) DescribeGpu(window, layout);
 
             Snap(window, dir, $"{i}-{names[i]}.png", null);
 
@@ -608,6 +648,15 @@ public partial class App : Application
                               $"scrollable={scroll.ScrollableHeight:0.#} items={list.Items.Count} " +
                               $"vbar={scroll.ComputedVerticalScrollBarVisibility} hint='{hint?.Text}'");
 
+        if (mode is "everyday" or "deep")
+        {
+            var autoStatus = cleanup?.FindName("AutoCleanStatus") as TextBlock;
+            var autoBar = cleanup?.FindName("AutoCleanBar") as FrameworkElement;
+            layout.AppendLine($"  cleanup-auto: hours={AutoClean.NormalizeHours(StateStore.State.CleanupAutoHours)} " +
+                              $"barVisible={autoBar?.Visibility == Visibility.Visible} " +
+                              $"status='{autoStatus?.Text}'");
+        }
+
         if (mode is "deep" or "deep-expanded" && cleanup?.Targets != null)
         {
             foreach (var t in cleanup.Targets.Where(t => t.IsDeep && t.HasChildren))
@@ -666,6 +715,27 @@ public partial class App : Application
                               $"visible={rc.Visibility == Visibility.Visible} width={rc.ActualWidth:0.#}");
         layout.AppendLine($"  apps title='{Temp("AppsTitle")}' sub='{Temp("AppsSub")}'");
         layout.AppendLine($"  apps hint='{Temp("AppsHint")}' selection='{Temp("SelectionText")}'");
+
+        if (window.GamingPage.FindName("GpuVramText") is TextBlock vram)
+            layout.AppendLine($"  vram='{vram.Text}' visible={vram.Visibility == Visibility.Visible}");
+        layout.AppendLine($"  auto help: boost={StateStore.State.GamingAutoBoost} " +
+                          $"end={StateStore.State.GamingAutoEnd} keepFirst={StateStore.State.GamingKeepGameFirst}");
+    }
+
+    static void DescribeGpu(MainWindow window, StringBuilder layout)
+    {
+        var page = window.GpuPage;
+        if (page == null) return;
+
+        string Text(string name) => page.FindName(name) is TextBlock t ? t.Text : "?";
+        var list = page.FindName("GpuList") as ListBox;
+        var vramRow = page.FindName("VramRow") as FrameworkElement;
+        var empty = page.FindName("EmptyText") as TextBlock;
+
+        layout.AppendLine($"  gpu: total='{Text("BigTotal")}' sub='{Text("BigSub")}' " +
+                          $"rows={(list?.Items.Count ?? 0)} empty={empty?.Visibility == Visibility.Visible} " +
+                          $"hint='{Text("SummaryHint")}' selection='{Text("SelText")}' " +
+                          $"vram='{Text("VramText")}' vramVisible={vramRow?.Visibility == Visibility.Visible}");
     }
 
     static T FindChild<T>(DependencyObject root) where T : DependencyObject

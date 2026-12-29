@@ -17,13 +17,13 @@ public partial class MainWindow : Window
     public static MainWindow Shell;
 
     readonly MetricsService _metrics = new();
-    readonly FrameworkElement[] _pages = new FrameworkElement[11];
+    readonly FrameworkElement[] _pages = new FrameworkElement[12];
     System.Windows.Controls.RadioButton[] _rail;
     readonly string[] _titles =
     {
         "Dashboard", "Memory", "CPU usage", "Startup apps",
         "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History",
-        "Antivirus"
+        "Antivirus", "GPU usage"
     };
     readonly string[] _subtitles =
     {
@@ -33,11 +33,12 @@ public partial class MainWindow : Window
         "Fewer apps launching every time you boot",
         "Reclaim disk space, safely",
         "Tune power and responsiveness",
-        "Live HUD, FPS-friendly boost and automatic memory clean",
+        "Live HUD, smart boost and automatic help while you play",
         "Appearance, accent and administrator access",
         "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it",
-        "Protection status, scans, controls and install watch"
+        "Protection status, scans, controls and install watch",
+        "See which apps are using the graphics card and how much"
     };
 
     int _pageIndex;
@@ -69,7 +70,7 @@ public partial class MainWindow : Window
         _rail = new[]
         {
             NavDashboard, NavMemory, NavServices, NavStartup, NavCleanup, NavOptimize,
-            NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus
+            NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus, NavGpu
         };
         foreach (var item in _rail)
         {
@@ -105,10 +106,11 @@ public partial class MainWindow : Window
         _palette.Add(new PaletteItem { Title = "Dashboard", Sub = "Live view of your system", Glyph = "\uE80F", Page = 0 });
         _palette.Add(new PaletteItem { Title = "Memory X-ray", Sub = "See what is using RAM, and why", Glyph = "\uE950", Page = 1 });
         _palette.Add(new PaletteItem { Title = "CPU usage", Sub = "Find apps using the CPU and calm them down", Glyph = "\uE964", Page = 2 });
+        _palette.Add(new PaletteItem { Title = "GPU usage", Sub = "See who is using the graphics card and how much", Glyph = "\uE7F4", Page = 11 });
         _palette.Add(new PaletteItem { Title = "Startup apps", Sub = "Fewer apps launching at sign-in", Glyph = "\uE768", Page = 3 });
         _palette.Add(new PaletteItem { Title = "Cleanup", Sub = "Reclaim disk space safely", Glyph = "\uE74D", Page = 4 });
         _palette.Add(new PaletteItem { Title = "Optimize", Sub = "Power and responsiveness", Glyph = "\uE9D9", Page = 5 });
-        _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Boost FPS, auto-clean memory, restore after", Glyph = "\uE7FC", Page = 6 });
+        _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Smart boost, auto-clean, auto-end and restore", Glyph = "\uE7FC", Page = 6 });
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
         _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
         _palette.Add(new PaletteItem { Title = "What changed?", Sub = "Timeline, crashes and undo", Glyph = "\uE81C", Page = 9 });
@@ -252,6 +254,8 @@ public partial class MainWindow : Window
     public SettingsView SettingsPage => _pages[7] as SettingsView;
 
     public AntivirusView AntivirusPage => _pages[10] as AntivirusView;
+
+    public GpuUsageView GpuPage => _pages[11] as GpuUsageView;
 
     public void SyncThemeSwatches() => SettingsPage?.Sync();
 
@@ -470,7 +474,6 @@ public partial class MainWindow : Window
         PageTitle.Text = _titles[index];
         PageSubtitle.Text = _subtitles[index];
         if (_rail != null && index < _rail.Length) _rail[index].IsChecked = true;
-        if (DashboardBtn != null) DashboardBtn.IsChecked = index == 0;
         if (BackBtn != null) BackBtn.IsEnabled = _history.Count > 0;
 
         if (_pages[index] is IPage page) page.OnActivated();
@@ -505,6 +508,7 @@ public partial class MainWindow : Window
             8 => new DiagnoseView(),
             9 => new HistoryView(),
             10 => new AntivirusView(),
+            11 => new GpuUsageView(),
             _ => null
         };
 
@@ -518,8 +522,6 @@ public partial class MainWindow : Window
     }
 
     public void Navigate(int index) => ShowPage(index);
-
-    void Home_Click(object sender, RoutedEventArgs e) => Navigate(0);
 
     void Rail_Click(object sender, RoutedEventArgs e)
     {

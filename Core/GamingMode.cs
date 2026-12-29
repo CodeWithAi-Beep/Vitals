@@ -26,6 +26,8 @@ public sealed class GamingRevertResult
     public int ParkedApps { get; set; }
     public int PrioritiesRestored { get; set; }
     public bool GpuPreferenceRestored { get; set; }
+    public int GuardRestored { get; set; }
+    public int GuardApps { get; set; }
 }
 
 public static class GamingMode
@@ -33,6 +35,13 @@ public static class GamingMode
     const string GameBarKey = @"Software\Microsoft\GameBar";
     const string DvrKey = @"System\GameConfigStore";
     const string CaptureKey = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+
+    // Serialises boost / revert / tracking so the background gaming watcher and
+    // the page can never apply or restore settings at the same moment.
+    static readonly object Gate = new();
+
+    /// <summary>Shared lock for background helpers that update the live session.</summary>
+    internal static object SyncRoot => Gate;
 
     static readonly HashSet<string> NeverClose = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -59,7 +68,13 @@ public static class GamingMode
     public static bool IsCaptureOff => Read(CaptureKey, "AppCaptureEnabled") == 0;
 
     public static GamingResult Apply(IEnumerable<ProcessGroup> targets, bool park, string gameName = null,
-        GameInfo game = null)
+        GameInfo game = null, bool autoStarted = false)
+    {
+        lock (Gate) return ApplyCore(targets, park, gameName, game, autoStarted);
+    }
+
+    static GamingResult ApplyCore(IEnumerable<ProcessGroup> targets, bool park, string gameName,
+        GameInfo game, bool autoStarted)
     {
         var previous = Session;
         bool reapply = previous.Active;
@@ -98,7 +113,21 @@ public static class GamingMode
             GpuPreferenceChanged = reapply && previous.GpuPreferenceChanged,
             AutoTrimCount = reapply ? previous.AutoTrimCount : 0,
             AutoTrimFreed = reapply ? previous.AutoTrimFreed : 0,
-            LastAutoTrimAt = reapply ? previous.LastAutoTrimAt : default
+            LastAutoTrimAt = reapply ? previous.LastAutoTrimAt : default,
+            GameProcess = game != null
+                ? game.ProcessName
+                : reapply ? previous.GameProcess : null,
+            GamePid = game != null ? game.Pid : reapply ? previous.GamePid : 0,
+            GameStartedAtTicks = game != null
+                ? GameBoost.StartedTicks(game.Pid)
+                : reapply ? previous.GameStartedAtTicks : 0,
+            AutoStarted = reapply ? previous.AutoStarted : autoStarted,
+            GuardCalmed = reapply && previous.GuardCalmed != null
+                ? new List<CalmedApp>(previous.GuardCalmed)
+                : new List<CalmedApp>(),
+            GpuHeatWarned = reapply && previous.GpuHeatWarned,
+            CpuHeatWarned = reapply && previous.CpuHeatWarned,
+            BatteryWarned = reapply && previous.BatteryWarned
         };
 
         var result = new GamingResult { Elevated = Admin.IsElevated, ParkMode = park };
@@ -241,10 +270,47 @@ public static class GamingMode
     }
 
     /// <summary>
+    /// Tunes a game that launched while a session is already running (for
+    /// example a manual boost before the game started) and remembers it so
+    /// auto-end can notice when it closes.
+    /// </summary>
+    public static bool AttachGame(GameInfo game, bool retarget = false)
+    {
+        lock (Gate)
+        {
+            if (game == null || game.Pid <= 0) return false;
+
+            var session = StateStore.State.Gaming;
+            if (session == null || !session.Active) return false;
+            if (!retarget && !string.IsNullOrWhiteSpace(session.GameProcess)) return false;
+            if (string.Equals(session.GameProcess, game.ProcessName, StringComparison.OrdinalIgnoreCase) &&
+                session.GamePid == game.Pid)
+                return false;
+
+            session.Game = game.Name;
+            session.GameProcess = game.ProcessName;
+            session.GamePid = game.Pid;
+            session.GameStartedAtTicks = GameBoost.StartedTicks(game.Pid);
+
+            bool changed = false;
+            try { changed |= GameBoost.ApplyGamePriority(game, session); } catch { }
+            try { changed |= GameBoost.ApplyGpuPreference(game, session, out _); } catch { }
+
+            StateStore.Save();
+            return changed;
+        }
+    }
+
+    /// <summary>
     /// Releases any apps parked by a previous run. Used at startup so a closed
     /// Vitals session cannot leave background apps throttled indefinitely.
     /// </summary>
     public static int RecoverParked()
+    {
+        lock (Gate) return RecoverParkedCore();
+    }
+
+    static int RecoverParkedCore()
     {
         var session = Session;
         if (session.ParkedApps == null || session.ParkedApps.Count == 0) return 0;
@@ -289,6 +355,11 @@ public static class GamingMode
 
     static GamingRevertResult RevertCore(bool interrupted)
     {
+        lock (Gate) return RevertCoreLocked(interrupted);
+    }
+
+    static GamingRevertResult RevertCoreLocked(bool interrupted)
+    {
         var session = Session;
         if (!session.Active) return new GamingRevertResult();
 
@@ -313,6 +384,49 @@ public static class GamingMode
             foreach (var parked in session.ParkedApps)
                 if (ProcessPark.TryRestore(parked.Pid, parked.StartedAtTicks))
                     restoredNames.Add(parked.Name);
+        }
+
+        // Release background apps calmed by Keep game first, back to normal
+        // priority and out of efficiency mode.
+        int guardRestored = 0;
+        var guardNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (session.GuardCalmed != null)
+        {
+            foreach (var entry in session.GuardCalmed)
+            {
+                try
+                {
+                    using var process = Process.GetProcessById(entry.Pid);
+                    if (entry.StartedAtTicks > 0 &&
+                        process.StartTime.ToUniversalTime().Ticks != entry.StartedAtTicks)
+                        continue;
+
+                    bool done = true;
+
+                    if (entry.PriorityLowered)
+                    {
+                        try
+                        {
+                            if (process.PriorityClass == ProcessPriorityClass.BelowNormal)
+                                process.PriorityClass = (ProcessPriorityClass)entry.OriginalPriority;
+                        }
+                        catch { done = false; }
+                    }
+
+                    if (entry.Parked)
+                    {
+                        ProcessPark.TryRestore(entry.Pid, entry.StartedAtTicks);
+                        if (ProcessPark.IsParked(entry.Pid)) done = false;
+                    }
+
+                    if (done)
+                    {
+                        guardRestored++;
+                        if (!string.IsNullOrWhiteSpace(entry.Name)) guardNames.Add(entry.Name);
+                    }
+                }
+                catch { }
+            }
         }
 
         // Restore each value we changed. When the value did not exist before the
@@ -386,7 +500,9 @@ public static class GamingMode
                 Game = session.Game,
                 AutoTrimCount = session.AutoTrimCount,
                 AutoTrimFreed = session.AutoTrimFreed,
-                GamePriorityRaised = session.PriorityChanges != null && session.PriorityChanges.Count > 0
+                GamePriorityRaised = session.PriorityChanges != null && session.PriorityChanges.Count > 0,
+                GuardCalmed = guardNames.Count,
+                AutoStarted = session.AutoStarted
             };
         }
         catch { }
@@ -401,7 +517,9 @@ public static class GamingMode
             ParkedRestored = restoredNames.Count,
             ParkedApps = parkedApps,
             PrioritiesRestored = priorities,
-            GpuPreferenceRestored = gpuPref
+            GpuPreferenceRestored = gpuPref,
+            GuardRestored = guardRestored,
+            GuardApps = guardNames.Count
         };
     }
 

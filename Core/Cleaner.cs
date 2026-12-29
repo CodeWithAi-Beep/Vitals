@@ -185,6 +185,16 @@ public sealed class CleanupTarget : ObservableObject
 
 public static class Cleaner
 {
+    static int _running;
+
+    /// <summary>True while a manual or automatic clean is removing files.</summary>
+    public static bool IsRunning => Volatile.Read(ref _running) != 0;
+
+    /// <summary>Keeps a manual clean and an automatic clean from overlapping.</summary>
+    public static bool TryBeginRun() => Interlocked.Exchange(ref _running, 1) == 0;
+
+    public static void EndRun() => Interlocked.Exchange(ref _running, 0);
+
     public static List<CleanupTarget> CreateDefault()
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

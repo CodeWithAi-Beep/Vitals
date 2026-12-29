@@ -114,6 +114,13 @@ public static class SelfTest
             }
             Line();
 
+            var autoTargets = AutoClean.SafeTargets();
+            Line($"AUTO CLEAN: {AutoClean.StatusText(DateTime.Now)}  |  " +
+                 $"every {string.Join("/", AutoClean.Intervals.Where(h => h > 0))}h  |  " +
+                 $"safe targets={autoTargets.Count} careful={autoTargets.Count(t => !t.IsSafe)} " +
+                 $"deep={autoTargets.Count(t => t.IsDeep)} recycle={autoTargets.Count(t => t.RecycleBin)}");
+            Line();
+
             Line($"POWER PLAN: {Tweaks.GetActivePowerPlan()}");
 
             // Gaming probe: prime the GPU rate counter, then read it.
@@ -136,6 +143,13 @@ public static class SelfTest
             var route = GpuRouting.Detect(game);
             Line($"GPU ROUTE: {route.Kind}  chip='{route.Chip}'  " +
                  $"usage={(route.Usage.HasValue ? route.Usage.Value.ToString("0") + "%" : "n/a")}  {route.Detail}");
+
+            var vram = VramProbe.Read();
+            Line($"VRAM: {(vram == null ? "unavailable" : $"{Fmt.Bytes(vram.Used)} / {Fmt.Bytes(vram.Total)} ({vram.Percent:0}%) via {vram.Source}")}");
+
+            var gpuApps = GpuUsageProbe.Sample(8, CpuCalm.CalmedNames());
+            Line($"GPU APPS: {(gpuApps.Available ? $"{gpuApps.Rows.Count} shown · {gpuApps.ProcessCount} active" : "unavailable")}" +
+                 (gpuApps.Rows.Count > 0 ? $"  top={gpuApps.Rows[0].DisplayName} {gpuApps.Rows[0].GpuText}" : ""));
 
             // Prove the park / unpark cycle on a throwaway process.
             try

@@ -17,6 +17,43 @@ public static class GameBoost
 
     // ------------------------------------------------------------ priority
 
+    /// <summary>Start time of a process, used to tell a live game from a reused PID.</summary>
+    public static long StartedTicks(int pid)
+    {
+        if (pid <= 0) return 0;
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return process.StartTime.ToUniversalTime().Ticks;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// True while the exact process (same PID, start time and name) is still
+    /// running, so automatic session end does not fire on a reused PID.
+    /// </summary>
+    public static bool IsProcessAlive(int pid, long startedTicks, string processName)
+    {
+        if (pid <= 0) return false;
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            if (process.HasExited) return false;
+
+            if (!string.IsNullOrWhiteSpace(processName) &&
+                !process.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (startedTicks > 0 &&
+                process.StartTime.ToUniversalTime().Ticks != startedTicks)
+                return false;
+
+            return true;
+        }
+        catch { return false; }
+    }
+
     /// <summary>Raises a running game to High priority. Returns true when it changed.</summary>
     public static bool ApplyGamePriority(GameInfo game, GamingSession session)
     {
