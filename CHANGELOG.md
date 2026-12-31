@@ -1,6 +1,42 @@
 # Changelog
 
-## 2.0.0 – 2026-12-21
+## 2.1.0 - 2026-12-31
+
+### Added
+
+- **Storage page**: a new page in the side rail (and command palette) shows
+  every fixed drive at a glance - letter, label, file system, used and free
+  space, a used-space meter and a **Low space** tag when a drive is nearly
+  full. **Scan folders** measures Downloads, Desktop, Documents, Pictures,
+  Videos, Music and local/roaming app data on this PC, lists the largest
+  folders first with their size, share bar and path, and offers **Open** for
+  each folder. A long scan can be cancelled by clicking **Cancel scan** and
+  keeps the folders already measured. Scans skip reparse points, never follow
+  shortcuts or junctions and never change or delete anything. **Open Cleanup**
+  and **Storage settings** sit in the header.
+- **Battery status on Optimize**: on a laptop, the **This PC** card adds a
+  **Battery** row with charge level and whether the PC is plugged in, charging
+  or on battery, plus the estimated time left when Windows reports it. Desktop
+  PCs hide the row.
+- **Storage self-test**: `--selftest` now reports fixed drives and folder
+  roots, checks the Storage folder scanner against a throwaway tree, and shows
+  the battery summary. `--render` adds the Storage page and a `storage:`
+  layout line while keeping every 2.0 layout line.
+
+### Changed
+
+- **Low-space guidance on the Dashboard**: when the system drive is nearly
+  full (92% used or less than 10 GB free, the same rule Pulse uses), the
+  health card says the drive is running low on space and points to Storage
+  before mentioning memory or processor load.
+- **Rail spacing for the new page**: rail items are 38 px tall instead of 40
+  px so all 13 icons and the separator fit comfortably at the minimum window
+  height without touching the Vitals mark. Hover zoom, names and layout are
+  otherwise unchanged.
+- Version refreshed to 2.1.0 across the app, installer and Microsoft Store
+  MSIX. All 2.0.0 features are carried forward.
+
+## 2.0.0 - 2026-12-21
 
 ### Changed
 

@@ -63,6 +63,17 @@ public partial class OptimizeView : UserControl, IPage
             CpuText.Text = "Unavailable";
             RamText.Text = "Unavailable";
         }
+
+        try
+        {
+            var battery = Tweaks.BatterySummary();
+            BatteryBlock.Visibility = battery.Present ? Visibility.Visible : Visibility.Collapsed;
+            BatteryText.Text = battery.Text;
+        }
+        catch
+        {
+            BatteryBlock.Visibility = Visibility.Collapsed;
+        }
     }
 
     async Task RefreshPlanAsync()

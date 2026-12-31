@@ -95,6 +95,8 @@
                        Content="&#xE74D;" AutomationProperties.Name="Cleanup" Click="Rail_Click" />
           <RadioButton x:Name="NavOptimize" Style="{StaticResource RailItem}" Tag="5" GroupName="Rail"
                        Content="&#xE945;" AutomationProperties.Name="Optimize" Click="Rail_Click" />
+          <RadioButton x:Name="NavStorage" Style="{StaticResource RailItem}" Tag="12" GroupName="Rail"
+                       Content="&#xEDA2;" AutomationProperties.Name="Storage" Click="Rail_Click" />
           <RadioButton x:Name="NavGaming" Style="{StaticResource RailItem}" Tag="6" GroupName="Rail"
                        Content="&#xE7FC;" AutomationProperties.Name="Gaming mode" Click="Rail_Click" />
           <RadioButton x:Name="NavDiagnose" Style="{StaticResource RailItem}" Tag="8" GroupName="Rail"

@@ -541,7 +541,7 @@ public partial class App : Application
         };
 
         window.Show();
-        var names = new[] { "dashboard", "memory", "cpu", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus", "gpu" };
+        var names = new[] { "dashboard", "memory", "cpu", "startup", "cleanup", "optimize", "gaming", "settings", "diagnose", "history", "antivirus", "gpu", "storage" };
         var layout = new StringBuilder();
 
         for (int i = 0; i < names.Length; i++)
@@ -565,6 +565,7 @@ public partial class App : Application
             if (i == 6) DescribeGaming(window, layout);
             if (i == 10) DescribeAntivirus(window, layout);
             if (i == 11) DescribeGpu(window, layout);
+            if (i == 12) DescribeStorage(window, layout);
 
             Snap(window, dir, $"{i}-{names[i]}.png", null);
 
@@ -720,6 +721,17 @@ public partial class App : Application
             layout.AppendLine($"  vram='{vram.Text}' visible={vram.Visibility == Visibility.Visible}");
         layout.AppendLine($"  auto help: boost={StateStore.State.GamingAutoBoost} " +
                           $"end={StateStore.State.GamingAutoEnd} keepFirst={StateStore.State.GamingKeepGameFirst}");
+    }
+
+    static void DescribeStorage(MainWindow window, StringBuilder layout)
+    {
+        var page = window.StoragePage;
+        if (page == null) return;
+
+        var scroll = FindChild<ScrollViewer>(page);
+        layout.AppendLine($"  storage: counts drives={page.DriveCount} folders={page.FolderCount} scanning={page.IsScanning} " +
+                          $"free='{page.FreeLabel}' sub='{page.FreeDetail}' " +
+                          $"extent={(scroll != null ? scroll.ExtentHeight.ToString("0.#") : "?")}");
     }
 
     static void DescribeGpu(MainWindow window, StringBuilder layout)

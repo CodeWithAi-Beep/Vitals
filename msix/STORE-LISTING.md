@@ -11,7 +11,7 @@ powershell -ExecutionPolicy Bypass -File ".\msix\Build-Msix.ps1"
 ```
 
 This creates:
-`c:\My Data\Projects\Vitals\release\Vitals-2.0\Vitals-2.0.0.msix`
+`c:\My Data\Projects\Vitals\release\Vitals-2.1\Vitals-2.1.0.msix`
 
 > No code-signing certificate is needed. Microsoft signs the MSIX automatically after upload.
 
@@ -40,7 +40,7 @@ Go to: https://partner.microsoft.com/dashboard/apps-and-games/overview → **Vit
 - Answer **No** to all violence, gambling, user-generated content, location sharing, and personal data collection questions → rated **Everyone / 3+**.
 
 ### Packages
-- Upload `c:\My Data\Projects\Vitals\release\Vitals-2.0\Vitals-2.0.0.msix`.
+- Upload `c:\My Data\Projects\Vitals\release\Vitals-2.1\Vitals-2.1.0.msix`.
 - Wait for Partner Center validation to finish.
 - If prompted about the restricted capability `runFullTrust`: explain clearly that Vitals is a standard WPF desktop utility that displays live Windows system metrics and performs user-confirmed local maintenance actions.
 
@@ -61,7 +61,8 @@ Go to: https://partner.microsoft.com/dashboard/apps-and-games/overview → **Vit
 > • Manage memory — Review running apps and close selected apps only after confirmation.
 > • Startup — Choose which apps launch when you sign in; nothing is uninstalled.
 > • Clean up — Inspect measured temporary files and caches before removing selected items. Optional Auto clean runs every 6, 12, or 24 hours on the Everyday view and only touches safe Everyday items; Recycle Bin, Deep clean, and CAREFUL items are never touched automatically.
-> • Optimize — Focused controls for power, memory, Explorer, DNS flush, and sign-in launch.
+> • Optimize — Focused controls for power, memory, Explorer, DNS flush, and sign-in launch, plus laptop battery charge on the This PC card.
+> • Storage - See fixed-drive used and free space, then scan Downloads, Desktop, Documents, Pictures, Videos, Music and app data to find the largest folders. Read-only, local, and never deletes files.
 > • Gaming — Live HUD with VRAM, automatic game detection, per-game profiles, optional auto-boost and auto-end, Keep game first, GPU routing check, reversible app parking, automatic idle-memory clean, and session restore.
 > • Vitals Shield — Protection status, quick/full/folder scans, read-only deep checks, install checks, and break-in watch in one calm place.
 > • Change timeline & Undo Center — Every system change Vitals makes is recorded locally and can be reviewed or restored.
@@ -73,8 +74,8 @@ Go to: https://partner.microsoft.com/dashboard/apps-and-games/overview → **Vit
 > • No accounts, no ads, no tracking, and no data uploaded.
 > • Updates are delivered automatically through the Microsoft Store.
 
-**What's new in this version (2.0.0):**
-> Vitals 2.0 refines the soft-UI experience with a slim hover-zoom rail, a cleaner top bar, new CPU usage and GPU usage pages, optional Auto clean (Off by default; Every 6, 12, or 24 hours on the Everyday view, safe Everyday items only), automatic gaming help with per-game profiles and VRAM in the HUD, and a refreshed Vitals Shield. All changes remain confirmed and reversible, and updates continue through the Microsoft Store.
+**What's new in this version (2.1.0):**
+> Vitals 2.1 adds a read-only Storage page with fixed-drive meters and an on-demand folder scan that shows what is taking space in your profile, low-space guidance on the Dashboard, and laptop battery status on the Optimize page. It keeps the slim hover-zoom rail, CPU and GPU usage pages, optional Auto clean, automatic gaming help with per-game profiles, and Vitals Shield from 2.0. All changes remain confirmed and reversible, and updates continue through the Microsoft Store.
 
 **Search terms (up to 7):**
 1. `system monitor`
@@ -97,7 +98,7 @@ Go to: https://partner.microsoft.com/dashboard/apps-and-games/overview → **Vit
 
 ### Notes for certification (recommended)
 Paste this into **Submission options → Notes for certification**:
-> Vitals - Smart PC Care is a transparent Windows desktop utility built with WPF and .NET 8. It starts in standard (non-administrator) mode and never performs silent system changes or exaggerates performance claims. Read-only diagnostics (System Pulse, Monitor, History) work without elevation. System-level actions (calming or ending apps, flushing DNS, cleanup of system temp files, startup changes) explicitly ask the user for confirmation and may request elevation. Optional Auto clean is Off by default, runs only when the user turns it on, only cleans safe Everyday items, and never touches the Recycle Bin, Deep clean categories, or CAREFUL items. This Store build disables the standalone GitHub self-updater and uses the Microsoft Store for updates, and uses the Windows StartupTask API for optional sign-in launch. No personal data is collected or transmitted.
+> Vitals - Smart PC Care is a transparent Windows desktop utility built with WPF and .NET 8. It starts in standard (non-administrator) mode and never performs silent system changes or exaggerates performance claims. Read-only diagnostics (System Pulse, Storage, Monitor, History) work without elevation; Storage folder scans only measure sizes locally and never delete or change files. System-level actions (calming or ending apps, flushing DNS, cleanup of system temp files, startup changes) explicitly ask the user for confirmation and may request elevation. Optional Auto clean is Off by default, runs only when the user turns it on, only cleans safe Everyday items, and never touches the Recycle Bin, Deep clean categories, or CAREFUL items. This Store build disables the standalone GitHub self-updater and uses the Microsoft Store for updates, and uses the Windows StartupTask API for optional sign-in launch. No personal data is collected or transmitted.
 
 ## 4. Important Reminders for Store Policy Review
 

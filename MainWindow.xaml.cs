@@ -17,13 +17,13 @@ public partial class MainWindow : Window
     public static MainWindow Shell;
 
     readonly MetricsService _metrics = new();
-    readonly FrameworkElement[] _pages = new FrameworkElement[12];
+    readonly FrameworkElement[] _pages = new FrameworkElement[13];
     System.Windows.Controls.RadioButton[] _rail;
     readonly string[] _titles =
     {
         "Dashboard", "Memory", "CPU usage", "Startup apps",
         "Cleanup", "Optimize", "Gaming mode", "Settings", "Pulse", "History",
-        "Antivirus", "GPU usage"
+        "Antivirus", "GPU usage", "Storage"
     };
     readonly string[] _subtitles =
     {
@@ -38,7 +38,8 @@ public partial class MainWindow : Window
         "A full check of what is good and what is not",
         "What changed, what broke, and how to undo it",
         "Protection status, scans, controls and install watch",
-        "See which apps are using the graphics card and how much"
+        "See which apps are using the graphics card and how much",
+        "See what is using your drive space, safely"
     };
 
     int _pageIndex;
@@ -70,7 +71,7 @@ public partial class MainWindow : Window
         _rail = new[]
         {
             NavDashboard, NavMemory, NavServices, NavStartup, NavCleanup, NavOptimize,
-            NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus, NavGpu
+            NavGaming, NavSettings, NavDiagnose, NavHistory, NavAntivirus, NavGpu, NavStorage
         };
         foreach (var item in _rail)
         {
@@ -110,6 +111,7 @@ public partial class MainWindow : Window
         _palette.Add(new PaletteItem { Title = "Startup apps", Sub = "Fewer apps launching at sign-in", Glyph = "\uE768", Page = 3 });
         _palette.Add(new PaletteItem { Title = "Cleanup", Sub = "Reclaim disk space safely", Glyph = "\uE74D", Page = 4 });
         _palette.Add(new PaletteItem { Title = "Optimize", Sub = "Power and responsiveness", Glyph = "\uE9D9", Page = 5 });
+        _palette.Add(new PaletteItem { Title = "Storage", Sub = "See drives and the folders using the most space", Glyph = "\uEDA2", Page = 12 });
         _palette.Add(new PaletteItem { Title = "Gaming mode", Sub = "Smart boost, auto-clean, auto-end and restore", Glyph = "\uE7FC", Page = 6 });
         _palette.Add(new PaletteItem { Title = "Settings", Sub = "Appearance, accent and access", Glyph = "\uE713", Page = 7 });
         _palette.Add(new PaletteItem { Title = "Pulse", Sub = "Full system check - what is good and what is not", Glyph = "\uE9D9", Page = 8 });
@@ -256,6 +258,8 @@ public partial class MainWindow : Window
     public AntivirusView AntivirusPage => _pages[10] as AntivirusView;
 
     public GpuUsageView GpuPage => _pages[11] as GpuUsageView;
+
+    public StorageView StoragePage => _pages[12] as StorageView;
 
     public void SyncThemeSwatches() => SettingsPage?.Sync();
 
@@ -509,6 +513,7 @@ public partial class MainWindow : Window
             9 => new HistoryView(),
             10 => new AntivirusView(),
             11 => new GpuUsageView(),
+            12 => new StorageView(),
             _ => null
         };
 

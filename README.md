@@ -32,7 +32,8 @@ It starts without administrator privileges, and asks before taking action.
 | **🖥️ GPU usage** | See the live 3D GPU load and card VRAM, and which apps are using the graphics card right now with their GPU share and memory. Search the list, then Calm, Restore or End apps with the same safety rules as CPU usage. |
 | **🚀 Manage startup** | Choose which apps launch when you sign in; nothing is uninstalled. |
 | **🧹 Clean up** | Review measured temporary files and caches, then select what to remove. Optional deep clean adds browser, GPU, installed-app and home-folder caches, app logs, Windows logs, Delivery Optimization, uninstalled app leftovers and other user profiles, with per-app checkboxes so you choose exactly which app data is removed. Files in use are skipped. |
-| **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior. |
+| **⚡ Optimize** | Access focused actions for power, memory, Explorer, DNS, and startup behavior, and see laptop battery charge and charging state. |
+| **🗄️ Storage** | See every fixed drive's used and free space, then scan Downloads, Documents, Desktop, Pictures, Videos, Music and app data to find the largest folders. Read-only and measured on this PC. |
 | **🎮 Game mode** | A live gaming HUD with VRAM, automatic game detection, per-game profiles, optional auto-boost and auto-end, Keep game first, a right-GPU routing check, reversible app parking, one-click boost that raises the game's CPU priority and graphics preference, automatic idle-memory clean during the session, heat and battery advisories, and a session scorecard. |
 | **🩺 Pulse** | System Pulse scores the whole PC — memory, processor, storage space and activity, temperatures, startup, services, stability, protection, updates, network and battery — shows what is good and what is not, and explains each thing worth a look. |
 | **🕘 See what changed** | A local change timeline records startup, service, task, cleanup, power and gaming changes, alongside Windows' own crash, boot and update history. |
@@ -46,7 +47,7 @@ It starts without administrator privileges, and asks before taking action.
 - Vitals opens in limited mode. Administrative changes require an explicit elevation.
 - Service guidance protects critical and unknown services from being stopped.
 - Changes to services and gaming settings are saved so they can be restored.
-- The Pulse check is read-only: it measures and explains, and never changes a setting.
+- The Pulse check and the Storage page are read-only: they measure and explain, and never change a setting or remove a file. Storage folder scans skip shortcuts and junctions.
 - Every startup and service change Vitals makes appears in the Undo Center, which verifies each restore.
 - Recycle Bin and Windows crash dumps are opt-in because they permanently remove files or diagnostic evidence.
 - Leftover cleanup only removes cache and log folders from apps Windows does not list as installed; settings, saves, documents and sign-ins are never targeted. Each leftover app is listed by name and selected individually.
@@ -108,8 +109,8 @@ The release setup is self-contained and bundled with Inno Setup 6:
 
 This writes `release\Vitals-<major>.<minor>\Vitals-<version>-Setup.exe` and a
 SHA-256 checksum. Each version line has its own folder (for example
-`release\Vitals-1.9\` and `release\Vitals-2.0\`), so 2.0 builds never overwrite
-the 1.9 release files. Version folders are created automatically from
+`release\Vitals-1.9\`, `release\Vitals-2.0\` and `release\Vitals-2.1\`), so a
+new build never overwrites an older release's files. Version folders are created automatically from
 `<Version>` in `Vitals.csproj`. It needs the .NET 8 SDK and Inno Setup 6
 (`winget install JRSoftware.InnoSetup -e --scope user`).
 The setup is not code-signed yet, so Windows SmartScreen may show an
@@ -123,7 +124,7 @@ The setup is not code-signed yet, so Windows SmartScreen may show an
 
 This publishes the Store build (`StoreBuild=true`, multi-file self-contained)
 and packs it into `release\Vitals-<major>.<minor>\Vitals-<version>.msix`, for
-example `release\Vitals-2.0\Vitals-2.0.0.msix`. The package version and
+example `release\Vitals-2.1\Vitals-2.1.0.msix`. The package version and
 identity version come from `<Version>` in `Vitals.csproj`. No local signing is
 needed for a Store upload; Microsoft signs the MSIX after submission.
 
@@ -150,13 +151,14 @@ Vitals** stay available. Sign-in launches open the same normal window.
 
 | Page | Details |
 |:--|:--|
-| **Dashboard** | A health score ring, a live CPU/RAM/GPU chart you can switch, one-tap quick actions, top memory users, and practical suggestions. |
+| **Dashboard** | A health score ring, a live CPU/RAM/GPU chart you can switch, one-tap quick actions, top memory users, and practical suggestions. When the system drive is nearly full, the health card names that first and points to Storage. |
 | **Memory** | Running apps grouped with their total RAM use, plus an app X-ray that shows the individual processes, executable path, publisher and window behind any row. |
 | **CPU usage** | A live total-load chart, the top CPU consumers grouped by app, a search box, and Calm / Restore / End actions with confirmation. Calming lowers an app's priority and puts it in Windows efficiency mode without closing it; Restore puts it back. |
 | **GPU usage** | A live total 3D-load chart and sparkline, card-wide VRAM in use, the top GPU consumers grouped by app with their GPU share and working memory, a search box, and the same Calm / Restore / End actions with confirmation. Opens from the rail or the Dashboard GPU tile's **Details ›** shortcut. |
 | **Startup** | A straightforward way to manage sign-in apps. |
 | **Cleanup** | A measured review of temp files, browser and app caches, developer caches (cargo, npm, Steam shaders), update and setup logs, and the Recycle Bin, with an Everyday / Deep clean switch, animated selection meter, expandable per-app rows and an **Auto clean** strip (Off by default, or Every 6 / 12 / 24 hours with a live next-clean countdown). Deep clean adds every browser profile, GPU shader caches, installed-app and home-folder caches, app run caches and logs, caches left by uninstalled apps, other user profiles, developer package caches, Windows logs, Delivery Optimization and optional Windows crash dumps. |
-| **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. |
+| **Optimize** | Power plan, idle-memory release, Explorer restart, DNS flush, and start-with-Windows. On a laptop, the This PC card adds battery charge, whether the PC is plugged in, charging or on battery, and the estimated time left when Windows reports it. |
+| **Storage** | Fixed drives with label, file system, used/free meters and a **Low space** tag when a drive is nearly full. **Scan folders** measures Downloads, Desktop, Documents, Pictures, Videos, Music and local/roaming app data, ranks them largest first with size, path and share bars, and offers **Open** for each folder; a long scan can be cancelled and keeps what was measured. Header shortcuts open Cleanup and Windows Storage settings. Scans never follow shortcuts or junctions and never delete anything. |
 | **Gaming** | A command centre: live CPU/GPU/RAM/latency HUD with VRAM and CPU, GPU and system temperatures, a right-GPU routing check, a pre-flight checklist, reversible app parking, one-click boost that also raises the game's priority and sets its Windows graphics preference to High performance, automatic memory clean every 5 / 10 / 15 / 30 minutes while boosting, optional auto-boost, auto-end and Keep game first help, per-game profiles, heat and battery advisories, and a session scorecard. |
 | **Pulse** | System Pulse: a 0–100 health ring, a calm grade, a two-column “what was checked” checklist with good / check / attention states, findings with one action and what helps, and an expandable “Why this matters” with what to avoid and confidence. |
 | **History** | A local timeline of changes, 14-day reliability findings, Windows boot sessions, recent updates, and the Undo Center. |

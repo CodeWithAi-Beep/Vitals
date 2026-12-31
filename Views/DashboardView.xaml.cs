@@ -101,7 +101,16 @@ public partial class DashboardView : UserControl, IPage
         HealthBadgeText.Text = label;
         HealthBadgeText.Foreground = brush;
 
-        if (s.RamPercent >= 88)
+        bool lowDisk = s.DiskTotal > 0 &&
+                       (s.DiskFree < 10L * 1024 * 1024 * 1024 ||
+                        100.0 * s.DiskFree / s.DiskTotal <= 8);
+
+        if (lowDisk)
+        {
+            HealthTitle.Text = "Drive is running low on space";
+            HealthSub.Text = $"Only {Fmt.Bytes(s.DiskFree)} free. Open Storage to see what is using space.";
+        }
+        else if (s.RamPercent >= 88)
         {
             HealthTitle.Text = "Memory is under pressure";
             HealthSub.Text = "Close a heavy app or free up RAM to bring responsiveness back.";

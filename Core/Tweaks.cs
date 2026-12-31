@@ -208,6 +208,39 @@ public static class Tweaks
     }
 #endif
 
+    /// <summary>
+    /// Battery charge and charging state for the Optimize page. Returns
+    /// Present=false on desktops or when Windows cannot read a battery.
+    /// </summary>
+    public static (bool Present, string Text) BatterySummary()
+    {
+        try
+        {
+            if (!Native.GetSystemPowerStatus(out var status)) return (false, "");
+            if (status.BatteryFlag == 128 || status.BatteryLifePercent > 100) return (false, "");
+
+            int percent = status.BatteryLifePercent;
+            bool ac = status.ACLineStatus == 1;
+            bool charging = (status.BatteryFlag & 8) != 0;
+            string state = charging ? "charging" : ac ? "plugged in" : "on battery";
+
+            string time = "";
+            if (!ac && status.BatteryLifeTime > 0)
+            {
+                var left = TimeSpan.FromSeconds(status.BatteryLifeTime);
+                time = left.TotalHours >= 1
+                    ? $" \u00B7 about {(int)left.TotalHours}h {left.Minutes:00}m left"
+                    : $" \u00B7 about {Math.Max(1, left.Minutes)}m left";
+            }
+
+            return (true, $"{percent}% \u00B7 {state}{time}");
+        }
+        catch
+        {
+            return (false, "");
+        }
+    }
+
     public static SystemInfo GetSystemInfo()
     {
         var info = new SystemInfo

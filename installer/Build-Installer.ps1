@@ -25,7 +25,18 @@ $dotnetCandidates = @(
 
 foreach ($candidate in $dotnetCandidates) {
     $sdks = & $candidate --list-sdks 2>$null
-    if ($LASTEXITCODE -eq 0 -and $sdks) {
+    if ($LASTEXITCODE -ne 0 -or -not $sdks) { continue }
+
+    # Some partial user installs list an SDK but are missing MSBuild's task
+    # assemblies. Accept a dotnet only when its listed SDK can actually build.
+    $usable = $false
+    foreach ($line in @($sdks)) {
+        if ($line -match '^(\S+)\s+\[(.+)\]$') {
+            $sdkDir = Join-Path (Join-Path $Matches[2].Trim() $Matches[1].Trim()) "Microsoft.Build.Tasks.Core.dll"
+            if (Test-Path $sdkDir) { $usable = $true; break }
+        }
+    }
+    if ($usable) {
         $dotnet = $candidate
         break
     }

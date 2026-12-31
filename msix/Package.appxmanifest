@@ -10,7 +10,7 @@
   <Identity
     Name="CodeWithAi-Beep.Vitals-SmartPCCare"
     Publisher="CN=30A6F4FF-5516-4941-8882-5A5C65CBF082"
-    Version="2.0.0.0"
+    Version="2.1.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

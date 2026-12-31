@@ -123,6 +123,37 @@ public static class SelfTest
 
             Line($"POWER PLAN: {Tweaks.GetActivePowerPlan()}");
 
+            var storageDrives = StorageProbe.Drives();
+            Line($"STORAGE: {storageDrives.Count} fixed drives, " +
+                 $"{Fmt.Bytes(storageDrives.Sum(d => d.Free))} free of {Fmt.Bytes(storageDrives.Sum(d => d.Total))}");
+            foreach (var d in storageDrives)
+                Line($"  {d.Letter,-4} {Fmt.Bytes(d.Free),10} free / {Fmt.Bytes(d.Total),10}  {d.UsedPercent:0}% used  low={d.IsLow}");
+            var storageRoots = StorageProbe.FolderRoots();
+            Line($"STORAGE FOLDERS: {storageRoots.Count} roots  [{string.Join(", ", storageRoots.Select(r => r.Name))}]");
+
+            // Measure a throwaway folder tree to prove the Storage scanner counts
+            // bytes without touching real user folders.
+            string storageProbe = Path.Combine(Path.GetTempPath(), "vitals-storage-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(storageProbe, "nested"));
+                File.WriteAllBytes(Path.Combine(storageProbe, "one.bin"), new byte[1024]);
+                File.WriteAllBytes(Path.Combine(storageProbe, "nested", "two.bin"), new byte[2048]);
+                long measured = StorageProbe.MeasureFolder(storageProbe);
+                Line($"STORAGE FOLDER TEST: measured={measured} expected=3072 ok={measured == 3072}");
+            }
+            catch (Exception ex)
+            {
+                Line("STORAGE FOLDER TEST: failed - " + ex.Message);
+            }
+            finally
+            {
+                try { Directory.Delete(storageProbe, true); } catch { }
+            }
+
+            var battery = Tweaks.BatterySummary();
+            Line($"BATTERY: {(battery.Present ? battery.Text : "not present")}");
+
             // Gaming probe: prime the GPU rate counter, then read it.
             GamingProbe.Sample();
             Thread.Sleep(900);

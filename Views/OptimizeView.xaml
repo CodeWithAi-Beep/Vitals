@@ -232,6 +232,13 @@
 
                 <TextBlock Text="MEMORY" Style="{StaticResource Label}" FontSize="9" />
                 <TextBlock x:Name="RamText" Text="—" FontSize="12" Margin="0,2,0,0" />
+
+                <StackPanel x:Name="BatteryBlock" Visibility="Collapsed">
+                  <Border Height="1" Background="{DynamicResource Hairline}" Margin="0,8" />
+
+                  <TextBlock Text="BATTERY" Style="{StaticResource Label}" FontSize="9" />
+                  <TextBlock x:Name="BatteryText" Text="" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
               </StackPanel>
             </Border>
 

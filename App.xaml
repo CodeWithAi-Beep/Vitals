@@ -532,7 +532,7 @@
            slightly (animated from code behind in MainWindow) and pops the page
            name out beside the icon; the name bubble lives in its own overlay. -->
       <Style x:Key="RailItem" TargetType="RadioButton">
-        <Setter Property="Height" Value="40" />
+        <Setter Property="Height" Value="38" />
         <Setter Property="Margin" Value="0,2" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
