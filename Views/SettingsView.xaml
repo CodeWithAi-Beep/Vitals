@@ -262,7 +262,7 @@
             <TextBlock Text="Administrator access lets Vitals stop services, change power plans and park apps without limits. Read-only actions still work in limited mode."
                        Style="{StaticResource Muted}" FontSize="11" Margin="11,7,0,0" TextWrapping="Wrap" />
 
-            <StackPanel Margin="11,11,0,0">
+            <StackPanel Margin="11,8,0,0">
               <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
                            Foreground="{DynamicResource SafeBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
@@ -280,8 +280,17 @@
               </StackPanel>
             </StackPanel>
 
-            <Button x:Name="ElevateBtn" Content="Run as administrator" Style="{StaticResource PrimaryBtn}"
-                    Margin="11,14,0,0" Padding="13,8" FontSize="11.5" HorizontalAlignment="Left" Click="Elevate_Click" />
+            <StackPanel Margin="11,11,0,0">
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <TextBlock Text="Always run as administrator" FontSize="11.5" FontWeight="SemiBold" />
+                <TextBlock x:Name="RunAsAdminHint" Text="Elevates on next start" Style="{StaticResource Muted}" FontSize="10" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+              <ToggleButton x:Name="RunAsAdminToggle" Style="{StaticResource Switch}" Margin="0,4,0,8"
+                            VerticalAlignment="Center" Click="RunAsAdmin_Click"
+                            ToolTip="Restart Vitals elevated each time it starts so administrator actions work without a separate prompt" />
+
+              <Button x:Name="ElevateBtn" Content="Run as administrator" Style="{StaticResource PrimaryBtn}"
+                      Margin="11,14,0,0" Padding="13,8" FontSize="11.5" HorizontalAlignment="Left" Click="Elevate_Click" />
             <Border x:Name="ElevatedChip" Visibility="Collapsed" Background="{DynamicResource SafeSoft}"
                     CornerRadius="10" Padding="11,7" Margin="11,14,0,0" HorizontalAlignment="Left">
               <StackPanel Orientation="Horizontal">
@@ -292,6 +301,7 @@
               </StackPanel>
             </Border>
           </StackPanel>
+        </StackPanel>
         </Grid>
       </Border>
 

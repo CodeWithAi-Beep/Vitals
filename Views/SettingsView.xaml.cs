@@ -155,6 +155,12 @@ public partial class SettingsView : UserControl, IPage
         ElevateBtn.Visibility = elevated ? Visibility.Collapsed : Visibility.Visible;
         ElevatedChip.Visibility = elevated ? Visibility.Visible : Visibility.Collapsed;
 
+        bool runAsAdmin = StateStore.State.RunAsAdmin;
+        RunAsAdminToggle.IsChecked = runAsAdmin;
+        RunAsAdminHint.Text = runAsAdmin
+            ? "Elevates automatically on next start"
+            : "One-shot elevation only";
+
         PreviewCaption.Text = $"{ThemeManager.Current.Name} · {(ThemeManager.IsLight ? "Soft white" : "Soft black")}";
 
         SyncStartup();
@@ -569,5 +575,19 @@ public partial class SettingsView : UserControl, IPage
             Application.Current.Shutdown();
         else
             App.Shell?.Toast("Administrator launch was cancelled", false);
+    }
+
+    void RunAsAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle) return;
+        bool want = toggle.IsChecked == true;
+
+        StateStore.State.RunAsAdmin = want;
+        StateStore.Save();
+        Sync();
+
+        App.Shell?.Toast(want
+            ? "Vitals will run as administrator when it starts"
+            : "Vitals will start in limited mode");
     }
 }

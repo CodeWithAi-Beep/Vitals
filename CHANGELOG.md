@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.1 - 2026-12-31
+
+### Added
+
+- **Always run as administrator**: a new toggle on the Settings > Access card
+  lets Vitals restart itself elevated each time it starts, so administrator
+  actions (stop services, change power plans, park background apps) work
+  without a separate "Run as administrator" step. Off by default; existing
+  limited-mode behavior is unchanged. The one-shot **Run as administrator**
+  button remains for a single elevated launch.
+
 ## 2.1.0 - 2026-12-31
 
 ### Added

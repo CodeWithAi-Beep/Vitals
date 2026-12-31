@@ -74,6 +74,16 @@ public partial class App : Application
         }
 #endif
 
+        // Always run as administrator: when the owner turned it on in Settings,
+        // restart elevated on each launch so administrator actions work without
+        // a separate prompt. Headless runs (selftest, render, ...) return above
+        // and are never elevated here; an already-elevated instance is left alone.
+        if (StateStore.State.RunAsAdmin && !Admin.IsElevated)
+        {
+            if (Admin.RelaunchElevated()) Shutdown();
+            return;
+        }
+
         // One Vitals at a time. A second launch just brings the first window
         // forward instead of creating a duplicate tray icon or dashboard.
         if (!AcquireSingleInstance())

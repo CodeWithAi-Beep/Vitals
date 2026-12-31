@@ -140,6 +140,11 @@ public sealed class AppState
     // Gaming Mode and on battery.
     public bool IntrusionWatch { get; set; } = true;
 
+    // When on, Vitals restarts itself elevated each time it is launched so
+    // administrator actions (stop services, change power plans, park apps)
+    // work without a separate "Run as administrator" step. Off by default.
+    public bool RunAsAdmin { get; set; }
+
     // How often Gaming mode frees idle memory while a session is running, in
     // minutes. 0 means the automatic clean is switched off.
     public int GamingAutoCleanMinutes { get; set; } = 10;
